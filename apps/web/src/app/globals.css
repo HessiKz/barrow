@@ -164,6 +164,14 @@ body {
   position: absolute;
   inset: 0;
   z-index: 0;
+  height: 100%;
+  width: 100%;
+}
+.order-map-plane .map-root,
+.order-map-plane .leaflet-container {
+  height: 100% !important;
+  width: 100% !important;
+  min-height: 100%;
 }
 
 .order-topbar {
@@ -222,11 +230,11 @@ body {
   color: var(--ink-500);
 }
 
-/* Center pin */
+/* Center pin — نوک پین دقیقاً روی مرکز جغرافیایی نقشه (50%) */
 .map-center-pin {
   position: absolute;
   left: 50%;
-  top: 42%;
+  top: 50%;
   transform: translate(-50%, -100%);
   z-index: 15;
   display: flex;

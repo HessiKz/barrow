@@ -12,11 +12,8 @@ interface MapProps {
   distanceMeters?: number;
   onMapClick?: (lat: number, lng: number) => void;
   onMoveEnd?: (lat: number, lng: number) => void;
-  /** Keep map interactive while parent shows a center pin overlay */
   picking?: boolean;
-  /** Extra bottom padding so route fits above the sheet */
   fitPaddingBottom?: number;
-  /** Decorative / backdrop maps (no drag, zoom, or click) */
   interactive?: boolean;
 }
 
@@ -28,21 +25,6 @@ declare global {
   interface Window {
     L?: LeafletNS;
   }
-}
-
-function teardropSvg(fill: string, letter: string) {
-  return encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="52" viewBox="0 0 40 52">
-      <defs>
-        <filter id="s" x="-30%" y="-20%" width="160%" height="150%">
-          <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-opacity="0.32"/>
-        </filter>
-      </defs>
-      <path filter="url(#s)" fill="${fill}" d="M20 1C9.5 1 1 9.5 1 20c0 14.2 19 31 19 31s19-16.8 19-31C39 9.5 30.5 1 20 1z"/>
-      <circle cx="20" cy="19" r="8.2" fill="#fff"/>
-      <text x="20" y="23.2" text-anchor="middle" font-size="11" font-weight="700" font-family="Tahoma,sans-serif" fill="${fill}">${letter}</text>
-    </svg>`,
-  );
 }
 
 function loadCss(href: string) {
@@ -86,6 +68,20 @@ async function loadLeaflet(): Promise<{ L: LeafletNS; neshan: boolean }> {
   return { L: (mod.default ?? mod) as LeafletNS, neshan: false };
 }
 
+/** پین HTML با فونت Vazirmatn — بدون متن شکسته داخل SVG */
+function pinHtml(kind: 'start' | 'end', label: string) {
+  const color = kind === 'start' ? '#16A34A' : '#C8862E';
+  return `
+    <div class="bx-pin" style="--pin:${color}">
+      <div class="bx-pin-bubble">${label}</div>
+      <div class="bx-pin-stem">
+        <span class="bx-pin-head"></span>
+        <span class="bx-pin-point"></span>
+      </div>
+    </div>
+  `;
+}
+
 export function Map({
   center,
   zoom = 15,
@@ -110,6 +106,12 @@ export function Map({
   onMoveEndRef.current = onMoveEnd;
   const [ready, setReady] = useState(false);
   const skipNextCenter = useRef(false);
+  const fitPaddingRef = useRef(fitPaddingBottom);
+  fitPaddingRef.current = fitPaddingBottom;
+
+  const invalidate = (map: import('leaflet').Map) => {
+    map.invalidateSize({ animate: false });
+  };
 
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
@@ -181,9 +183,9 @@ export function Map({
         onMoveEndRef.current?.(c.lat, c.lng);
       }
 
-      requestAnimationFrame(() => map.invalidateSize());
-      setTimeout(() => map.invalidateSize(), 200);
-      setTimeout(() => map.invalidateSize(), 500);
+      requestAnimationFrame(() => invalidate(map));
+      setTimeout(() => invalidate(map), 120);
+      setTimeout(() => invalidate(map), 400);
     })().catch((err) => console.error('map init failed', err));
 
     return () => {
@@ -216,10 +218,15 @@ export function Map({
   useEffect(() => {
     const map = mapInstance.current;
     if (!map) return;
-    // Ensure clicks reach the map while picking (overlays must not steal them)
     map.getContainer().style.cursor = picking ? 'crosshair' : '';
-    setTimeout(() => map.invalidateSize(), 80);
-  }, [picking]);
+    // شیت بزرگ‌تر می‌شود؛ بدون invalidate نقشه سفید/خالی می‌ماند
+    const t1 = setTimeout(() => invalidate(map), 50);
+    const t2 = setTimeout(() => invalidate(map), 280);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [picking, fitPaddingBottom]);
 
   useEffect(() => {
     if (!ready || !mapInstance.current || !markersLayer.current || !LRef.current) return;
@@ -229,21 +236,22 @@ export function Map({
     markers?.forEach((m) => {
       if (m.icon === 'courier') {
         const icon = L.divIcon({
-          html: `<div style="width:26px;height:26px;border-radius:50%;background:#1a1a1a;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.28)"></div>`,
-          iconSize: [26, 26],
-          iconAnchor: [13, 13],
+          html: `<div class="bx-pin-courier"></div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
           className: 'bx-map-pin',
         });
         markersLayer.current!.addLayer(L.marker([m.lat, m.lng], { icon }));
         return;
       }
 
-      const fill = m.icon === 'start' ? '#16A34A' : '#C8862E';
-      const letter = m.icon === 'start' ? 'م' : 'مق';
+      const kind = m.icon === 'start' ? 'start' : 'end';
+      const label = m.label || (kind === 'start' ? 'مبدأ' : 'مقصد');
       const icon = L.divIcon({
-        html: `<img src="data:image/svg+xml,${teardropSvg(fill, letter)}" width="40" height="52" alt="" draggable="false" />`,
-        iconSize: [40, 52],
-        iconAnchor: [20, 50],
+        html: pinHtml(kind, label),
+        iconSize: [72, 64],
+        // نوک پین = مختصات واقعی
+        iconAnchor: [36, 62],
         className: 'bx-map-pin',
       });
       markersLayer.current!.addLayer(L.marker([m.lat, m.lng], { icon, interactive: false }));
@@ -253,40 +261,59 @@ export function Map({
   useEffect(() => {
     if (!ready || !mapInstance.current || !routeLayer.current || !LRef.current) return;
     const L = LRef.current;
+    const map = mapInstance.current;
     routeLayer.current.clearLayers();
 
-    if (polyline && polyline.length > 0) {
-      const routeLine = L.polyline(polyline, {
-        color: '#C8862E',
-        weight: 5,
-        opacity: 0.95,
-        lineJoin: 'round',
-        className: 'route-line-animated',
-      });
-      routeLayer.current.addLayer(routeLine);
-      skipNextCenter.current = true;
-      mapInstance.current.fitBounds(routeLine.getBounds(), {
-        paddingTopLeft: [40, 80],
-        paddingBottomRight: [40, fitPaddingBottom],
-        maxZoom: 16,
-      });
+    if (!polyline || polyline.length === 0) {
+      invalidate(map);
+      return;
+    }
 
-      if (distanceMeters) {
-        const midIdx = Math.floor(polyline.length / 2);
-        const midPt = polyline[midIdx];
-        const km = (distanceMeters / 1000).toFixed(1);
-        const mins = Math.max(1, Math.round(distanceMeters / 80));
-        const chip = L.marker([midPt[0], midPt[1]], {
-          icon: L.divIcon({
-            html: `<div style="background:#2C2418;color:#FDFCF8;padding:5px 12px;border-radius:999px;font-family:Vazirmatn,sans-serif;font-size:0.72rem;font-weight:700;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,0.18)">${km} ک.م · ${mins} دقیقه</div>`,
-            iconSize: [120, 28],
-            iconAnchor: [60, 14],
-            className: '',
-          }),
-          interactive: false,
+    const routeLine = L.polyline(polyline, {
+      color: '#C8862E',
+      weight: 5,
+      opacity: 0.95,
+      lineJoin: 'round',
+      className: 'route-line-animated',
+    });
+    routeLayer.current.addLayer(routeLine);
+
+    const padBottom = Math.min(fitPaddingRef.current, Math.max(160, map.getSize().y * 0.45));
+
+    const fit = () => {
+      invalidate(map);
+      skipNextCenter.current = true;
+      try {
+        map.fitBounds(routeLine.getBounds(), {
+          paddingTopLeft: [36, 88],
+          paddingBottomRight: [36, padBottom],
+          maxZoom: 16,
+          animate: true,
         });
-        routeLayer.current.addLayer(chip);
+      } catch {
+        /* ignore invalid bounds */
       }
+    };
+
+    // بعد از باز شدن شیت سرویس، سایز نقشه را تازه کن بعد fit کن
+    requestAnimationFrame(fit);
+    setTimeout(fit, 220);
+
+    if (distanceMeters && polyline.length > 1) {
+      const midIdx = Math.floor(polyline.length / 2);
+      const midPt = polyline[midIdx];
+      const km = (distanceMeters / 1000).toFixed(1);
+      const mins = Math.max(1, Math.round(distanceMeters / 80));
+      const chip = L.marker([midPt[0], midPt[1]], {
+        icon: L.divIcon({
+          html: `<div class="bx-route-chip">${km} کیلومتر · ${mins} دقیقه</div>`,
+          iconSize: [140, 30],
+          iconAnchor: [70, 15],
+          className: 'bx-map-pin',
+        }),
+        interactive: false,
+      });
+      routeLayer.current.addLayer(chip);
     }
   }, [polyline, ready, distanceMeters, fitPaddingBottom]);
 
@@ -302,12 +329,10 @@ export function Map({
           height: 100% !important;
           width: 100% !important;
           background: #F5EFD9 !important;
-          font-family: 'Vazirmatn', sans-serif !important;
+          font-family: 'Vazirmatn', Tahoma, sans-serif !important;
           z-index: 0;
         }
-        .map-root.is-picking .leaflet-container {
-          cursor: crosshair !important;
-        }
+        .map-root.is-picking .leaflet-container { cursor: crosshair !important; }
         .map-root .leaflet-control-zoom,
         .map-root .leaflet-control-attribution { display: none !important; }
         .map-root .bx-map-pin {
@@ -316,6 +341,70 @@ export function Map({
         }
         .map-root .bx-map-cream {
           filter: saturate(1.05) contrast(1.02) brightness(1.02);
+        }
+        .bx-pin {
+          width: 72px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          font-family: 'Vazirmatn', Tahoma, sans-serif;
+          pointer-events: none;
+        }
+        .bx-pin-bubble {
+          margin-bottom: 4px;
+          padding: 4px 10px;
+          border-radius: 999px;
+          background: #1a1a1a;
+          color: #FDFCF8;
+          font-size: 11px;
+          font-weight: 800;
+          line-height: 1.2;
+          white-space: nowrap;
+          box-shadow: 0 4px 12px rgba(0,0,0,.22);
+        }
+        .bx-pin-stem {
+          position: relative;
+          width: 28px;
+          height: 36px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        }
+        .bx-pin-head {
+          width: 22px;
+          height: 22px;
+          border-radius: 50% 50% 50% 0;
+          transform: rotate(-45deg);
+          background: var(--pin, #C8862E);
+          border: 3px solid #fff;
+          box-shadow: 0 3px 10px rgba(0,0,0,.25);
+        }
+        .bx-pin-point {
+          width: 6px;
+          height: 6px;
+          margin-top: 2px;
+          border-radius: 50%;
+          background: rgba(0,0,0,.22);
+          filter: blur(1px);
+        }
+        .bx-pin-courier {
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          background: #1a1a1a;
+          border: 3px solid #fff;
+          box-shadow: 0 2px 10px rgba(0,0,0,.28);
+        }
+        .bx-route-chip {
+          background: #2C2418;
+          color: #FDFCF8;
+          padding: 5px 12px;
+          border-radius: 999px;
+          font-family: 'Vazirmatn', Tahoma, sans-serif;
+          font-size: 0.72rem;
+          font-weight: 700;
+          white-space: nowrap;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.18);
         }
         .route-line-animated {
           stroke-dasharray: 12 10;

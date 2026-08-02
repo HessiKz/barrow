@@ -179,7 +179,7 @@ export default function NewOrderPage() {
           onMoveEnd={onMoveEnd}
           onMapClick={onMapClick}
           picking={picking}
-          fitPaddingBottom={step === 'service' ? 340 : 240}
+          fitPaddingBottom={step === 'service' ? 300 : 200}
           zoom={14}
         />
         {picking ? <MapCenterPin label={pinLabel} /> : null}
