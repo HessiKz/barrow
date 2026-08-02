@@ -17,66 +17,16 @@ interface MapProps {
   interactive?: boolean;
 }
 
-const NESHAN_KEY = process.env.NEXT_PUBLIC_NESHAN_API_KEY ?? '';
-
 type LeafletNS = typeof import('leaflet');
 
-declare global {
-  interface Window {
-    L?: LeafletNS;
-  }
-}
-
-function loadCss(href: string) {
-  if (document.querySelector(`link[data-bx-map="${href}"]`)) return;
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = href;
-  l.dataset.bxMap = href;
-  document.head.appendChild(l);
-}
-
-function loadScript(src: string) {
-  return new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector(`script[data-bx-map="${src}"]`) as HTMLScriptElement | null;
-    if (existing) {
-      if (window.L) resolve();
-      else existing.addEventListener('load', () => resolve());
-      return;
-    }
-    const s = document.createElement('script');
-    s.src = src;
-    s.async = true;
-    s.dataset.bxMap = src;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error(`failed to load ${src}`));
-    document.head.appendChild(s);
-  });
-}
-
-async function loadLeaflet(): Promise<{ L: LeafletNS; neshan: boolean }> {
-  if (NESHAN_KEY) {
-    try {
-      loadCss('https://static.neshan.org/sdk/leaflet/1.4.0/leaflet.css');
-      await loadScript('https://static.neshan.org/sdk/leaflet/1.4.0/leaflet.js');
-      if (window.L) return { L: window.L, neshan: true };
-    } catch (err) {
-      console.warn('Neshan SDK failed, falling back to Carto', err);
-    }
-  }
-  const mod = await import('leaflet');
-  return { L: (mod.default ?? mod) as LeafletNS, neshan: false };
-}
-
-/** پین HTML با فونت Vazirmatn — بدون متن شکسته داخل SVG */
 function pinHtml(kind: 'start' | 'end', label: string) {
-  const color = kind === 'start' ? '#16A34A' : '#C8862E';
+  const color = kind === 'start' ? '#22A45A' : '#C8862E';
   return `
     <div class="bx-pin" style="--pin:${color}">
       <div class="bx-pin-bubble">${label}</div>
-      <div class="bx-pin-stem">
+      <div class="bx-pin-glyph">
         <span class="bx-pin-head"></span>
-        <span class="bx-pin-point"></span>
+        <span class="bx-pin-shadow"></span>
       </div>
     </div>
   `;
@@ -100,6 +50,7 @@ export function Map({
   const LRef = useRef<LeafletNS | null>(null);
   const markersLayer = useRef<import('leaflet').LayerGroup | null>(null);
   const routeLayer = useRef<import('leaflet').LayerGroup | null>(null);
+  const tileLayerRef = useRef<import('leaflet').TileLayer | null>(null);
   const onClickRef = useRef(onMapClick);
   const onMoveEndRef = useRef(onMoveEnd);
   onClickRef.current = onMapClick;
@@ -109,8 +60,9 @@ export function Map({
   const fitPaddingRef = useRef(fitPaddingBottom);
   fitPaddingRef.current = fitPaddingBottom;
 
-  const invalidate = (map: import('leaflet').Map) => {
+  const refreshTiles = (map: import('leaflet').Map) => {
     map.invalidateSize({ animate: false });
+    tileLayerRef.current?.redraw();
   };
 
   useEffect(() => {
@@ -118,50 +70,37 @@ export function Map({
     let cancelled = false;
 
     (async () => {
-      const { L, neshan } = await loadLeaflet();
+      const mod = await import('leaflet');
+      const L = (mod.default ?? mod) as LeafletNS;
       if (cancelled || !mapRef.current) return;
       LRef.current = L;
 
-      const interaction = interactive
-        ? {}
-        : {
-            dragging: false,
-            touchZoom: false,
-            scrollWheelZoom: false,
-            doubleClickZoom: false,
-            boxZoom: false,
-            keyboard: false,
-          };
+      const map = L.map(mapRef.current, {
+        center: center ?? [35.6892, 51.389],
+        zoom,
+        attributionControl: false,
+        zoomControl: false,
+        dragging: interactive,
+        touchZoom: interactive,
+        scrollWheelZoom: interactive,
+        doubleClickZoom: interactive,
+        boxZoom: interactive,
+        keyboard: interactive,
+        fadeAnimation: true,
+        zoomAnimation: true,
+      });
 
-      let map: import('leaflet').Map;
-      if (neshan && NESHAN_KEY) {
-        map = new (L as unknown as {
-          Map: new (el: HTMLElement, opts: Record<string, unknown>) => import('leaflet').Map;
-        }).Map(mapRef.current, {
-          key: NESHAN_KEY,
-          maptype: 'dreamy-gold',
-          poi: true,
-          traffic: false,
-          center: center ?? [35.6892, 51.389],
-          zoom,
-          attributionControl: false,
-          zoomControl: false,
-          ...interaction,
-        });
-      } else {
-        map = L.map(mapRef.current, {
-          center: center ?? [35.6892, 51.389],
-          zoom,
-          attributionControl: false,
-          zoomControl: false,
-          ...interaction,
-        });
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      // تایل پایدار (Voyager) — SDK نشان بعد از fitBounds تایل‌ها را می‌کشد
+      const tiles = L.tileLayer(
+        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        {
           maxZoom: 20,
           subdomains: 'abcd',
-        }).addTo(map);
-        map.getContainer().classList.add('bx-map-cream');
-      }
+          updateWhenIdle: true,
+          keepBuffer: 4,
+        },
+      ).addTo(map);
+      tileLayerRef.current = tiles;
 
       if (interactive) {
         map.on('click', (e: import('leaflet').LeafletMouseEvent) => {
@@ -183,9 +122,9 @@ export function Map({
         onMoveEndRef.current?.(c.lat, c.lng);
       }
 
-      requestAnimationFrame(() => invalidate(map));
-      setTimeout(() => invalidate(map), 120);
-      setTimeout(() => invalidate(map), 400);
+      requestAnimationFrame(() => refreshTiles(map));
+      setTimeout(() => refreshTiles(map), 150);
+      setTimeout(() => refreshTiles(map), 450);
     })().catch((err) => console.error('map init failed', err));
 
     return () => {
@@ -195,6 +134,7 @@ export function Map({
       LRef.current = null;
       markersLayer.current = null;
       routeLayer.current = null;
+      tileLayerRef.current = null;
       setReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -219,9 +159,8 @@ export function Map({
     const map = mapInstance.current;
     if (!map) return;
     map.getContainer().style.cursor = picking ? 'crosshair' : '';
-    // شیت بزرگ‌تر می‌شود؛ بدون invalidate نقشه سفید/خالی می‌ماند
-    const t1 = setTimeout(() => invalidate(map), 50);
-    const t2 = setTimeout(() => invalidate(map), 280);
+    const t1 = setTimeout(() => refreshTiles(map), 60);
+    const t2 = setTimeout(() => refreshTiles(map), 320);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -249,9 +188,8 @@ export function Map({
       const label = m.label || (kind === 'start' ? 'مبدأ' : 'مقصد');
       const icon = L.divIcon({
         html: pinHtml(kind, label),
-        iconSize: [72, 64],
-        // نوک پین = مختصات واقعی
-        iconAnchor: [36, 62],
+        iconSize: [78, 66],
+        iconAnchor: [39, 64],
         className: 'bx-map-pin',
       });
       markersLayer.current!.addLayer(L.marker([m.lat, m.lng], { icon, interactive: false }));
@@ -264,42 +202,56 @@ export function Map({
     const map = mapInstance.current;
     routeLayer.current.clearLayers();
 
-    if (!polyline || polyline.length === 0) {
-      invalidate(map);
+    if (!polyline || polyline.length < 2) {
+      refreshTiles(map);
       return;
     }
 
+    // خط مسیر دو لایه مثل اسنپ (سایه + رنگ اصلی)
+    const outline = L.polyline(polyline, {
+      color: '#ffffff',
+      weight: 8,
+      opacity: 0.95,
+      lineJoin: 'round',
+      lineCap: 'round',
+      interactive: false,
+    });
     const routeLine = L.polyline(polyline, {
       color: '#C8862E',
       weight: 5,
-      opacity: 0.95,
+      opacity: 1,
       lineJoin: 'round',
-      className: 'route-line-animated',
+      lineCap: 'round',
+      interactive: false,
     });
+    routeLayer.current.addLayer(outline);
     routeLayer.current.addLayer(routeLine);
 
-    const padBottom = Math.min(fitPaddingRef.current, Math.max(160, map.getSize().y * 0.45));
+    const sizeY = map.getSize().y || 600;
+    const padBottom = Math.min(fitPaddingRef.current, Math.max(180, Math.round(sizeY * 0.42)));
 
     const fit = () => {
-      invalidate(map);
+      refreshTiles(map);
       skipNextCenter.current = true;
       try {
-        map.fitBounds(routeLine.getBounds(), {
-          paddingTopLeft: [36, 88],
-          paddingBottomRight: [36, padBottom],
-          maxZoom: 16,
-          animate: true,
+        map.fitBounds(routeLine.getBounds().pad(0.08), {
+          paddingTopLeft: [28, 96],
+          paddingBottomRight: [28, padBottom],
+          maxZoom: 15,
+          animate: false,
         });
       } catch {
-        /* ignore invalid bounds */
+        /* ignore */
       }
+      // بعد از جابه‌جایی ویو، تایل‌ها را دوباره بکش
+      setTimeout(() => refreshTiles(map), 40);
+      setTimeout(() => refreshTiles(map), 200);
     };
 
-    // بعد از باز شدن شیت سرویس، سایز نقشه را تازه کن بعد fit کن
     requestAnimationFrame(fit);
-    setTimeout(fit, 220);
+    setTimeout(fit, 260);
 
-    if (distanceMeters && polyline.length > 1) {
+    if (distanceMeters) {
       const midIdx = Math.floor(polyline.length / 2);
       const midPt = polyline[midIdx];
       const km = (distanceMeters / 1000).toFixed(1);
@@ -307,8 +259,8 @@ export function Map({
       const chip = L.marker([midPt[0], midPt[1]], {
         icon: L.divIcon({
           html: `<div class="bx-route-chip">${km} کیلومتر · ${mins} دقیقه</div>`,
-          iconSize: [140, 30],
-          iconAnchor: [70, 15],
+          iconSize: [150, 32],
+          iconAnchor: [75, 16],
           className: 'bx-map-pin',
         }),
         interactive: false,
@@ -328,9 +280,15 @@ export function Map({
         .map-root .leaflet-container {
           height: 100% !important;
           width: 100% !important;
-          background: #F5EFD9 !important;
+          background: #E9F0E4 !important;
           font-family: 'Vazirmatn', Tahoma, sans-serif !important;
           z-index: 0;
+        }
+        .map-root .leaflet-tile-pane { z-index: 200 !important; }
+        .map-root .leaflet-overlay-pane { z-index: 400 !important; }
+        .map-root .leaflet-marker-pane { z-index: 600 !important; }
+        .map-root .leaflet-tile {
+          filter: saturate(1.04) contrast(1.02);
         }
         .map-root.is-picking .leaflet-container { cursor: crosshair !important; }
         .map-root .leaflet-control-zoom,
@@ -339,11 +297,8 @@ export function Map({
           background: transparent !important;
           border: none !important;
         }
-        .map-root .bx-map-cream {
-          filter: saturate(1.05) contrast(1.02) brightness(1.02);
-        }
         .bx-pin {
-          width: 72px;
+          width: 78px;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -351,24 +306,24 @@ export function Map({
           pointer-events: none;
         }
         .bx-pin-bubble {
-          margin-bottom: 4px;
-          padding: 4px 10px;
+          margin-bottom: 5px;
+          padding: 5px 11px;
           border-radius: 999px;
-          background: #1a1a1a;
+          background: #1C1915;
           color: #FDFCF8;
           font-size: 11px;
           font-weight: 800;
+          letter-spacing: -0.01em;
           line-height: 1.2;
           white-space: nowrap;
-          box-shadow: 0 4px 12px rgba(0,0,0,.22);
+          box-shadow: 0 4px 14px rgba(0,0,0,.2);
         }
-        .bx-pin-stem {
+        .bx-pin-glyph {
           position: relative;
-          width: 28px;
-          height: 36px;
+          width: 26px;
+          height: 34px;
           display: flex;
-          flex-direction: column;
-          align-items: center;
+          justify-content: center;
         }
         .bx-pin-head {
           width: 22px;
@@ -377,12 +332,13 @@ export function Map({
           transform: rotate(-45deg);
           background: var(--pin, #C8862E);
           border: 3px solid #fff;
-          box-shadow: 0 3px 10px rgba(0,0,0,.25);
+          box-shadow: 0 3px 10px rgba(0,0,0,.22);
         }
-        .bx-pin-point {
-          width: 6px;
-          height: 6px;
-          margin-top: 2px;
+        .bx-pin-shadow {
+          position: absolute;
+          bottom: 0;
+          width: 8px;
+          height: 4px;
           border-radius: 50%;
           background: rgba(0,0,0,.22);
           filter: blur(1px);
@@ -396,25 +352,16 @@ export function Map({
           box-shadow: 0 2px 10px rgba(0,0,0,.28);
         }
         .bx-route-chip {
-          background: #2C2418;
+          background: #1C1915;
           color: #FDFCF8;
-          padding: 5px 12px;
+          padding: 6px 12px;
           border-radius: 999px;
           font-family: 'Vazirmatn', Tahoma, sans-serif;
           font-size: 0.72rem;
           font-weight: 700;
           white-space: nowrap;
-          box-shadow: 0 2px 10px rgba(0,0,0,0.18);
-        }
-        .route-line-animated {
-          stroke-dasharray: 12 10;
-          animation: routeDashMove 1.1s linear infinite;
-        }
-        @keyframes routeDashMove {
-          to { stroke-dashoffset: -22; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .route-line-animated { animation: none; }
+          box-shadow: 0 3px 12px rgba(0,0,0,0.2);
+          border: 1px solid rgba(255,255,255,.08);
         }
       `}</style>
     </>
