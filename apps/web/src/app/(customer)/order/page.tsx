@@ -102,31 +102,46 @@ export default function NewOrderPage() {
   }, [pricingQueries, distanceMeters]);
 
   const markers = useMemo(() => {
-    const list: Array<{ lat: number; lng: number; icon: 'start' | 'end' }> = [];
-    if (origin && step !== 'origin') list.push({ lat: origin.lat, lng: origin.lng, icon: 'start' });
-    if (destination && step !== 'dest') list.push({ lat: destination.lat, lng: destination.lng, icon: 'end' });
+    const list: Array<{ lat: number; lng: number; label?: string; icon: 'start' | 'end' }> = [];
+    if (origin) list.push({ lat: origin.lat, lng: origin.lng, label: 'مبدأ', icon: 'start' });
+    if (destination) list.push({ lat: destination.lat, lng: destination.lng, label: 'مقصد', icon: 'end' });
     return list;
-  }, [origin, destination, step]);
+  }, [origin, destination]);
 
   const onMoveEnd = useCallback((lat: number, lng: number) => {
     setLiveCenter({ lat, lng });
   }, []);
 
+  const placePoint = useCallback(
+    (lat: number, lng: number, via: 'click' | 'confirm') => {
+      const pick: SearchResult = {
+        lat,
+        lng,
+        label: step === 'origin' ? 'مبدأ روی نقشه' : 'مقصد روی نقشه',
+        address: '',
+      };
+      setLiveCenter({ lat, lng });
+      setMapCenter([lat, lng]);
+      if (step === 'origin') {
+        setOrigin(pick);
+        setStep('dest');
+      } else if (step === 'dest') {
+        setDestination(pick);
+        setStep('service');
+      }
+    },
+    [step, setOrigin, setDestination],
+  );
+
+  const onMapClick = useCallback(
+    (lat: number, lng: number) => {
+      if (step === 'origin' || step === 'dest') placePoint(lat, lng, 'click');
+    },
+    [step, placePoint],
+  );
+
   const confirmMapPoint = () => {
-    const pick: SearchResult = {
-      lat: liveCenter.lat,
-      lng: liveCenter.lng,
-      label: step === 'origin' ? 'مبدأ روی نقشه' : 'مقصد روی نقشه',
-      address: '',
-    };
-    if (step === 'origin') {
-      setOrigin(pick);
-      setStep('dest');
-      setMapCenter([liveCenter.lat, liveCenter.lng]);
-    } else if (step === 'dest') {
-      setDestination(pick);
-      setStep('service');
-    }
+    placePoint(liveCenter.lat, liveCenter.lng, 'confirm');
   };
 
   const onSelectOrigin = (r: SearchResult) => {
@@ -164,8 +179,9 @@ export default function NewOrderPage() {
           polyline={step === 'service' ? routeCoords : []}
           distanceMeters={step === 'service' ? distanceMeters : undefined}
           onMoveEnd={onMoveEnd}
+          onMapClick={onMapClick}
           picking={picking}
-          fitPaddingBottom={320}
+          fitPaddingBottom={step === 'service' ? 340 : 240}
           zoom={14}
         />
         {picking ? <MapCenterPin label={pinLabel} /> : null}
@@ -185,7 +201,7 @@ export default function NewOrderPage() {
       </header>
 
       <BottomSheet
-        size={step === 'service' ? 'tall' : 'medium'}
+        size={step === 'service' ? 'tall' : 'compact'}
         title={sheetTitle}
         footer={
           step === 'service' ? (
@@ -212,13 +228,13 @@ export default function NewOrderPage() {
             <div className="addr-row">
               <span className="addr-dot addr-dot-origin" />
               <AddressSearch
-                placeholder="جستجوی مبدأ یا جابه‌جایی نقشه"
+                placeholder="جستجوی مبدأ یا کلیک روی نقشه"
                 value={origin?.label}
                 onSelect={onSelectOrigin}
                 autoFocus
               />
             </div>
-            <p className="order-hint">نقشه را بکشید تا پین روی مبدأ قرار بگیرد، یا آدرس را جستجو کنید.</p>
+            <p className="order-hint">روی نقشه بزنید، یا نقشه را بکشید و «تأیید مبدأ» را بزنید.</p>
           </div>
         )}
 
@@ -231,13 +247,13 @@ export default function NewOrderPage() {
             <div className="addr-row">
               <span className="addr-dot addr-dot-dest" />
               <AddressSearch
-                placeholder="جستجوی مقصد یا جابه‌جایی نقشه"
+                placeholder="جستجوی مقصد یا کلیک روی نقشه"
                 value={destination?.label}
                 onSelect={onSelectDest}
                 autoFocus
               />
             </div>
-            <p className="order-hint">پین را روی مقصد بگذارید و تأیید کنید.</p>
+            <p className="order-hint">روی نقشه بزنید تا مقصد مشخص شود، یا پین را جا‌به‌جا کنید.</p>
           </div>
         )}
 
