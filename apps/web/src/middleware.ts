@@ -1,0 +1,67 @@
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { getSession } from '@/lib/auth/session';
+
+const roleRoutes: Record<string, string> = {
+  '/dashboard': 'customer',
+  '/customer': 'customer',
+  '/register': 'customer',
+  '/order': 'customer',
+  '/courier': 'courier',
+  '/admin': 'admin',
+};
+
+/**
+ * Hosts this app is allowed to redirect to. Anything else in X-Forwarded-Host
+ * is ignored, so a spoofed header can't turn our login redirect into an open
+ * redirect to an attacker's domain.
+ */
+const allowedHosts = (process.env.APP_HOSTS ?? 'ai-barrow.ir,localhost')
+  .split(',')
+  .map((h) => h.trim())
+  .filter(Boolean);
+
+/**
+ * Behind a reverse proxy, `request.url` reports this server's internal origin
+ * (http://localhost:3000) rather than the address the visitor used, so an
+ * absolute redirect built from it sends real users to their own machine.
+ * Rebuild it from the proxy's forwarded headers, but only for known hosts.
+ */
+function loginUrl(request: NextRequest) {
+  const url = request.nextUrl.clone();
+  url.pathname = '/login';
+  url.search = '';
+
+  const forwarded = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+  if (forwarded && allowedHosts.includes(forwarded.split(':')[0])) {
+    const [hostname, port] = forwarded.split(':');
+    url.protocol = `${request.headers.get('x-forwarded-proto') ?? 'https'}:`;
+    // Assign hostname and port separately: the URL `host` setter leaves the
+    // existing port in place when the value it's given has none, which would
+    // otherwise leak the internal :3000 into the redirect.
+    url.hostname = hostname;
+    url.port = port ?? '';
+  }
+  return url;
+}
+
+export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  const requiredRole = Object.entries(roleRoutes).find(([prefix]) =>
+    path.startsWith(prefix)
+  )?.[1];
+  if (!requiredRole) return NextResponse.next();
+
+  const session = await getSession(request);
+  if (!session) {
+    return NextResponse.redirect(loginUrl(request));
+  }
+  if (session.role !== requiredRole) {
+    return NextResponse.redirect(loginUrl(request));
+  }
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/dashboard/:path*', '/customer/:path*', '/order/:path*', '/register/:path*', '/courier/:path*', '/admin/:path*'],
+};

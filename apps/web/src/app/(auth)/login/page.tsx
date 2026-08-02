@@ -1,0 +1,105 @@
+'use client';
+import { useRouter } from 'next/navigation';
+import { useState, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { toPersianDigits } from '@barrow/types';
+import { Logo } from '@/components/brand/Logo';
+
+type Step = 'phone' | 'otp';
+const DIGITS = 6;
+
+export default function LoginPage() {
+  const [step, setStep] = useState<Step>('phone');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const router = useRouter();
+
+  const handlePhoneSubmit = async () => {
+    if (!/^09\d{9}$/.test(phone)) { setError('شماره موبایل معتبر نیست'); return; }
+    setError(''); setLoading(true);
+    try {
+      const res = await fetch('/api/otp/request', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({phone, purpose:'registration'}) });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error ?? 'خطا'); return; }
+      setStep('otp');
+    } catch { setError('ارتباط با سرور برقرار نشد'); }
+    finally { setLoading(false); }
+  };
+
+  const handleOtpSubmit = async () => {
+    if (code.length < DIGITS) return;
+    setError(''); setLoading(true);
+    try {
+      const res = await fetch('/api/otp/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({phone, code, purpose:'registration'}) });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error ?? 'کد نادرست'); return; }
+      router.push('/dashboard');
+    } catch { setError('ارتباط با سرور برقرار نشد'); }
+    finally { setLoading(false); }
+  };
+
+  const getCode = () => inputRefs.current.map(el => el?.value ?? '').join('');
+  const handleDigit = (i: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const d = e.target.value.replace(/[^0-9]/g,'');
+    if (!d) return;
+    inputRefs.current[i]!.value = d[d.length - 1];
+    if (i < DIGITS - 1) inputRefs.current[i + 1]?.focus();
+    setCode(getCode());
+  };
+  const handleOtpKey = (i: number, e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace') {
+      if (inputRefs.current[i]?.value) { inputRefs.current[i]!.value = ''; setCode(getCode()); }
+      else if (i > 0) inputRefs.current[i - 1]?.focus();
+    }
+  };
+  const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const data = e.clipboardData.getData('text').replace(/[^0-9]/g,'').split('').slice(0, DIGITS);
+    data.forEach((v, j) => { if (inputRefs.current[j]) inputRefs.current[j]!.value = v; });
+    const next = data.length < DIGITS ? data.length : DIGITS - 1;
+    inputRefs.current[next]?.focus();
+    setCode(getCode());
+  };
+
+  return (
+    <div style={{ padding: '40px 20px 20px', textAlign: 'center' }}>
+      {error && <div style={{marginBottom:12,padding:'10px 16px',borderRadius:8,background:'rgba(160,69,69,0.1)',color:'var(--danger)',fontSize:'0.82rem',fontWeight:600}}>{error}</div>}
+      {step === 'phone' && (
+        <>
+          <div style={{margin:'0 auto 12px',display:'flex',justifyContent:'center'}}><Logo size={56}/></div>
+          <div style={{fontSize:'1.5rem',fontWeight:900,color:'var(--accent-600)'}}>بارو</div>
+          <div style={{fontSize:'0.72rem',color:'var(--ink-500)'}}>باربری پیاده</div>
+          <h2 style={{fontSize:'1.15rem',fontWeight:800,margin:'24px 0 6px'}}>ورود به بارو</h2>
+          <p style={{fontSize:'0.82rem',color:'var(--ink-700)',marginBottom:24,lineHeight:1.5}}>برای ادامه شماره موبایل خود را وارد کنید</p>
+          <div style={{fontSize:'0.72rem',fontWeight:700,color:'var(--ink-500)',letterSpacing:'0.08em',textAlign:'right',marginBottom:10}}>شماره موبایل</div>
+          <input className="input" type="tel" placeholder="۰۹۱۲۳۴۵۶۷۸۹" value={toPersianDigits(phone)} onChange={e => setPhone(e.target.value.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d).toString()).replace(/[^0-9]/g,'').slice(0,11))} style={{direction:'ltr',textAlign:'left',width:'100%',padding:'14px 16px',background:'var(--cream-100)',border:'1px solid var(--cream-300)',borderRadius:8,fontFamily:'Vazirmatn,sans-serif',fontSize:'0.95rem',fontWeight:500,color:'var(--ink-900)',outline:'none'}} />
+          <button onClick={handlePhoneSubmit} disabled={loading} style={{width:'100%',padding:16,marginTop:22,background:'var(--accent-600)',color:'var(--cream-50)',fontFamily:'Vazirmatn,sans-serif',fontSize:'0.95rem',fontWeight:700,border:'none',borderRadius:8,cursor:'pointer'}}>ارسال کد ←</button>
+          <div style={{marginTop:24}}><button onClick={() => router.push('/courier-login')} style={{background:'none',border:'none',color:'var(--accent-600)',fontSize:'0.85rem',fontWeight:600,cursor:'pointer',fontFamily:'Vazirmatn,sans-serif'}}>ورود به عنوان پیک ›</button></div>
+          <div style={{marginTop:14,fontSize:'0.72rem',color:'var(--ink-500)'}}>با ورود شما قوانین و شرایط بارو را می‌پذیرید</div>
+        </>
+      )}
+      {step === 'otp' && (
+        <>
+          <div style={{margin:'0 auto 18px',display:'flex',justifyContent:'center'}}><Logo size={44}/></div>
+          <h2 style={{fontSize:'1.15rem',fontWeight:800,marginBottom:6}}>تأیید شماره موبایل</h2>
+          <p style={{fontSize:'0.82rem',color:'var(--ink-700)',marginBottom:18,lineHeight:1.5}}>کد ارسال‌شده به <b style={{fontWeight:800,direction:'ltr',unicodeBidi:'embed'}}>{phone.slice(0,4)}...{phone.slice(7)}</b> را وارد کنید</p>
+          <div className="otp-row" dir="ltr" style={{display:'flex',gap:8,justifyContent:'center',margin:'20px 0'}}>
+            {Array.from({length:DIGITS}).map((_,i) => (
+              <input key={i} ref={el => { inputRefs.current[i] = el; }} type="tel" inputMode="numeric" maxLength={1}
+                className={`otp-box ${getCode()[i] ? 'filled' : ''}`}
+                onChange={e => handleDigit(i, e)} onKeyDown={e => handleOtpKey(i, e)} onFocus={e => e.target.select()}
+                onPaste={handlePaste}
+                style={{width:42,height:56,border:'1.5px solid ' + (getCode()[i] ? 'var(--accent-600)' : 'var(--cream-300)'),borderRadius:8,background:'var(--cream-50)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1.4rem',fontWeight:800,color:'var(--ink-900)',textAlign:'center',outline:'none'}}/>
+            ))}
+          </div>
+          <div style={{fontSize:'0.72rem',color:'var(--ink-500)',marginBottom:18}}>ارسال مجدد کد تا <b style={{fontWeight:700}}>۰۲:۰۰</b></div>
+          <button onClick={handleOtpSubmit} disabled={code.length < DIGITS || loading} style={{width:'100%',padding:16,background:'var(--accent-600)',color:'var(--cream-50)',fontFamily:'Vazirmatn,sans-serif',fontSize:'0.95rem',fontWeight:700,border:'none',borderRadius:8,cursor:'pointer'}}>تأیید و ادامه ←</button>
+          <p style={{marginTop:14,fontSize:'0.72rem',color:'var(--ink-500)'}}>کد مجموعه اعداد ۶ رقمی است</p>
+        </>
+      )}
+      {loading && <p style={{marginTop:12,fontSize:'0.82rem',color:'var(--ink-500)'}}>در حال پردازش...</p>}
+    </div>
+  );
+}

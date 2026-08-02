@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بارو | Courier Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream-50: #FDFCF8;
+    --cream-100: #FAF6EC;
+    --cream-200: #F5EFD9;
+    --cream-300: #EDE3C4;
+    --cream-400: #D9C99E;
+    --ink-900: #2C2418;
+    --ink-700: #4A3F2E;
+    --ink-500: #7A6E54;
+    --ink-300: #B0A690;
+    --accent-600: #C8862E;
+    --accent-500: #D99B42;
+    --accent-400: #E8B265;
+    --success: #4A7C59;
+    --danger: #A04545;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Vazirmatn', sans-serif;
+    background: var(--cream-200);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    gap: 40px;
+    color: var(--ink-900);
+  }
+  .design-header { text-align: center; margin-bottom: 20px; }
+  .design-badge {
+    display: inline-block;
+    padding: 4px 16px;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+    border-radius: 4px;
+  }
+  .design-header h1 {
+    font-size: 2rem; font-weight: 900;
+    color: var(--ink-900); letter-spacing: -0.02em;
+  }
+  .design-header .brand {
+    font-size: 1.1rem; font-weight: 800;
+    color: var(--accent-600); margin: 4px 0;
+  }
+  .design-header p {
+    color: var(--ink-500); font-size: 0.9rem;
+  }
+  .screens-container {
+    display: flex; gap: 32px;
+    flex-wrap: wrap; justify-content: center;
+    max-width: 1700px;
+  }
+  .screen-label {
+    text-align: center;
+    font-size: 0.85rem; font-weight: 700;
+    color: var(--ink-700); margin-top: -14px;
+    margin-bottom: 14px;
+  }
+  .phone {
+    width: 340px; height: 720px;
+    background: var(--ink-900);
+    border-radius: 48px;
+    padding: 10px;
+    box-shadow: 0 20px 60px rgba(44, 36, 24, 0.15);
+    position: relative; flex-shrink: 0;
+    margin-bottom: 28px;
+  }
+  .phone-screen {
+    width: 100%; height: 100%;
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+    background: var(--cream-50);
+  }
+  .status-bar {
+    height: 44px;
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    font-size: 0.8rem; font-weight: 700;
+    color: var(--ink-900);
+  }
+  .notch {
+    position: absolute; top: 10px; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 28px;
+    background: var(--ink-900);
+    border-radius: 0 0 18px 18px; z-index: 20;
+  }
+  .home-indicator {
+    position: absolute; bottom: 8px; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 5px;
+    background: var(--ink-900);
+    border-radius: 999px; opacity: 0.3; z-index: 20;
+  }
+  .screen-content {
+    height: calc(100% - 44px);
+    overflow-y: auto; overflow-x: hidden;
+    padding-bottom: 64px;
+  }
+  .screen-content::-webkit-scrollbar { display: none; }
+  .no-tab { padding-bottom: 20px; }
+
+  .logo-bg {
+    --logo-url: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><g fill='none' stroke='%232C2418' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='18' width='22' height='14' rx='2'/><line x1='12' y1='18' x2='12' y2='14'/><line x1='26' y1='18' x2='26' y2='14'/><line x1='8' y1='32' x2='4' y2='38'/><line x1='30' y1='32' x2='34' y2='38'/><circle cx='7' cy='39' r='3'/><circle cx='33' cy='39' r='3'/></g></svg>");
+    width: 32px; height: 32px;
+    background-image: var(--logo-url);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .hdr {
+    display: flex; align-items: center;
+    padding: 8px 20px 12px;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 8px;
+  }
+  .hdr-brand {
+    font-size: 1.05rem; font-weight: 900;
+    color: var(--accent-600);
+    letter-spacing: -0.02em;
+  }
+  .hdr-title {
+    font-size: 1rem; font-weight: 800;
+    color: var(--ink-900);
+    flex: 1;
+  }
+  .hdr-bell {
+    width: 26px; height: 26px;
+    color: var(--ink-700);
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .hdr-bell::after {
+    content: ''; position: absolute;
+    top: 0; right: 0;
+    width: 8px; height: 8px;
+    background: var(--accent-600);
+    border-radius: 50%;
+    border: 1.5px solid var(--cream-50);
+  }
+  .hdr-bell svg { width: 22px; height: 22px; }
+
+  .back {
+    font-size: 1.8rem; font-weight: 600;
+    color: var(--accent-600); cursor: pointer;
+    line-height: 1; margin-inline-end: 4px;
+  }
+
+  .label {
+    font-size: 0.72rem; font-weight: 700;
+    color: var(--ink-500);
+    letter-spacing: 0.08em;
+    margin: 16px 0 10px;
+  }
+  .label.first { margin-top: 0; }
+
+  .body { padding: 20px; }
+  .body.tight { padding: 16px 20px; }
+
+  .map-bg {
+    background: var(--cream-100);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 40px, var(--cream-200) 40px, var(--cream-200) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, var(--cream-200) 40px, var(--cream-200) 41px);
+    position: relative;
+  }
+  .map-route {
+    position: absolute;
+    height: 3px;
+    background: var(--accent-600);
+  }
+  .map-pin {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--cream-50);
+    position: absolute;
+  }
+  .map-pin.origin { background: var(--accent-600); }
+  .map-pin.dest { background: var(--accent-400); }
+  .map-pin.courier {
+    width: 16px; height: 16px;
+    background: var(--accent-600);
+    border: 3px solid var(--cream-50);
+    box-shadow: 0 0 0 4px rgba(200,134,46,0.2);
+  }
+  .map-chip {
+    position: absolute;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    padding: 4px 10px;
+    font-size: 0.72rem; font-weight: 700;
+    border-radius: 4px;
+  }
+
+  .tab-bar {
+    position: absolute; bottom: 0;
+    left: 0; right: 0;
+    height: 64px;
+    background: var(--cream-50);
+    border-top: 1px solid var(--cream-200);
+    display: flex; z-index: 10;
+  }
+  .tab {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px; cursor: pointer; position: relative;
+  }
+  .tab-icon svg {
+    width: 22px; height: 22px;
+    stroke: var(--ink-300);
+    stroke-width: 1.8; stroke-linecap: round;
+    stroke-linejoin: round; fill: none;
+  }
+  .tab-label {
+    font-size: 0.62rem; font-weight: 600;
+    color: var(--ink-300);
+  }
+  .tab.active .tab-icon svg { stroke: var(--accent-600); }
+  .tab.active .tab-label { color: var(--accent-600); }
+  .tab.active::before {
+    content: ''; position: absolute;
+    top: 0; left: 30%; right: 30%;
+    height: 3px;
+    background: var(--accent-600);
+  }
+
+  .btn-primary {
+    width: 100%; padding: 16px;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.95rem; font-weight: 700;
+    border: none; border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center;
+    justify-content: center; gap: 8px;
+  }
+  .btn-primary:hover { background: #B07628; }
+  .btn-primary:disabled {
+    background: var(--cream-300);
+    color: var(--ink-500); cursor: not-allowed;
+  }
+  .btn-outline {
+    width: 100%; padding: 14px;
+    background: var(--cream-50);
+    color: var(--ink-900);
+    border: 1px solid var(--accent-600);
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.9rem; font-weight: 700;
+    border-radius: 8px; cursor: pointer;
+  }
+  .btn-outline.danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .btn-link {
+    background: transparent; border: none;
+    color: var(--accent-600);
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.85rem; font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-sm-mustard {
+    padding: 8px 16px;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    border: none; border-radius: 6px;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.78rem; font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row > * { flex: 1; }
+
+  .input {
+    width: 100%; padding: 14px 16px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.95rem; font-weight: 500;
+    color: var(--ink-900); outline: none;
+  }
+  .input::placeholder { color: var(--ink-300); }
+  .input.focused {
+    border-color: var(--accent-600);
+    box-shadow: 0 0 0 2px var(--accent-600);
+  }
+  textarea.input {
+    min-height: 90px; resize: vertical;
+    line-height: 1.5;
+  }
+
+  .card {
+    background: var(--cream-100);
+    border: 1px solid var(--cream-200);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card.accent {
+    border-color: var(--accent-600);
+    background: rgba(200,134,46,0.04);
+  }
+  .card-row {
+    display: flex; justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    font-size: 0.85rem;
+  }
+  .card-row .lbl { color: var(--ink-500); font-weight: 500; }
+  .card-row .val { color: var(--ink-900); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .otp-row {
+    display: flex; gap: 8px;
+    justify-content: center;
+    margin: 20px 0;
+  }
+  .otp-box {
+    width: 42px; height: 56px;
+    border: 1.5px solid var(--cream-300);
+    border-radius: 8px;
+    background: var(--cream-50);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; font-weight: 800;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+  }
+  .otp-box.filled {
+    border-color: var(--accent-600);
+    background: var(--cream-100);
+  }
+
+  .tiers { display: flex; gap: 8px; margin-bottom: 20px; }
+  .tier {
+    flex: 1;
+    padding: 14px 8px 10px;
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    text-align: center;
+    background: var(--cream-50);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tier.selected {
+    background: var(--cream-100);
+    border-color: var(--accent-600);
+    box-shadow: 0 0 0 2px var(--accent-600);
+  }
+  .tier.selected .tier-name { color: var(--accent-600); font-weight: 800; }
+  .tier-icon {
+    margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tier-icon svg { width: 44px; height: 44px; }
+  .tier-icon svg .ic {
+    fill: none; stroke: var(--ink-500);
+    stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .tier.selected .tier-icon svg .ic { stroke: var(--accent-600); }
+  .tier-name {
+    font-size: 0.78rem; font-weight: 700;
+    color: var(--ink-700);
+  }
+
+  .breakdown {
+    background: var(--cream-100);
+    border: 1px solid var(--cream-200);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .br-row {
+    display: flex; justify-content: space-between;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .br-row:last-child {
+    border-bottom: none;
+    background: var(--cream-50);
+    padding: 16px;
+    font-weight: 800; font-size: 0.95rem;
+  }
+  .br-row span:first-child { color: var(--ink-500); font-weight: 500; }
+  .br-row span:last-child {
+    color: var(--ink-900); font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .br-row:last-child span:first-child { color: var(--ink-900); }
+  .br-row:last-child span:last-child {
+    color: var(--accent-600); font-size: 1.05rem;
+  }
+
+  .stepper {
+    display: flex; justify-content: space-between;
+    position: relative;
+    padding: 0 4px; margin-bottom: 16px;
+  }
+  .stepper::before {
+    content: ''; position: absolute;
+    top: 8px; left: 4px; right: 4px;
+    height: 2px; background: var(--cream-200);
+  }
+  .stepper::after {
+    content: ''; position: absolute;
+    top: 8px; left: 4px;
+    width: 50%; height: 2px;
+    background: var(--accent-600);
+  }
+  .step {
+    position: relative; z-index: 2;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+  }
+  .step-dot {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    background: var(--cream-200);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.6rem; font-weight: 700;
+  }
+  .step.done .step-dot { background: var(--accent-600); color: var(--cream-50); }
+  .step.current .step-dot { background: var(--accent-500); color: var(--cream-50); }
+  .step-label {
+    font-size: 0.6rem; font-weight: 600;
+    color: var(--ink-500);
+    text-align: center; line-height: 1.2;
+  }
+  .step.done .step-label { color: var(--ink-700); }
+  .step.current .step-label { color: var(--accent-600); font-weight: 700; }
+
+  .badge {
+    font-size: 0.65rem; font-weight: 700;
+    padding: 3px 10px; border-radius: 6px;
+    display: inline-block;
+  }
+  .badge.mustard { background: var(--accent-600); color: var(--cream-50); }
+  .badge.success { background: rgba(74,124,89,0.14); color: var(--success); }
+  .badge.danger { background: rgba(160,69,69,0.14); color: var(--danger); }
+  .badge.muted { background: var(--cream-200); color: var(--ink-500); }
+
+  .search-rows {
+    padding: 12px 20px;
+    display: flex; flex-direction: column; gap: 8px;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .search-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .search-marker {
+    width: 8px; height: 8px;
+    border-radius: 50%; flex-shrink: 0;
+  }
+  .search-marker.origin { background: var(--accent-600); }
+  .search-marker.dest { background: var(--accent-400); }
+
+  .profile-hdr {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .avatar {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--cream-200);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-500);
+    font-size: 1.1rem; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .avatar.sm { width: 40px; height: 40px; font-size: 0.9rem; }
+
+  .metric-row {
+    display: flex; padding: 14px 20px;
+    gap: 10px;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .metric {
+    flex: 1; padding: 12px 10px;
+    background: var(--cream-100);
+    border-radius: 8px;
+    border: 1px solid var(--cream-200);
+    text-align: center;
+  }
+  .metric-val {
+    font-size: 1.25rem; font-weight: 800;
+    color: var(--ink-900);
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-val.accent { color: var(--accent-600); }
+  .metric-label {
+    font-size: 0.6rem;
+    color: var(--ink-500);
+    font-weight: 600;
+    margin-top: 3px;
+  }
+
+  .chips {
+    display: flex; gap: 8px;
+    padding: 12px 20px;
+    overflow-x: auto;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 6px 14px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-300);
+    border-radius: 999px;
+    font-size: 0.78rem; font-weight: 600;
+    color: var(--ink-500);
+    cursor: pointer; white-space: nowrap;
+  }
+  .chip.active {
+    background: var(--accent-600);
+    color: var(--cream-50);
+    border-color: var(--accent-600);
+  }
+
+  .order-row {
+    display: flex; align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 12px;
+  }
+  .order-row:last-child { border-bottom: none; }
+  .order-icon {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    background: var(--cream-100);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .order-icon svg { width: 26px; height: 26px; }
+  .order-info { flex: 1; min-width: 0; }
+  .order-route {
+    font-size: 0.82rem; font-weight: 700;
+    color: var(--ink-900);
+    white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .order-meta {
+    font-size: 0.68rem; color: var(--ink-500);
+    font-weight: 500; margin-top: 2px;
+  }
+  .order-price {
+    font-size: 0.85rem; font-weight: 700;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .notif-row {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--cream-200);
+    display: flex; gap: 12px;
+  }
+  .notif-row.unread { background: rgba(200,134,46,0.04); }
+  .notif-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-600);
+    margin-top: 6px; flex-shrink: 0;
+  }
+  .notif-row.read .notif-dot { background: var(--cream-300); }
+  .notif-body { flex: 1; }
+  .notif-title {
+    font-size: 0.84rem; font-weight: 700;
+    color: var(--ink-900);
+  }
+  .notif-text {
+    font-size: 0.76rem; color: var(--ink-700);
+    margin-top: 2px; line-height: 1.5;
+  }
+  .notif-time {
+    font-size: 0.66rem; color: var(--ink-500);
+    margin-top: 6px;
+  }
+
+  .toggle-row {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-label {
+    font-size: 0.85rem; font-weight: 600;
+    color: var(--ink-900);
+  }
+  .toggle {
+    width: 44px; height: 24px;
+    background: var(--cream-300);
+    border-radius: 999px;
+    position: relative; cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--accent-600); }
+  .toggle::after {
+    content: ''; position: absolute;
+    top: 2px; right: 2px;
+    width: 20px; height: 20px;
+    background: var(--cream-50);
+    border-radius: 50%;
+    transition: all 0.2s;
+  }
+  .toggle.on::after { right: 22px; }
+
+  .settings-section { padding: 8px 20px 16px; }
+  .settings-section-title {
+    font-size: 0.7rem; font-weight: 700;
+    color: var(--ink-500);
+    letter-spacing: 0.08em;
+    margin: 12px 0 4px;
+  }
+  .settings-row {
+    display: flex; align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 10px; cursor: pointer;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-text {
+    flex: 1;
+    font-size: 0.85rem; font-weight: 600;
+    color: var(--ink-900);
+  }
+  .settings-row-text.danger { color: var(--danger); }
+  .settings-row .chev { color: var(--ink-300); font-size: 1.2rem; }
+
+  .checkbox-row {
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .checkbox {
+    width: 22px; height: 22px;
+    border: 2px solid var(--cream-400);
+    border-radius: 4px;
+    flex-shrink: 0; cursor: pointer;
+    margin-top: 1px; position: relative;
+  }
+  .checkbox.checked { background: var(--accent-600); border-color: var(--accent-600); }
+  .checkbox.checked::after {
+    content: '✓'; position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    color: var(--cream-50);
+    font-size: 0.85rem; font-weight: 700;
+  }
+
+  .confirm-circle {
+    width: 88px; height: 88px;
+    border-radius: 50%;
+    background: var(--accent-600);
+    display: flex; align-items: center; justify-content: center;
+    margin: 24px auto 16px;
+    color: var(--cream-50);
+    font-size: 2.8rem;
+  }
+
+  .v-timeline {
+    margin: 12px 0;
+    padding-inline-end: 18px;
+    border-inline-end: 2px solid var(--cream-200);
+  }
+  .v-tl-item {
+    position: relative;
+    padding: 6px 0 14px 16px;
+    font-size: 0.8rem;
+  }
+  .v-tl-item::before {
+    content: ''; position: absolute;
+    right: -23px; top: 10px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--cream-300);
+    border: 2px solid var(--cream-50);
+  }
+  .v-tl-item.done::before { background: var(--accent-600); }
+  .v-tl-item.current::before { background: var(--accent-500); box-shadow: 0 0 0 3px rgba(217,155,66,0.25); }
+  .v-tl-item-title { font-weight: 700; color: var(--ink-900); }
+  .v-tl-item-meta { color: var(--ink-500); margin-top: 2px; font-size: 0.7rem; }
+
+  .chat-bubble {
+    padding: 10px 14px;
+    border-radius: 12px 12px 12px 2px;
+    max-width: 78%;
+    margin: 4px 0 12px;
+    font-size: 0.82rem; line-height: 1.5;
+  }
+  .chat-bubble.user {
+    background: var(--cream-100);
+    color: var(--ink-900);
+    margin-inline-start: 20%;
+  }
+  .chat-bubble.admin {
+    background: var(--accent-600);
+    color: var(--cream-50);
+    margin-inline-end: auto;
+    border-radius: 12px 12px 2px 12px;
+  }
+  .chat-meta {
+    font-size: 0.62rem; color: var(--ink-500);
+    margin-top: 4px;
+  }
+
+  .upload-area {
+    border: 2px dashed var(--accent-600);
+    background: rgba(200,134,46,0.04);
+    border-radius: 8px;
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--ink-500); font-size: 0.82rem;
+    cursor: pointer;
+  }
+
+  .section-hdr {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px 6px;
+  }
+  .section-hdr .title {
+    font-size: 0.85rem; font-weight: 700;
+    color: var(--ink-900);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .section-hdr .link {
+    color: var(--accent-600);
+    font-size: 0.78rem; font-weight: 600;
+  }
+
+  .text-sm { font-size: 0.82rem; color: var(--ink-700); line-height: 1.5; }
+  .text-xs { font-size: 0.72rem; color: var(--ink-500); }
+  .text-danger { color: var(--danger); font-weight: 600; }
+  .text-mustard { color: var(--accent-600); font-weight: 700; }
+  .text-center { text-align: center; }
+
+  .empty-state {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--ink-500);
+  }
+
+  .alert-card {
+    background: var(--cream-100);
+    border: 1px solid var(--accent-500);
+    border-inline-start: 4px solid var(--accent-500);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .compare {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin: 12px 0;
+  }
+  .compare-col {
+    background: var(--cream-50);
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--cream-200);
+  }
+  .compare-col-label {
+    font-size: 0.65rem;
+    color: var(--ink-500);
+    margin-bottom: 3px;
+  }
+  .compare-col-val {
+    font-size: 0.92rem; font-weight: 800;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 0.7rem; font-weight: 700;
+    background: var(--cream-200); color: var(--ink-500);
+  }
+  .status-pill.mustard { background: var(--accent-600); color: var(--cream-50); }
+  .status-pill.success { background: rgba(74,124,89,0.15); color: var(--success); }
+  .status-pill.danger { background: rgba(160,69,69,0.15); color: var(--danger); }
+
+  .tx-row {
+    display: flex; align-items: center;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 12px;
+  }
+  .tx-icon {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: var(--cream-100);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.1rem;
+  }
+  .tx-info { flex: 1; }
+  .tx-desc {
+    font-size: 0.82rem; font-weight: 700;
+    color: var(--ink-900);
+  }
+  .tx-date {
+    font-size: 0.66rem; color: var(--ink-500);
+    margin-top: 2px;
+  }
+  .tx-amount {
+    font-size: 0.85rem; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .tx-amount.credit { color: var(--success); }
+  .tx-amount.debit { color: var(--ink-900); }
+
+  .hint-card {
+    background: var(--cream-100);
+    border: 1px solid var(--cream-200);
+    border-inline-start: 3px solid var(--accent-500);
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    color: var(--ink-700);
+    line-height: 1.5;
+    margin: 12px 0;
+  }
+
+  /* ===== Courier extensions (inherit the customer aesthetic) ===== */
+  .stepper.bar-0::after { width: 0; }
+  .stepper.bar-100::after { width: calc(100% - 8px); }
+
+  .kyc-circle {
+    width: 88px; height: 88px;
+    border-radius: 50%;
+    background: var(--accent-600);
+    display: flex; align-items: center; justify-content: center;
+    margin: 20px auto 14px;
+    color: var(--cream-50);
+  }
+  .kyc-circle.danger { background: var(--danger); }
+  .kyc-circle svg { width: 44px; height: 44px; }
+
+  .avail-card {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-200);
+    border-radius: 8px;
+    margin-bottom: 14px;
+  }
+  .avail-icon {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--cream-200);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .avail-icon.online { background: rgba(74,124,89,0.16); }
+  .avail-info { flex: 1; }
+  .avail-label {
+    font-size: 0.72rem; font-weight: 700;
+    color: var(--ink-500);
+    letter-spacing: 0.06em;
+  }
+  .avail-state {
+    font-size: 1.05rem; font-weight: 800;
+    color: var(--ink-900);
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 2px;
+  }
+  .avail-state .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--ink-300);
+  }
+  .avail-state.online { color: var(--success); }
+  .avail-state.online .dot { background: var(--success); box-shadow: 0 0 0 3px rgba(74,124,89,0.18); }
+
+  .mini-stats {
+    display: flex; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .mini-stat {
+    flex: 1;
+    padding: 10px 8px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-200);
+    border-radius: 8px;
+    text-align: center;
+  }
+  .mini-stat-val {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .mini-stat-val.accent { color: var(--accent-600); }
+  .mini-stat-val.lg { font-size: 0.95rem; }
+  .mini-stat-label {
+    font-size: 0.6rem;
+    color: var(--ink-500);
+    font-weight: 600;
+    margin-top: 3px;
+  }
+
+  .mini-map {
+    width: 60px; height: 60px;
+    border-radius: 8px;
+    background: var(--cream-100);
+    background-image:
+      repeating-linear-gradient(0deg, transparent 0 7px, var(--cream-200) 7px 8px),
+      repeating-linear-gradient(90deg, transparent 0 7px, var(--cream-200) 7px 8px);
+    border: 1px solid var(--cream-200);
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .mini-map .pin { position: absolute; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--cream-50); }
+  .mini-map .pin.o { background: var(--accent-600); top: 10px; left: 10px; }
+  .mini-map .pin.d { background: var(--accent-400); bottom: 10px; right: 10px; }
+  .mini-map .rt { position: absolute; height: 2px; background: var(--accent-600); top: 18px; left: 14px; width: 34px; transform: rotate(35deg); transform-origin: left center; }
+
+  .period-tabs {
+    display: flex;
+    background: var(--cream-100);
+    border-radius: 8px;
+    padding: 4px;
+    margin-bottom: 14px;
+    gap: 4px;
+  }
+  .period-tab {
+    flex: 1; padding: 8px 4px;
+    text-align: center;
+    font-size: 0.78rem; font-weight: 700;
+    color: var(--ink-500);
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .period-tab.active {
+    background: var(--accent-600);
+    color: var(--cream-50);
+  }
+
+  .bars-row {
+    display: flex; align-items: stretch; gap: 6px;
+    background: var(--cream-200);
+    border-radius: 8px;
+    padding: 14px 12px 10px;
+    height: 156px;
+    margin-top: 12px; margin-bottom: 14px;
+  }
+  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: stretch; height: 100%; gap: 6px; }
+  .bar-stack { flex: 1; display: flex; align-items: flex-end; }
+  .bar { width: 100%; background: var(--accent-400); border-radius: 4px 4px 0 0; min-height: 4px; }
+  .bar.active { background: var(--accent-600); }
+  .bar-day { font-size: 0.6rem; color: var(--ink-500); font-weight: 600; text-align: center; }
+
+  .tier-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px;
+    border: 1.5px solid var(--accent-600);
+    background: rgba(200,134,46,0.06);
+    color: var(--accent-600);
+    font-size: 0.72rem; font-weight: 700;
+    border-radius: 6px;
+  }
+  .tier-badge svg { width: 16px; height: 16px; }
+
+  .weight-input-lg {
+    width: 100%;
+    padding: 18px 16px;
+    background: var(--cream-100);
+    border: 1.5px solid var(--accent-600);
+    box-shadow: 0 0 0 2px var(--accent-600);
+    border-radius: 8px;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 2.2rem; font-weight: 900;
+    color: var(--ink-900);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    outline: none;
+  }
+
+  .sig-area {
+    border: 2px dashed var(--ink-300);
+    background: var(--cream-100);
+    border-radius: 8px;
+    height: 110px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-500);
+    font-size: 0.78rem;
+    margin-bottom: 14px;
+  }
+  .sig-mark {
+    font-family: 'Vazirmatn', cursive;
+    font-size: 1.4rem; color: var(--ink-700);
+    transform: rotate(-3deg);
+  }
+
+  .order-card-avail {
+    background: var(--cream-100);
+    border: 1px solid var(--cream-200);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .order-card-avail .top {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .order-card-avail .pb-id {
+    font-size: 0.95rem; font-weight: 900;
+    color: var(--accent-600);
+    letter-spacing: 0.04em;
+  }
+  .order-card-avail .tier-line {
+    display: inline-flex; align-items: center; gap: 4px;
+    color: var(--ink-500); font-size: 0.72rem; font-weight: 600;
+  }
+  .order-card-avail .main {
+    display: flex; gap: 12px; align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .order-card-avail .route {
+    font-size: 0.86rem; font-weight: 700;
+    color: var(--ink-900);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .order-card-avail .meta {
+    font-size: 0.7rem; color: var(--ink-500);
+    margin-top: 4px;
+  }
+  .order-card-avail .price {
+    font-size: 0.95rem; font-weight: 800;
+    color: var(--accent-600);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .huge-num {
+    font-size: 2.6rem; font-weight: 900;
+    color: var(--accent-600);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+
+<div class="design-header">
+  <div class="design-badge">طرح پیک · Courier</div>
+  <h1>بارو | barrow</h1>
+  <div class="brand">Swiss Precision · Persian RTL · ۱۷ صفحه</div>
+  <p>آیکون‌ها SVG اختصاصی · گاری / دوچرخ / پیاده · بدون مشکی · RTL کامل</p>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ic-gari" viewBox="0 0 48 48">
+    <rect x="8" y="18" width="22" height="14" rx="2" class="ic"/>
+    <line x1="12" y1="18" x2="12" y2="14" class="ic"/>
+    <line x1="26" y1="18" x2="26" y2="14" class="ic"/>
+    <line x1="8" y1="32" x2="4" y2="38" class="ic"/>
+    <line x1="30" y1="32" x2="34" y2="38" class="ic"/>
+    <circle cx="7" cy="39" r="3" class="ic"/>
+    <circle cx="33" cy="39" r="3" class="ic"/>
+    <line x1="34" y1="26" x2="42" y2="24" class="ic"/>
+    <line x1="34" y1="30" x2="44" y2="32" class="ic"/>
+    <line x1="42" y1="24" x2="44" y2="32" class="ic"/>
+  </symbol>
+  <symbol id="ic-dolly" viewBox="0 0 48 48">
+    <rect x="16" y="8" width="14" height="26" rx="2" class="ic"/>
+    <line x1="14" y1="34" x2="40" y2="34" class="ic"/>
+    <line x1="40" y1="34" x2="40" y2="38" class="ic"/>
+    <line x1="16" y1="38" x2="16" y2="36" class="ic"/>
+    <line x1="16" y1="36" x2="40" y2="36" class="ic"/>
+    <circle cx="14" cy="40" r="3" class="ic"/>
+    <circle cx="30" cy="40" r="3" class="ic"/>
+    <path d="M16 12 L10 12 L10 22 L16 22" class="ic"/>
+  </symbol>
+  <symbol id="ic-walk" viewBox="0 0 48 48">
+    <circle cx="24" cy="10" r="4" class="ic"/>
+    <line x1="24" y1="14" x2="24" y2="28" class="ic"/>
+    <line x1="24" y1="20" x2="14" y2="28" class="ic"/>
+    <line x1="24" y1="20" x2="34" y2="28" class="ic"/>
+    <line x1="24" y1="28" x2="18" y2="40" class="ic"/>
+    <line x1="24" y1="28" x2="30" y2="40" class="ic"/>
+  </symbol>
+  <symbol id="ic-locate" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <line x1="12" y1="2" x2="12" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="12" y1="18" x2="12" y2="22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="2" y1="12" x2="6" y2="12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="18" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-history" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="7" cy="10" r="1.2" fill="currentColor"/>
+    <line x1="11" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="7" cy="15" r="1.2" fill="currentColor"/>
+    <line x1="11" y1="15" x2="15" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-wallet" viewBox="0 0 24 24">
+    <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M14 11h6v4h-6a2 2 0 0 1 0-4z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="16.5" cy="13" r="1" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M4 22 C4 16 8 14 12 14 C16 14 20 16 20 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-bell" viewBox="0 0 24 24">
+    <path d="M12 3a6 6 0 0 1 6 6c0 4 2 6 2 6H4s2-2 2-6a6 6 0 0 1 6-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-phone" viewBox="0 0 24 24">
+    <path d="M5 3h4l2 5-3 2a14 14 0 0 0 7 7l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="ic-msg" viewBox="0 0 24 24">
+    <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4v-4H6a2 2 0 0 1-2-2V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    <line x1="8" y1="10" x2="16" y2="10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="8" y1="13" x2="13" y2="13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M7 12l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="ic-filter" viewBox="0 0 24 24">
+    <path d="M3 5h18l-7 9v6l-4-2v-4L3 5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<div class="screens-container">
+
+<!-- ===== SCREEN 1: ورود پیک — Phone Login ===== -->
+<div>
+<div class="screen-label">۱ · ورود پیک</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="body" style="padding-top:72px;">
+      <div style="text-align:center; margin-bottom:24px;">
+        <div class="logo-bg" style="width:56px; height:56px; margin:0 auto 12px;"></div>
+        <div style="font-size:1.5rem; font-weight:900; color:var(--accent-600);">بارو</div>
+        <div class="text-xs" style="margin-top:2px;">پلتفرم پیکان باربری</div>
+      </div>
+      <h2 style="font-size:1.15rem; font-weight:800; color:var(--ink-900); text-align:center; margin-bottom:6px;">ورود به پیکان بارو</h2>
+      <p class="text-sm text-center" style="margin-bottom:24px;">برای ادامه شماره موبایل خود را وارد کنید</p>
+      <div class="label first">شماره موبایل</div>
+      <input class="input focused" type="tel" placeholder="۰۹۱۲۳۴۵۶۷۸۹" value="۰۹۱۲۳۴۵۶۷۸۹" style="direction:ltr; text-align:left;">
+      <div style="margin-top:22px;"><button class="btn-primary">ارسال کد ←</button></div>
+      <div style="text-align:center; margin-top:24px;"><a class="btn-link">ورود به عنوان مشتری ›</a></div>
+      <div class="text-xs text-center" style="margin-top:14px;">با ورود شما قوانین و شرایط پیکان بارو را می‌پذیرید</div>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 2: ورود پیک — OTP Verification ===== -->
+<div>
+<div class="screen-label">۲ · تأیید کد</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="body" style="padding-top:40px;">
+      <div class="logo-bg" style="width:44px; height:44px; margin:0 auto 18px;"></div>
+      <h2 style="font-size:1.15rem; font-weight:800; text-align:center; margin-bottom:6px;">تأیید شماره موبایل</h2>
+      <p class="text-sm text-center" style="margin-bottom:18px;">کد ارسال‌شده به <b style="font-weight:800; color:var(--ink-900); direction:ltr; unicode-bidi:embed;">۰۹۱۲...۴۵۶۷</b> را وارد کنید</p>
+      <div class="otp-row">
+        <div class="otp-box filled">۳</div>
+        <div class="otp-box filled">۸</div>
+        <div class="otp-box filled">۲</div>
+        <div class="otp-box filled">۱</div>
+        <div class="otp-box">⁠</div>
+        <div class="otp-box">⁠</div>
+      </div>
+      <div class="text-xs text-center" style="margin-bottom:18px;">ارسال مجدد کد تا <b style="font-weight:700;">۰۲:۰۰</b></div>
+      <button class="btn-primary">تأیید و ادامه ←</button>
+      <p class="text-xs text-center" style="margin-top:14px;">کد مجموعه اعداد ۶ رقمی است</p>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 3: ثبت‌نام پیک — KYC Step 1 ===== -->
+<div>
+<div class="screen-label">۳ · ثبت‌نام پیک · گام ۱ از ۳</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">ثبت‌نام پیک</span>
+    </div>
+    <div class="body">
+      <div style="text-align:center; margin-bottom:14px;">
+        <span style="font-size:0.74rem; font-weight:700; color:var(--accent-600); letter-spacing:0.1em;">گام ۱ از ۳ · اطلاعات پایه</span>
+      </div>
+      <div class="stepper bar-0" style="margin-bottom:24px;">
+        <div class="step current"><div class="step-dot">۱</div><div class="step-label">اطلاعات<br>پایه</div></div>
+        <div class="step"><div class="step-dot">۲</div><div class="step-label">بارگذاری<br>مدارک</div></div>
+        <div class="step"><div class="step-dot">۳</div><div class="step-label">قوانین<br>و پذیرش</div></div>
+      </div>
+      <div class="label first">اطلاعات هویتی</div>
+      <input class="input" type="text" placeholder="مثال: محمد رضا کریمی" value="محمد رضا کریمی">
+      <div class="label">کد ملی</div>
+      <input class="input" type="text" placeholder="۱۲۳۴۵۶۷۸۹۰" value="۱۲۳۴۵۶۷۸۹۰" style="direction:ltr; text-align:left;">
+      <div class="label">اتباع خارجی (اگر غیرایرانی هستید) — اختیاری</div>
+      <input class="input" type="text" placeholder="کد اتباع" value="">
+      <div class="label">نوع فعالیت</div>
+      <div class="tiers">
+        <div class="tier"><div class="tier-icon"><svg><use href="#ic-gari"/></svg></div><div class="tier-name">گاری</div></div>
+        <div class="tier selected"><div class="tier-icon"><svg><use href="#ic-dolly"/></svg></div><div class="tier-name">دوچرخ</div></div>
+        <div class="tier"><div class="tier-icon"><svg><use href="#ic-walk"/></svg></div><div class="tier-name">پیاده</div></div>
+      </div>
+      <p class="text-xs" style="margin-bottom:14px;">نوع فعالیت شما تعیین می‌کند کدام سفارش‌ها به شما نمایش داده شود.</p>
+      <button class="btn-primary">ادامه ←</button>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 4: ثبت‌نام پیک — Document Upload ===== -->
+<div>
+<div class="screen-label">۴ · بارگذاری مدارک · گام ۲ از ۳</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">بارگذاری مدارک</span>
+    </div>
+    <div class="body">
+      <div style="text-align:center; margin-bottom:14px;">
+        <span style="font-size:0.74rem; font-weight:700; color:var(--accent-600); letter-spacing:0.1em;">گام ۲ از ۳ · مدارک هویتی</span>
+      </div>
+      <div class="stepper" style="margin-bottom:24px;">
+        <div class="step done"><div class="step-dot">✓</div><div class="step-label">اطلاعات<br>پایه</div></div>
+        <div class="step current"><div class="step-dot">۲</div><div class="step-label">بارگذاری<br>مدارک</div></div>
+        <div class="step"><div class="step-dot">۳</div><div class="step-label">قوانین<br>و پذیرش</div></div>
+      </div>
+
+      <div class="label first">تصویر کارت ملی</div>
+      <div class="upload-area" style="display:flex; align-items:center; gap:12px; text-align:right; padding:14px 16px;">
+        <div style="width:62px; height:42px; background:var(--cream-300); border:1px solid var(--cream-400); border-radius:4px; flex-shrink:0; position:relative; display:flex; align-items:center; justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A3F2E" stroke-width="1.8"><rect x="2" y="6" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><line x1="12" y1="11" x2="18" y2="11" stroke-linecap="round"/><line x1="12" y1="14" x2="18" y2="14" stroke-linecap="round"/></svg>
+          <div style="position:absolute; top:-4px; right:-4px; background:var(--accent-600); color:var(--cream-50); width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.62rem; font-weight:700; border:1.5px solid var(--cream-50);">✓</div>
+        </div>
+        <div style="flex:1;">
+          <div style="font-weight:700; color:var(--ink-900); font-size:0.82rem; direction:ltr; text-align:left;">cart_melli.jpg</div>
+          <div class="text-xs">آپلود شد · ۱.۸ مگابایت</div>
+        </div>
+        <a class="btn-link" style="font-size:0.72rem; color:var(--danger);">حذف</a>
+      </div>
+
+      <div class="label">تصویر سلفی</div>
+      <div class="upload-area" style="display:flex; flex-direction:column; align-items:center; gap:6px; padding:22px 16px;">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C8862E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z"/><circle cx="12" cy="13" r="4"/><circle cx="12" cy="13" r="2.4" fill="#C8862E" stroke="none"/></svg>
+        <div>دوربین را رو به خودتان بگیرید</div>
+        <div class="text-xs">برای تطابق هویت ضروری است</div>
+      </div>
+
+      <div class="label">ویدئوی کوتاه (اختیاری)</div>
+      <div class="upload-area" style="display:flex; flex-direction:column; align-items:center; gap:6px; padding:22px 16px;">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C8862E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M17 10l4-2v8l-4-2z"/><circle cx="8" cy="12" r="1.4" fill="#C8862E" stroke="none"/></svg>
+        <div>یا ویدئوی کوتاه از خود بگیرید</div>
+      </div>
+
+      <div class="hint-card">مدارک شما توسط مدیریت بررسی و حداکثر ظرف ۴۸ ساعت تأیید می‌شود. تا پیش از تأیید، دسترسی به داشبورد پیکان قفل است.</div>
+
+      <button class="btn-primary">ادامه ←</button>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 5: ثبت‌نام پیک — Terms Acceptance ===== -->
+<div>
+<div class="screen-label">۵ · پذیرش قوانین · گام ۳ از ۳</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">قوانین و شرایط پیکان</span>
+    </div>
+    <div class="body">
+      <div style="text-align:center; margin-bottom:14px;">
+        <span style="font-size:0.74rem; font-weight:700; color:var(--accent-600); letter-spacing:0.1em;">گام ۳ از ۳ · پذیرش قوانین</span>
+      </div>
+      <div class="stepper bar-100" style="margin-bottom:24px;">
+        <div class="step done"><div class="step-dot">✓</div><div class="step-label">اطلاعات<br>پایه</div></div>
+        <div class="step done"><div class="step-dot">✓</div><div class="step-label">بارگذاری<br>مدارک</div></div>
+        <div class="step current"><div class="step-dot">۳</div><div class="step-label">قوانین<br>و پذیرش</div></div>
+      </div>
+
+      <div class="label first">قوانین و شرایط پیکان بارو</div>
+      <div class="card" style="line-height:1.7; max-height:230px; overflow-y:auto;">
+        <p class="text-xs" style="margin-bottom:10px;"><b>۱. حریم خصوصی</b><br>پیک موظف به رعایت کامل حریم خصوصی مشتریان است و نباید مشخصات تماس مشتری را با هیچ‌کس به اشتراک بگذارد.</p>
+        <p class="text-xs" style="margin-bottom:10px;"><b>۲. اندازه‌گیری وزن</b><br>وزن باید با دقت اندازه‌گیری شود. در صورت اختلاف بیش از ۲ کیلوگرم با وزن اعلامی، باید قبل از حرکت اعلام شود و مشتری باید قیمت جدید را تأیید کند.</p>
+        <p class="text-xs" style="margin-bottom:10px;"><b>۳. زمان پاسخ</b><br>پیک ۳۰ دقیقه فرصت دارد پس از دریافت سفارش به مبدأ برسد. در غیر این صورت جریمه اعمال می‌شود.</p>
+        <p class="text-xs"><b>۴. پرداخت</b><br>درآمد پیک پس از تأیید تحویل بار، حداکثر ۴۸ ساعت بعد به حساب بانکی واریز می‌شود. کارمزد پلتفرم معادل ۳٪ از کرایه است.</p>
+      </div>
+
+      <div class="checkbox-row" style="margin:14px 0;">
+        <div class="checkbox checked"></div>
+        <div class="text-sm">قوانین و شرایط پیکان بارو را می‌پذیرم</div>
+      </div>
+
+      <button class="btn-primary">ثبت‌نام نهایی ←</button>
+
+      <p class="text-xs text-center" style="margin-top:12px;">پس از تأیید مدیریت، می‌توانید سفارش‌ها را بپذیرید.</p>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 6: KYC Pending Status ===== -->
+<div>
+<div class="screen-label">۶ · احراز هویت · در حال بررسی</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">وضعیت احراز هویت</span></div>
+    <div class="body text-center" style="padding-top:14px;">
+      <div class="kyc-circle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FDFCF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h12"/>
+          <path d="M6 21h12"/>
+          <path d="M6 3c0 5 3 5 6 9 3-4 6-4 6-9"/>
+          <path d="M6 21c0 -5 3 -5 6 -9 3 4 6 4 6 9"/>
+          <path d="M11 16h2"/>
+        </svg>
+      </div>
+      <h2 style="font-size:1.2rem; font-weight:900; color:var(--ink-900); margin-bottom:6px;">در حال بررسی</h2>
+      <p class="text-sm" style="margin-bottom:18px;">مدارک شما در حال بررسی است. این پروسه حداکثر ۴۸ ساعت طول می‌کشد.</p>
+
+      <div class="card" style="text-align:right; margin-bottom:12px;">
+        <div class="card-row"><span class="lbl">تاریخ ارسال</span><span class="val">۲۶ تیر ۱۴۰۴</span></div>
+        <div class="card-row"><span class="lbl">مدارک ارسالی</span><span class="val">کارت ملی · سلفی</span></div>
+        <div class="card-row"><span class="lbl">زمان تخمینی</span><span class="val">۴۸ ساعت</span></div>
+        <div class="card-row"><span class="lbl">وضعیت</span><span class="badge mustard">در صف بررسی</span></div>
+      </div>
+
+      <div class="alert-card text-right">
+        <p class="text-sm">در صورت رد شدن، می‌توانید مدارک را مجدداً بارگذاری کنید. دسترسی به داشبورد تا پیش از تأیید نهایی قفل است.</p>
+      </div>
+
+      <button class="btn-outline" style="margin-top:8px;">بازگشت</button>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 7: KYC Rejected Status ===== -->
+<div>
+<div class="screen-label">۷ · احراز هویت · رد شد</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">وضعیت احراز هویت</span></div>
+    <div class="body text-center" style="padding-top:14px;">
+      <div class="kyc-circle danger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FDFCF8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" stroke-width="1.6"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </div>
+      <span class="status-pill danger" style="margin-bottom:10px;">رد شد</span>
+      <h2 style="font-size:1.2rem; font-weight:900; color:var(--ink-900); margin-bottom:6px;">مدارک شما رد شد</h2>
+      <p class="text-sm" style="margin-bottom:18px;">به دلیل زیر درخواست شما لغو شد:</p>
+
+      <div class="alert-card text-right" style="border-color: var(--danger); border-inline-start:4px solid var(--danger);">
+        <div style="font-weight:800; color:var(--danger); margin-bottom:6px; font-size:0.78rem; letter-spacing:0.06em;">علت رد شدن</div>
+        <p class="text-sm">دلیل: تصویر کارت ملی ناخوانا است. لطفاً تصویر جدید با کیفیت بالاتر و نور کافی بارگذاری کنید.</p>
+      </div>
+
+      <button class="btn-primary" style="margin-top:8px;">بارگذاری مجدد مدارک ←</button>
+      <p class="text-xs text-center" style="margin-top:12px;">پس از بارگذاری مجدد، درخواست شما دوباره بررسی می‌شود.</p>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 8: داشبورد پیک ===== -->
+<div>
+<div class="screen-label">۸ · داشبورد پیک</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <div class="logo-bg"></div>
+      <div class="hdr-brand">بارو</div>
+      <div class="hdr-title">پیک · محمد رضا</div>
+      <div class="hdr-bell"><svg><use href="#ic-bell"/></svg></div>
+    </div>
+    <div class="body">
+
+      <div class="avail-card">
+        <div class="avail-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A6E54" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6" fill="#7A6E54" stroke="none"/></svg>
+        </div>
+        <div class="avail-info">
+          <div class="avail-label">وضعیت فعالیت</div>
+          <div class="avail-state"><span class="dot"></span> آفلاین</div>
+        </div>
+        <div class="toggle"></div>
+      </div>
+
+      <div class="label first">خلاصه درآمد</div>
+      <div class="mini-stats">
+        <div class="mini-stat">
+          <div class="mini-stat-val accent">۸۰٬۰۰۰</div>
+          <div class="mini-stat-label">امروز · ت</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-val lg">۳۲۰٬۰۰۰</div>
+          <div class="mini-stat-label">این هفته · ت</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-val">۱.۲۵م</div>
+          <div class="mini-stat-label">این ماه · ت</div>
+        </div>
+      </div>
+
+      <div class="section-hdr" style="padding:18px 0 6px;">
+        <div class="title">سفارش فعال <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent-600);"></span></div>
+      </div>
+      <div class="card accent">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+          <span class="pb-id" style="font-size:0.95rem; font-weight:900; color:var(--accent-600); letter-spacing:0.04em;">PB-۱۰۲۴</span>
+          <span class="badge mustard">در حال دریافت بار</span>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <div class="order-icon" style="margin:0;"><svg><use href="#ic-dolly"/></svg></div>
+          <div style="flex:1;">
+            <div style="font-weight:800; font-size:0.85rem;">میدان آزادی → سهروردی</div>
+            <div class="text-xs">علی رضایی · ۱.۲ ک.م · ۳ کg</div>
+          </div>
+          <div class="text-mustard" style="font-size:0.95rem; font-weight:800;">۵۰٬۰۰۰</div>
+        </div>
+        <button class="btn-sm-mustard" style="width:100%; margin-top:12px;">مشاهده و ادامه ←</button>
+      </div>
+
+      <div class="section-hdr" style="padding:14px 0 8px;">
+        <div class="title">سفارش‌های در دسترس</div>
+        <span class="badge mustard">۵</span>
+      </div>
+      <div class="hint-card text-xs" style="margin:0 0 14px;">با فعال‌سازی وضعیت فعالیت، فهرست کامل سفارش‌های نزدیک به شما نمایش داده می‌شود.</div>
+
+      <div class="section-hdr" style="padding:8px 0 0;">
+        <div class="title">سفرهای اخیر</div>
+        <a class="link">همه ›</a>
+      </div>
+      <div class="card" style="padding:12px 14px; display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+        <div class="order-icon" style="width:32px; height:32px;"><svg style="width:20px; height:20px;"><use href="#ic-walk"/></svg></div>
+        <div style="flex:1;">
+          <div style="font-size:0.8rem; font-weight:700;">بهار → ونک</div>
+          <div class="text-xs">پیاده · امروز ۱۲:۳۰</div>
+        </div>
+        <div class="order-price text-mustard">۲۵٬<span style="font-size:0.7rem; font-weight:600;">هزار</span></div>
+      </div>
+      <div class="card" style="padding:12px 14px; display:flex; align-items:center; gap:10px; margin-bottom:0;">
+        <div class="order-icon" style="width:32px; height:32px;"><svg style="width:20px; height:20px;"><use href="#ic-gari"/></svg></div>
+        <div style="flex:1;">
+          <div style="font-size:0.8rem; font-weight:700;">تجریش → قیطریه</div>
+          <div class="text-xs">گاری · امروز ۱۱:۰۰</div>
+        </div>
+        <div class="order-price text-mustard">۴۰٬<span style="font-size:0.7rem; font-weight:600;">هزار</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab active"><div class="tab-icon"><svg><use href="#ic-locate"/></svg></div><span class="tab-label">سفارش‌ها</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-history"/></svg></div><span class="tab-label">سابقه</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-wallet"/></svg></div><span class="tab-label">درآمد</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-user"/></svg></div><span class="tab-label">پروفایل</span></div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 9: سفارش‌های در دسترس ===== -->
+<div>
+<div class="screen-label">۹ · سفارش‌های در دسترس</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">سفارش‌های در دسترس</span>
+      <div style="margin-inline-start:auto; color:var(--ink-500);"><svg width="20" height="20"><use href="#ic-filter"/></svg></div>
+    </div>
+    <div class="chips">
+      <div class="chip active">نزدیک‌ترین</div>
+      <div class="chip">جدیدترین</div>
+      <div class="chip">گران‌ترین</div>
+    </div>
+
+    <div style="padding:0 20px;">
+      <div class="order-card-avail">
+        <div class="top">
+          <span class="pb-id">PB-۱۰۲۴</span>
+          <span class="tier-line"><svg style="width:16px; height:16px;"><use href="#ic-gari"/></svg> گاری</span>
+        </div>
+        <div class="main">
+          <div class="mini-map"><div class="pin o"></div><div class="rt"></div><div class="pin d"></div></div>
+          <div style="flex:1;">
+            <div class="route">میدان آزادی → سهروردی</div>
+            <div class="meta">۱.۲ ک.م · ۳ کg · علی رضایی</div>
+            <div class="price">۵۰٬۰۰۰ ت</div>
+          </div>
+        </div>
+        <button class="btn-sm-mustard" style="width:100%;">پذیرفتن سفارش ←</button>
+      </div>
+
+      <div class="order-card-avail">
+        <div class="top">
+          <span class="pb-id">PB-۱۰۲۵</span>
+          <span class="tier-line"><svg style="width:16px; height:16px;"><use href="#ic-dolly"/></svg> دوچرخ</span>
+        </div>
+        <div class="main">
+          <div class="mini-map"><div class="pin o"></div><div class="rt"></div><div class="pin d"></div></div>
+          <div style="flex:1;">
+            <div class="route">انقلاب → ولیعصر</div>
+            <div class="meta">۰.۸ ک.م · ۲ کg · سارا احمدی</div>
+            <div class="price">۳۰٬۰۰۰ ت</div>
+          </div>
+        </div>
+        <button class="btn-sm-mustard" style="width:100%;">پذیرفتن سفارش ←</button>
+      </div>
+
+      <div class="order-card-avail">
+        <div class="top">
+          <span class="pb-id">PB-۱۰۲۶</span>
+          <span class="tier-line"><svg style="width:16px; height:16px;"><use href="#ic-walk"/></svg> پیاده</span>
+        </div>
+        <div class="main">
+          <div class="mini-map"><div class="pin o"></div><div class="rt"></div><div class="pin d"></div></div>
+          <div style="flex:1;">
+            <div class="route">جردن → شهرک غرب</div>
+            <div class="meta">۰.۶ ک.م · ۱ کg · رضا قاسمی</div>
+            <div class="price">۱۸٬۰۰۰ ت</div>
+          </div>
+        </div>
+        <button class="btn-sm-mustard" style="width:100%;">پذیرفتن سفارش ←</button>
+      </div>
+
+      <div class="order-card-avail">
+        <div class="top">
+          <span class="pb-id">PB-۱۰۲۷</span>
+          <span class="tier-line"><svg style="width:16px; height:16px;"><use href="#ic-gari"/></svg> گاری</span>
+        </div>
+        <div class="main">
+          <div class="mini-map"><div class="pin o"></div><div class="rt"></div><div class="pin d"></div></div>
+          <div style="flex:1;">
+            <div class="route">میرداماد → میدان ونک</div>
+            <div class="meta">۱.۵ ک.م · ۸ کg · مریم حسینی</div>
+            <div class="price">۸۵٬۰۰۰ ت</div>
+          </div>
+        </div>
+        <button class="btn-sm-mustard" style="width:100%;">پذیرفتن سفارش ←</button>
+      </div>
+
+      <div class="order-card-avail" style="margin-bottom:0;">
+        <div class="top">
+          <span class="pb-id">PB-۱۰۲۸</span>
+          <span class="tier-line"><svg style="width:16px; height:16px;"><use href="#ic-dolly"/></svg> دوچرخ</span>
+        </div>
+        <div class="main">
+          <div class="mini-map"><div class="pin o"></div><div class="rt"></div><div class="pin d"></div></div>
+          <div style="flex:1;">
+            <div class="route">فردیسی → چهارراه ولیعصر</div>
+            <div class="meta">۱.۰ ک.م · ۴ کg · کیان مرادی</div>
+            <div class="price">۴۲٬۰۰۰ ت</div>
+          </div>
+        </div>
+        <button class="btn-sm-mustard" style="width:100%;">پذیرفتن سفارش ←</button>
+      </div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab active"><div class="tab-icon"><svg><use href="#ic-locate"/></svg></div><span class="tab-label">سفارش‌ها</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-history"/></svg></div><span class="tab-label">سابقه</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-wallet"/></svg></div><span class="tab-label">درآمد</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-user"/></svg></div><span class="tab-label">پروفایل</span></div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 10: جزئیات سفارش فعال ===== -->
+<div>
+<div class="screen-label">۱۰ · جزئیات سفارش فعال</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">PB-۱۰۲۴</span>
+      <span class="badge mustard" style="margin-inline-start:auto;">در حال دریافت بار</span>
+    </div>
+    <div class="map-bg" style="height:150px;">
+      <div class="map-pin origin" style="top:42%; left:14%;"></div>
+      <div class="map-route" style="top:calc(42% + 6px); left:14%; width:72%;"></div>
+      <div class="map-pin courier" style="top:calc(42% - 8px); left:48%;"></div>
+      <div class="map-pin dest" style="top:42%; left:calc(86% - 12px);"></div>
+      <div class="map-chip" style="bottom:12px; right:14px;">۱.۲ ک.م</div>
+    </div>
+    <div class="body">
+      <div class="label first">مراحل سفارش</div>
+      <div class="stepper" style="margin-bottom:18px;">
+        <div class="step done"><div class="step-dot">✓</div><div class="step-label">دریافت<br>سفارش</div></div>
+        <div class="step done"><div class="step-dot">✓</div><div class="step-label">حرکت<br>به مبدأ</div></div>
+        <div class="step current"><div class="step-dot">●</div><div class="step-label">دریافت<br>بار</div></div>
+        <div class="step"><div class="step-dot"></div><div class="step-label">حرکت<br>به مقصد</div></div>
+        <div class="step"><div class="step-dot"></div><div class="step-label">تحویل<br>بار</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-row"><span class="lbl">مشتری</span><span class="val">علی رضایی</span></div>
+        <div class="card-row"><span class="lbl">نوع پیک</span><span class="val" style="display:inline-flex; align-items:center; gap:6px;"><svg style="width:16px; height:16px;"><use href="#ic-dolly"/></svg> دوچرخ</span></div>
+        <div class="card-row"><span class="lbl">مسافت</span><span class="val">۱.۲ ک.م</span></div>
+        <div class="card-row"><span class="lbl">وزن اعلامی</span><span class="val">۳ کg</span></div>
+        <div class="card-row" style="border-top:1px dashed var(--cream-200); padding-top:8px; margin-top:2px;"><span class="lbl" style="color:var(--ink-900); font-weight:700;">کرایه</span><span class="val text-mustard" style="font-size:1.05rem;">۵۰٬۰۰۰ ت</span></div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:14px;">
+        <button class="btn-primary" style="padding:14px;"><span style="font-size:1.1rem;">📞</span> تماس</button>
+        <button class="btn-outline" style="padding:14px;"><span style="font-size:1.1rem;">💬</span> پیام</button>
+      </div>
+
+      <div class="card" style="padding:12px 14px; display:flex; align-items:center; gap:10px;">
+        <div class="search-marker origin"></div>
+        <div style="flex:1;">
+          <div class="text-xs">مبدأ</div>
+          <div style="font-weight:700; font-size:0.85rem;">میدان آزادی، خیابان اصلی</div>
+        </div>
+        <a class="btn-link" style="font-size:0.72rem;">نقشه ›</a>
+      </div>
+      <div class="card" style="padding:12px 14px; display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+        <div class="search-marker dest"></div>
+        <div style="flex:1;">
+          <div class="text-xs">مقصد</div>
+          <div style="font-weight:700; font-size:0.85rem;">سهروردی، خیابان بهار</div>
+        </div>
+        <a class="btn-link" style="font-size:0.72rem;">نقشه ›</a>
+      </div>
+
+      <button class="btn-primary" style="margin-bottom:8px;">تأیید دریافت بار ←</button>
+      <button class="btn-outline">اعلام اختلاف وزن</button>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 11: اعلام اختلاف وزن ===== -->
+<div>
+<div class="screen-label">۱۱ · اعلام اختلاف وزن</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">اعلام اختلاف وزن</span></div>
+    <div class="body">
+      <div class="card accent">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span class="pb-id" style="font-size:0.95rem; font-weight:900; color:var(--accent-600); letter-spacing:0.04em;">PB-۱۰۲۴</span>
+          <span class="badge muted">در جریان</span>
+        </div>
+        <div class="card-row" style="padding:6px 0;"><span class="lbl">وزن اعلامی</span><span class="val">۳ کg</span></div>
+        <div class="card-row" style="padding:6px 0; border:none;"><span class="lbl">مشتری</span><span class="val">علی رضایی</span></div>
+      </div>
+
+      <div class="label first">وزن واقعی (کیلوگرم)</div>
+      <input class="weight-input-lg" type="text" value="۸" inputmode="numeric" style="direction:ltr;">
+
+      <div class="label">محاسبه مجدد قیمت</div>
+      <div class="breakdown">
+        <div class="br-row"><span>قیمت اولیه (۳ کg)</span><span>۵۰٬۰۰۰ ت</span></div>
+        <div class="br-row"><span>مازاد وزن (+۵ کg × ۳٬۰۰۰)</span><span>+۱۵٬۰۰۰ ت</span></div>
+        <div class="br-row"><span>قیمت جدید (با وزن اصلاحی)</span><span>۶۵٬۰۰۰ ت</span></div>
+      </div>
+
+      <div class="alert-card">
+        <p class="text-sm">مشتری باید قیمت جدید را تأیید کند. در صورت رد، سفارش لغو می‌شود و پیک به محل اولیه باز می‌گردد.</p>
+      </div>
+
+      <button class="btn-primary">ارسال درخواست تأیید ←</button>
+      <p class="text-xs text-center" style="margin-top:12px;">کارمزد پلتفرم ۳٪ بر مبلغ نهایی محاسبه می‌شود.</p>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 12: تأیید تحویل ===== -->
+<div>
+<div class="screen-label">۱۲ · تأیید تحویل</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">تأیید تحویل</span></div>
+    <div class="body">
+      <div class="confirm-circle" style="font-size:0;">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#FDFCF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 7"/></svg>
+      </div>
+      <p class="text-sm text-center" style="margin-top:-8px; margin-bottom:16px;">سفارش <b style="color:var(--accent-600); font-weight:900; letter-spacing:0.04em;">PB-۱۰۲۴</b> آماده تحویل به مقصد است.</p>
+
+      <div class="card">
+        <div class="card-row"><span class="lbl">مسیر</span><span class="val">میدان آزادی → سهروردی</span></div>
+        <div class="card-row"><span class="lbl">گیرنده</span><span class="val">علی رضایی</span></div>
+        <div class="card-row" style="border:none;"><span class="lbl">کرایه دریافتی</span><span class="val text-mustard" style="font-size:1rem;">۶۵٬۰۰۰ ت</span></div>
+      </div>
+
+      <div class="label first">امضای گیرنده</div>
+      <div class="sig-area">
+        <span class="sig-mark">عـ. رضایی</span>
+      </div>
+
+      <div class="label">عکس تأیید تحویل (اختیاری)</div>
+      <div class="upload-area" style="display:flex; flex-direction:column; align-items:center; gap:6px; padding:18px 16px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C8862E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z"/><circle cx="12" cy="13" r="4"/></svg>
+        <div>گرفتن عکس از محل تحویل</div>
+      </div>
+
+      <button class="btn-primary" style="margin-top:18px;">تأیید تحویل و پایان سفارش ←</button>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 13: سابقه سفرهای پیک ===== -->
+<div>
+<div class="screen-label">۱۳ · سابقه سفرها</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">سابقه سفرها</span>
+      <div style="margin-inline-start:auto; color:var(--ink-500);"><svg width="20" height="20"><use href="#ic-filter"/></svg></div>
+    </div>
+
+    <div class="metric-row">
+      <div class="metric"><div class="metric-val accent">۱۵</div><div class="metric-label">تکمیل‌شده این ماه</div></div>
+      <div class="metric"><div class="metric-val">★ ۴.۸</div><div class="metric-label">میانگین امتیاز</div></div>
+    </div>
+
+    <div class="chips">
+      <div class="chip active">همه</div>
+      <div class="chip">تکمیل‌شده</div>
+      <div class="chip">لغو‌شده</div>
+    </div>
+
+    <div class="order-row">
+      <div class="order-icon"><svg><use href="#ic-dolly"/></svg></div>
+      <div class="order-info"><div class="order-route">PB-۱۰۲۴ · میدان آزادی → سهروردی</div><div class="order-meta">امروز ۱۴:۰۰ · دوچرخ · ۳ کg</div></div>
+      <span class="badge success">تکمیل</span>
+      <div class="order-price text-mustard">۴۸٬۵۰۰</div>
+    </div>
+    <div class="order-row">
+      <div class="order-icon"><svg><use href="#ic-walk"/></svg></div>
+      <div class="order-info"><div class="order-route">PB-۱۰۲۳ · بهار → ونک</div><div class="order-meta">امروز ۱۲:۳۰ · پیاده · ۱ کg</div></div>
+      <span class="badge success">تکمیل</span>
+      <div class="order-price text-mustard">۲۴٬۲۵۰</div>
+    </div>
+    <div class="order-row">
+      <div class="order-icon"><svg><use href="#ic-gari"/></svg></div>
+      <div class="order-info"><div class="order-route">PB-۱۰۲۲ · جردن → شهرک غرب</div><div class="order-meta">دیروز ۱۶:۴۵ · گاری · ۸ کg</div></div>
+      <span class="badge success">تکمیل</span>
+      <div class="order-price text-mustard">۸۲٬۳۰۰</div>
+    </div>
+    <div class="order-row">
+      <div class="order-icon"><svg><use href="#ic-dolly"/></svg></div>
+      <div class="order-info"><div class="order-route">PB-۱۰۲۱ · انقلاب → ولیعصر</div><div class="order-meta">دیروز ۱۱:۲۰ · دوچرخ · ۴ کg</div></div>
+      <span class="badge danger">لغو</span>
+      <div class="order-price" style="color:var(--ink-500);">۰</div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-locate"/></svg></div><span class="tab-label">سفارش‌ها</span></div>
+    <div class="tab active"><div class="tab-icon"><svg><use href="#ic-history"/></svg></div><span class="tab-label">سابقه</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-wallet"/></svg></div><span class="tab-label">درآمد</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-user"/></svg></div><span class="tab-label">پروفایل</span></div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 14: درآمد پیک ===== -->
+<div>
+<div class="screen-label">۱۴ · درآمد پیک</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">درآمد پیک</span>
+    </div>
+    <div class="body">
+      <div class="label first">دوره</div>
+      <div class="period-tabs">
+        <div class="period-tab">امروز</div>
+        <div class="period-tab active">هفته</div>
+        <div class="period-tab">ماه</div>
+        <div class="period-tab">کل</div>
+      </div>
+
+      <div class="card accent">
+        <div class="card-row"><span class="lbl">درآمد ناخالص هفته</span><span class="val">۳۲۰٬۰۰۰ ت</span></div>
+        <div class="card-row"><span class="lbl">کسر کارمزد (۳٪)</span><span style="color:var(--danger); font-weight:700; font-variant-numeric:tabular-nums;">−۱٬۰۰۰ ت</span></div>
+        <div class="card-row" style="border-top:1px dashed var(--cream-200); padding-top:10px; margin-top:2px;">
+          <span style="color:var(--ink-900); font-weight:800;">درآمد خالص</span>
+          <span class="huge-num" style="font-size:1.1rem;">۳۱۹٬۰۰۰ ت</span>
+        </div>
+      </div>
+
+      <div class="label">نمودار هفتگی</div>
+      <div class="bars-row">
+        <div class="bar-wrap"><div class="bar-stack"><div class="bar" style="height:45%;"></div></div><div class="bar-day">ش</div></div>
+        <div class="bar-wrap"><div class="bar-stack"><div class="bar" style="height:62%;"></div></div><div class="bar-day">ی</div></div>
+        <div class="bar-wrap"><div class="bar-stack"><div class="bar" style="height:30%;"></div></div><div class="bar-day">د</div></div>
+        <div class="bar-wrap"><div class="bar-stack"><div class="bar" style="height:85%;"></div></div><div class="bar-day">س</div></div>
+        <div class="bar-wrap"><div class="bar-stack"><div class="bar active" style="height:100%;"></div></div><div class="bar-day">چ</div></div>
+        <div class="bar-wrap"><div class="bar-stack"><div class="bar" style="height:55%;"></div></div><div class="bar-day">پ</div></div>
+        <div class="bar-wrap"><div class="bar-stack"><div class="bar" style="height:40%;"></div></div><div class="bar-day">ج</div></div>
+      </div>
+
+      <div class="label">پرداخت‌های اخیر</div>
+      <div class="tx-row" style="border-bottom:none;">
+        <div class="tx-icon" style="background:rgba(74,124,89,0.14); color:var(--success);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A7C59" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-9"/></svg>
+        </div>
+        <div class="tx-info">
+          <div class="tx-desc">واریز هفته ۲۹</div>
+          <div class="tx-date">۲۴ تیر ۱۴۰۴ · ۱۵:۰۰</div>
+        </div>
+        <div class="tx-amount credit">+۳۱۹٬۰۰۰ ت</div>
+      </div>
+      <div class="tx-row" style="border-bottom:none;">
+        <div class="tx-icon" style="background:rgba(74,124,89,0.14); color:var(--success);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A7C59" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-9"/></svg>
+        </div>
+        <div class="tx-info">
+          <div class="tx-desc">واریز هفته ۲۸</div>
+          <div class="tx-date">۱۷ تیر ۱۴۰۴ · ۱۵:۰۰</div>
+        </div>
+        <div class="tx-amount credit">+۲۸۵٬۰۰۰ ت</div>
+      </div>
+      <div class="tx-row" style="border-bottom:none;">
+        <div class="tx-icon" style="background:rgba(74,124,89,0.14); color:var(--success);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A7C59" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-9"/></svg>
+        </div>
+        <div class="tx-info">
+          <div class="tx-desc">واریز هفته ۲۷</div>
+          <div class="tx-date">۱۰ تیر ۱۴۰۴ · ۱۵:۰۰</div>
+        </div>
+        <div class="tx-amount credit">+۲۶۰٬۰۰۰ ت</div>
+      </div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-locate"/></svg></div><span class="tab-label">سفارش‌ها</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-history"/></svg></div><span class="tab-label">سابقه</span></div>
+    <div class="tab active"><div class="tab-icon"><svg><use href="#ic-wallet"/></svg></div><span class="tab-label">درآمد</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-user"/></svg></div><span class="tab-label">پروفایل</span></div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 15: پروفایل پیک ===== -->
+<div>
+<div class="screen-label">۱۵ · پروفایل پیک</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">پروفایل پیک</span>
+    </div>
+
+    <div class="profile-hdr">
+      <div class="avatar" style="width:64px; height:64px; font-size:1.25rem; background:var(--accent-600); color:var(--cream-50);">م.ک</div>
+      <div style="flex:1;">
+        <div style="font-weight:800; color:var(--ink-900); font-size:0.95rem;">محمد رضا کریمی</div>
+        <div style="display:flex; align-items:center; gap:6px; margin-top:6px;">
+          <span class="tier-badge"><svg><use href="#ic-dolly"/></svg> دوچرخ</span>
+          <span class="badge success">تأیید شد</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="metric-row" style="border-bottom:1px solid var(--cream-200);">
+      <div class="metric"><div class="metric-val accent">۱۵</div><div class="metric-label">سفرها</div></div>
+      <div class="metric"><div class="metric-val">★ ۴.۸</div><div class="metric-label">امتیاز</div></div>
+      <div class="metric"><div class="metric-val" style="font-size:0.95rem;">تیر ۱۴۰۴</div><div class="metric-label">عضو از</div></div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">اطلاعات کاربری</div>
+      <div class="settings-row" style="cursor:default;"><div class="settings-row-text">شماره موبایل <span style="color:var(--ink-500); font-weight:500; direction:ltr;">· ۰۹۱۲...۴۵۶۷</span></div></div>
+      <div class="settings-row" style="cursor:default;"><div class="settings-row-text">کد ملی <span style="color:var(--ink-500); font-weight:500;">· ××××××××۹۰</span></div></div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">فعالیت</div>
+      <div class="settings-row"><div class="settings-row-text">تغییر نوع فعالیت</div><div style="color:var(--ink-500); font-weight:700; font-size:0.78rem; margin-inline-end:6px;">دوچرخ</div><div class="chev">‹</div></div>
+      <div class="settings-row"><div class="settings-row-text">ساعات فعالیت</div><div style="color:var(--ink-500); font-weight:700; font-size:0.78rem; margin-inline-end:6px;">بدون برنامه</div><div class="chev">‹</div></div>
+      <div class="settings-row"><div class="settings-row-text">وضعیت احراز هویت</div><span class="badge success">تأیید شد</span></div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">حساب</div>
+      <div class="settings-row"><div class="settings-row-text">ویرایش پروفایل</div><div class="chev">‹</div></div>
+      <div class="settings-row"><div class="settings-row-text danger">خروج از حساب</div><div class="chev">‹</div></div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-locate"/></svg></div><span class="tab-label">سفارش‌ها</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-history"/></svg></div><span class="tab-label">سابقه</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-wallet"/></svg></div><span class="tab-label">درآمد</span></div>
+    <div class="tab active"><div class="tab-icon"><svg><use href="#ic-user"/></svg></div><span class="tab-label">پروفایل</span></div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 16: تنظیمات پیک ===== -->
+<div>
+<div class="screen-label">۱۶ · تنظیمات</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">تنظیمات</span></div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">اعلان‌ها</div>
+      <div class="toggle-row"><div class="toggle-label">اعلان سفارش جدید</div><div class="toggle on"></div></div>
+      <div class="toggle-row"><div class="toggle-label">اعلان‌های عملیاتی</div><div class="toggle on"></div></div>
+      <div class="toggle-row"><div class="toggle-label">اعلان‌های تبلیغاتی</div><div class="toggle"></div></div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">حساب</div>
+      <div class="settings-row"><div class="settings-row-text">ویرایش اطلاعات بانکی</div><div class="chev">‹</div></div>
+      <div class="settings-row"><div class="settings-row-text">تغییر شماره موبایل</div><div class="chev">‹</div></div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">سایر</div>
+      <div class="settings-row"><div class="settings-row-text">قوانین و شرایط پیکان</div><div class="chev">‹</div></div>
+      <div class="settings-row"><div class="settings-row-text">درباره بارو</div><div class="chev">‹</div></div>
+      <div class="settings-row"><div class="settings-row-text">تماس با پشتیبانی</div><div class="chev">‹</div></div>
+      <div class="settings-row"><div class="settings-row-text danger">خروج از حساب</div><div class="chev">‹</div></div>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 17: پذیرش قوانین جدید (Modal) ===== -->
+<div>
+<div class="screen-label">۱۷ · پذیرش قوانین جدید</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">قوانین و شرایط پیکان</span></div>
+    <div class="body">
+      <div style="text-align:center; margin-bottom:14px;">
+        <div style="display:inline-block; padding:3px 10px; background:var(--accent-600); color:var(--cream-50); font-size:0.72rem; font-weight:700; border-radius:4px; letter-spacing:0.06em; margin-bottom:8px;">نسخه ۲.۰</div>
+        <h2 style="font-size:1.05rem; font-weight:800; color:var(--ink-900);">قوانین و شرایط پیکان بارو</h2>
+        <div class="text-xs" style="margin-top:4px;">تاریخ انتشار: تیر ۱۴۰۴</div>
+      </div>
+
+      <div class="card" style="line-height:1.7; max-height:280px; overflow-y:auto; margin-bottom:14px;">
+        <p class="text-xs" style="margin-bottom:10px;"><b>۱. امتیازدهی</b><br>هر سفارش پس از تحویل، توسط مشتری از روی ۱ تا ۵ امتیاز داده می‌شود. میانگین امتیاز پیک به‌صورت علنی در پروفایل نمایش داده می‌شود و سفارش‌های بیشتری به پیکان با امتیاز بالاتر پیشنهاد می‌شود.</p>
+        <p class="text-xs" style="margin-bottom:10px;"><b>۲. زمان پرداخت</b><br>درآمد پیک پس از تأیید تحویل بار، حداکثر ۴۸ ساعت کاری بعد به حساب بانکی ثبت‌شده واریز می‌شود. واریزهای جمعه و تعطیلات در نخستین روز کاری بعد انجام می‌شود.</p>
+        <p class="text-xs" style="margin-bottom:10px;"><b>۳. کارمزد پلتفرم</b><br>کارمزد پلتفرم معادل ۳٪ از کرایه نهایی سفارش است و قبل از واریز کسر می‌شود.</p>
+        <p class="text-xs" style="margin-bottom:10px;"><b>۴. لغو سفارش</b><br>اگر پیک پس از پذیرش سفارش بدون دلیل موجه آن را لغو کند، ۱۰٪ از کرایه به‌عنوان جریمه از درآمد او کسر می‌شود. سه لغو بدون دلیل در هفته، حساب را ۲۴ ساعت قفل می‌کند.</p>
+        <p class="text-xs"><b>۵. وضعیت آنلاین</b><br>پیک موظف است موقع فعال بودن، در محدوده جغرافیایی مشخص بماند و در برداشتن سفارش‌های نزدیک کوشا باشد. عدم پاسخ به ۳ سفارش پشت سر هم، وضعیت را ۱۵ دقیقه به تعلیق می‌برد.</p>
+      </div>
+
+      <p class="text-xs text-center" style="margin-bottom:14px;">برای ادامه فعالیت به‌عنوان پیک بارو، لازم است نسخه جدید قوانین را بپذیرید.</p>
+
+      <button class="btn-primary" style="margin-bottom:8px;">می‌پذیرم و ادامه می‌دهم ←</button>
+      <button class="btn-outline danger">رد می‌کنم</button>
+      <p class="text-xs text-center" style="margin-top:10px; color:var(--danger);">در صورت رد، حساب پیک شما غیرفعال خواهد شد.</p>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+</div>
+</body>
+</html>

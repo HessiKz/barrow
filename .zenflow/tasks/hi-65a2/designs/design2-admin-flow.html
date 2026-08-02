@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بارو | Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream-50: #FDFCF8;
+    --cream-100: #FAF6EC;
+    --cream-200: #F5EFD9;
+    --cream-300: #EDE3C4;
+    --cream-400: #D9C99E;
+    --ink-900: #2C2418;
+    --ink-700: #4A3F2E;
+    --ink-500: #7A6E54;
+    --ink-300: #B0A690;
+    --accent-600: #C8862E;
+    --accent-500: #D99B42;
+    --accent-400: #E8B265;
+    --success: #4A7C59;
+    --danger: #A04545;
+    --info: #5B7B9A;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Vazirmatn', sans-serif;
+    background: var(--cream-100);
+    color: var(--ink-900);
+    min-height: 100vh;
+  }
+  .app { display: flex; min-height: 100vh; }
+  
+  /* SIDEBAR */
+  .sidebar {
+    width: 256px;
+    background: var(--ink-900);
+    color: var(--cream-200);
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0;
+    overflow-y: auto;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--ink-700); }
+  .sidebar-brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 24px 24px;
+    border-bottom: 1px solid var(--ink-700);
+    margin-bottom: 16px;
+  }
+  .sidebar-brand .logo-svg { width: 36px; height: 36px; }
+  .sidebar-brand .name { font-size: 1.3rem; font-weight: 900; color: var(--accent-500); }
+  .nav-group { padding: 8px 16px; }
+  .nav-group-label {
+    font-size: 0.62rem; font-weight: 700;
+    color: var(--ink-300);
+    letter-spacing: 0.1em;
+    padding: 8px 8px 6px;
+    text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    color: var(--cream-200);
+    font-size: 0.84rem; font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 2px;
+    text-decoration: none;
+  }
+  .nav-item:hover { background: var(--ink-700); }
+  .nav-item.active { background: var(--accent-600); color: var(--cream-50); font-weight: 700; }
+  .nav-item svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 24px;
+    border-top: 1px solid var(--ink-700);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .sidebar-footer .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--accent-600); color: var(--cream-50);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem;
+  }
+  .sidebar-footer .info { flex: 1; }
+  .sidebar-footer .name { font-size: 0.78rem; font-weight: 700; color: var(--cream-50); }
+  .sidebar-footer .role { font-size: 0.65rem; color: var(--ink-300); }
+  
+  /* MAIN */
+  .main {
+    flex: 1;
+    margin-right: 256px;
+    min-width: 0;
+  }
+  .topbar {
+    background: var(--cream-50);
+    border-bottom: 1px solid var(--cream-300);
+    padding: 12px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-title { font-size: 1rem; font-weight: 800; color: var(--ink-900); flex-shrink: 0; }
+  .topbar-search {
+    flex: 1;
+    max-width: 400px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .topbar-search input {
+    width: 100%;
+    padding: 8px 36px 8px 14px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.85rem;
+    color: var(--ink-900);
+    outline: none;
+  }
+  .topbar-search input::placeholder { color: var(--ink-300); }
+  .topbar-search svg {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px; height: 16px;
+    color: var(--ink-300);
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+  .topbar-bell {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-500);
+    cursor: pointer;
+    position: relative;
+  }
+  .topbar-bell::after {
+    content: ''; position: absolute; top: 4px; right: 4px;
+    width: 8px; height: 8px;
+    background: var(--accent-600);
+    border-radius: 50%;
+    border: 1.5px solid var(--cream-50);
+  }
+  .topbar-bell svg { width: 20px; height: 20px; }
+  .topbar-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem;
+    cursor: pointer;
+  }
+  
+  /* SECTIONS */
+  .section {
+    padding: 32px;
+    border-bottom: 4px solid var(--cream-300);
+  }
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .section-divider .num {
+    width: 40px; height: 40px;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .section-divider .name {
+    font-size: 1.4rem; font-weight: 800;
+    color: var(--ink-900);
+  }
+  .section-divider .desc {
+    font-size: 0.82rem;
+    color: var(--ink-500);
+    margin-right: 8px;
+  }
+  
+  /* KPI CARDS */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--cream-50);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .kpi-label {
+    font-size: 0.72rem; font-weight: 600;
+    color: var(--ink-500);
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-size: 1.8rem; font-weight: 900;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .kpi-value.accent { color: var(--accent-600); }
+  .kpi-value.success { color: var(--success); }
+  .kpi-value.danger { color: var(--danger); }
+  .kpi-trend {
+    font-size: 0.68rem; font-weight: 600;
+    margin-top: 6px;
+  }
+  .kpi-trend.up { color: var(--success); }
+  .kpi-trend.down { color: var(--danger); }
+  
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  
+  /* CARD */
+  .card {
+    background: var(--cream-50);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .card-title {
+    font-size: 0.85rem; font-weight: 700;
+    color: var(--ink-900);
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  
+  /* TABLE */
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .table th {
+    text-align: right;
+    padding: 12px 16px;
+    font-size: 0.72rem; font-weight: 700;
+    color: var(--ink-500);
+    letter-spacing: 0.05em;
+    border-bottom: 2px solid var(--cream-300);
+    white-space: nowrap;
+  }
+  .table td {
+    padding: 14px 16px;
+    font-size: 0.82rem;
+    color: var(--ink-900);
+    border-bottom: 1px solid var(--cream-200);
+    font-variant-numeric: tabular-nums;
+  }
+  .table tr:hover td { background: var(--cream-100); }
+  .table .num { font-weight: 800; }
+  .table .muted { color: var(--ink-500); }
+  
+  /* BADGES */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.68rem; font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.mustard { background: var(--accent-600); color: var(--cream-50); }
+  .badge.mustard-light { background: rgba(200,134,46,0.15); color: var(--accent-600); }
+  .badge.success { background: rgba(74,124,89,0.14); color: var(--success); }
+  .badge.danger { background: rgba(160,69,69,0.14); color: var(--danger); }
+  .badge.muted { background: var(--cream-200); color: var(--ink-500); }
+  .badge.info { background: rgba(91,123,154,0.14); color: var(--info); }
+  
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.82rem; font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--accent-600); color: var(--cream-50); }
+  .btn-primary:hover { background: #B07628; }
+  .btn-outline { background: var(--cream-50); color: var(--ink-900); border: 1px solid var(--cream-300); }
+  .btn-outline.mustard { border-color: var(--accent-600); color: var(--accent-600); }
+  .btn-outline.danger { border-color: var(--danger); color: var(--danger); }
+  .btn-outline.success { border-color: var(--success); color: var(--success); }
+  .btn-sm { padding: 6px 12px; font-size: 0.75rem; }
+  .btn-lg { padding: 14px 28px; font-size: 0.9rem; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  
+  /* INPUT */
+  .input, .select {
+    padding: 10px 14px;
+    background: var(--cream-50);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.85rem;
+    color: var(--ink-900);
+    outline: none;
+    width: 100%;
+  }
+  .input:focus, .select:focus { border-color: var(--accent-600); }
+  textarea.input { min-height: 100px; resize: vertical; line-height: 1.5; }
+  .label {
+    font-size: 0.72rem; font-weight: 700;
+    color: var(--ink-500);
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .filter-bar > * { min-width: 0; }
+  
+  /* CHIPS */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .chip {
+    padding: 6px 14px;
+    background: var(--cream-50);
+    border: 1px solid var(--cream-300);
+    border-radius: 999px;
+    font-size: 0.78rem; font-weight: 600;
+    color: var(--ink-500);
+    cursor: pointer; white-space: nowrap;
+  }
+  .chip.active { background: var(--accent-600); color: var(--cream-50); border-color: var(--accent-600); }
+  
+  /* ACTIVITY FEED */
+  .activity-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .activity-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-600);
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+  .activity-body { flex: 1; }
+  .activity-text { font-size: 0.82rem; color: var(--ink-900); font-weight: 500; }
+  .activity-meta { font-size: 0.7rem; color: var(--ink-500); margin-top: 2px; }
+  
+  /* BAR CHART */
+  .bar-chart {
+    display: flex; align-items: flex-end; gap: 12px;
+    height: 200px;
+    padding-top: 20px;
+  }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .bar-wrap { width: 100%; height: 100%; display: flex; align-items: flex-end; }
+  .bar {
+    width: 100%;
+    background: var(--accent-600);
+    border-radius: 4px 4px 0 0;
+    min-height: 4px;
+    transition: height 0.3s;
+  }
+  .bar.bar-50 { height: 50%; }
+  .bar.bar-65 { height: 65%; }
+  .bar.bar-80 { height: 80%; }
+  .bar.bar-40 { height: 40%; }
+  .bar.bar-70 { height: 70%; }
+  .bar.bar-90 { height: 90%; }
+  .bar.bar-60 { height: 60%; }
+  .bar-label { font-size: 0.68rem; color: var(--ink-500); font-weight: 600; }
+  .bar-val { font-size: 0.72rem; color: var(--ink-900); font-weight: 700; font-variant-numeric: tabular-nums; }
+  
+  /* DONUT */
+  .donut-wrap { display: flex; align-items: center; gap: 24px; }
+  .donut {
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: conic-gradient(
+      var(--accent-600) 0% 45%,
+      var(--accent-400) 45% 80%,
+      var(--cream-400) 80% 100%
+    );
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .donut::after {
+    content: ''; position: absolute;
+    inset: 36px;
+    background: var(--cream-50);
+    border-radius: 50%;
+  }
+  .donut-center {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+  .donut-num { font-size: 1.5rem; font-weight: 900; color: var(--ink-900); font-variant-numeric: tabular-nums; }
+  .donut-sub { font-size: 0.62rem; color: var(--ink-500); }
+  .legend { display: flex; flex-direction: column; gap: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; color: var(--ink-900); }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+  .legend-dot.gari { background: var(--accent-600); }
+  .legend-dot.dolly { background: var(--accent-400); }
+  .legend-dot.walk { background: var(--cream-400); }
+  .legend-pct { color: var(--ink-500); font-weight: 500; margin-right: auto; margin-inline-start: 8px; }
+  
+  /* MAP */
+  .map-area {
+    background: var(--cream-100);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 30px, var(--cream-200) 30px, var(--cream-200) 31px),
+      repeating-linear-gradient(90deg, transparent, transparent 30px, var(--cream-200) 30px, var(--cream-200) 31px);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    position: relative;
+  }
+  .map-pin {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 3px solid var(--cream-50);
+    position: absolute;
+    box-shadow: 0 0 0 3px rgba(200,134,46,0.2);
+  }
+  .map-pin.mustard { background: var(--accent-600); }
+  .map-pin.accent-light { background: var(--accent-400); }
+  .map-pin.ink { background: var(--ink-900); box-shadow: 0 0 0 3px rgba(44,36,24,0.2); }
+  .map-legend {
+    position: absolute; top: 12px; left: 12px;
+    background: var(--cream-50);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.75rem;
+    line-height: 1.8;
+  }
+  .map-legend-item { display: flex; align-items: center; gap: 6px; }
+  .map-legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+  
+  /* KYC CARD */
+  .kyc-card {
+    background: var(--cream-50);
+    border: 1px solid var(--cream-300);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .kyc-hdr {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--cream-200);
+    margin-bottom: 16px;
+  }
+  .kyc-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: var(--cream-200);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; font-weight: 700;
+    color: var(--ink-700);
+  }
+  .kyc-name { font-size: 0.95rem; font-weight: 800; color: var(--ink-900); }
+  .kyc-meta { font-size: 0.72rem; color: var(--ink-500); margin-top: 2px; }
+  .kyc-docs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .kyc-doc {
+    background: var(--cream-100);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    padding: 0;
+    text-align: center;
+    overflow: hidden;
+  }
+  .kyc-doc-img {
+    height: 140px;
+    background: linear-gradient(135deg, var(--cream-200), var(--cream-300));
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-500);
+  }
+  .kyc-doc-img svg { width: 40px; height: 40px; }
+  .kyc-doc-footer {
+    padding: 8px;
+    font-size: 0.7rem; font-weight: 600; color: var(--ink-700);
+  }
+  .kyc-info-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: var(--cream-100);
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    font-size: 0.78rem;
+  }
+  .kyc-info-row .lbl { color: var(--ink-500); }
+  .kyc-info-row .val { color: var(--ink-900); font-weight: 700; }
+  .kyc-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--cream-200); }
+  
+  /* TOGGLE */
+  .toggle {
+    width: 44px; height: 24px;
+    background: var(--cream-300);
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--accent-600); }
+  .toggle::after {
+    content: ''; position: absolute;
+    top: 2px; right: 2px;
+    width: 20px; height: 20px;
+    background: var(--cream-50);
+    border-radius: 50%;
+    transition: all 0.2s;
+  }
+  .toggle.on::after { right: 22px; }
+  .toggle-row {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-label { font-size: 0.85rem; font-weight: 600; color: var(--ink-900); }
+  
+  /* CHAT */
+  .chat-bubble {
+    padding: 10px 14px;
+    border-radius: 12px 12px 12px 2px;
+    max-width: 75%;
+    margin: 4px 0 12px;
+    font-size: 0.85rem; line-height: 1.5;
+  }
+  .chat-bubble.user { background: var(--cream-100); color: var(--ink-900); margin-inline-start: 25%; }
+  .chat-bubble.admin { background: var(--accent-600); color: var(--cream-50); margin-inline-end: auto; border-radius: 12px 12px 2px 12px; }
+  .chat-meta { font-size: 0.62rem; color: var(--ink-500); margin-top: 4px; }
+  .chat-bubble.admin .chat-meta { color: rgba(253,252,248,0.75); }
+  
+  /* AVATAR */
+  .avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--cream-200);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem; font-weight: 700;
+    color: var(--ink-700);
+    flex-shrink: 0;
+  }
+  .avatar.lg { width: 56px; height: 56px; font-size: 1.1rem; }
+  .avatar.sm { width: 30px; height: 30px; font-size: 0.72rem; }
+  .avatar.mustard { background: var(--accent-600); color: var(--cream-50); }
+  
+  /* TIER ICON */
+  .tier-icon { width: 28px; height: 28px; display: inline-block; vertical-align: middle; }
+  .tier-icon svg { width: 28px; height: 28px; }
+  .tier-icon svg .ic { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tier-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-300);
+    border-radius: 6px;
+    font-size: 0.72rem; font-weight: 600;
+    color: var(--ink-700);
+  }
+  
+  /* PAGINATION */
+  .pagination {
+    display: flex; align-items: center;
+    justify-content: center; gap: 6px;
+    margin-top: 20px;
+  }
+  .page-btn {
+    padding: 6px 12px;
+    background: var(--cream-50);
+    border: 1px solid var(--cream-300);
+    border-radius: 6px;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.78rem; font-weight: 600;
+    color: var(--ink-700);
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .page-btn.active { background: var(--accent-600); color: var(--cream-50); border-color: var(--accent-600); }
+  
+  /* HINT */
+  .hint {
+    background: var(--cream-100);
+    border-inline-start: 3px solid var(--accent-500);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 0.78rem;
+    color: var(--ink-700);
+    margin-bottom: 14px;
+  }
+  
+  /*obox placeholder for thumbnails */
+  .thumb {
+    width: 50px; height: 50px;
+    background: linear-gradient(135deg, var(--cream-200), var(--cream-300));
+    border-radius: 6px;
+    display: inline-block;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ic-gari" viewBox="0 0 48 48">
+    <rect x="8" y="18" width="22" height="14" rx="2" class="ic"/>
+    <line x1="12" y1="18" x2="12" y2="14" class="ic"/>
+    <line x1="26" y1="18" x2="26" y2="14" class="ic"/>
+    <line x1="8" y1="32" x2="4" y2="38" class="ic"/>
+    <line x1="30" y1="32" x2="34" y2="38" class="ic"/>
+    <circle cx="7" cy="39" r="3" class="ic"/>
+    <circle cx="33" cy="39" r="3" class="ic"/>
+    <line x1="34" y1="26" x2="42" y2="24" class="ic"/>
+    <line x1="34" y1="30" x2="44" y2="32" class="ic"/>
+    <line x1="42" y1="24" x2="44" y2="32" class="ic"/>
+  </symbol>
+  <symbol id="ic-dolly" viewBox="0 0 48 48">
+    <rect x="16" y="8" width="14" height="26" rx="2" class="ic"/>
+    <line x1="14" y1="34" x2="40" y2="34" class="ic"/>
+    <line x1="40" y1="34" x2="40" y2="38" class="ic"/>
+    <line x1="16" y1="38" x2="16" y2="36" class="ic"/>
+    <line x1="16" y1="36" x2="40" y2="36" class="ic"/>
+    <circle cx="14" cy="40" r="3" class="ic"/>
+    <circle cx="30" cy="40" r="3" class="ic"/>
+    <path d="M16 12 L10 12 L10 22 L16 22" class="ic"/>
+  </symbol>
+  <symbol id="ic-walk" viewBox="0 0 48 48">
+    <circle cx="24" cy="10" r="4" class="ic"/>
+    <line x1="24" y1="14" x2="24" y2="28" class="ic"/>
+    <line x1="24" y1="20" x2="14" y2="28" class="ic"/>
+    <line x1="24" y1="20" x2="34" y2="28" class="ic"/>
+    <line x1="24" y1="28" x2="18" y2="40" class="ic"/>
+    <line x1="24" y1="28" x2="30" y2="40" class="ic"/>
+  </symbol>
+  <symbol id="ic-dashboard" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="8" height="8" rx="1"/>
+    <rect x="13" y="3" width="8" height="8" rx="1"/>
+    <rect x="3" y="13" width="8" height="8" rx="1"/>
+    <rect x="13" y="13" width="8" height="8" rx="1"/>
+  </symbol>
+  <symbol id="ic-orders" viewBox="0 0 24 24">
+    <path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/>
+    <line x1="3" y1="9" x2="21" y2="9"/>
+    <line x1="9" y1="14" x2="15" y2="14"/>
+  </symbol>
+  <symbol id="ic-map" viewBox="0 0 24 24">
+    <path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/>
+    <line x1="9" y1="3" x2="9" y2="18"/>
+    <line x1="15" y1="6" x2="15" y2="21"/>
+  </symbol>
+  <symbol id="ic-weight" viewBox="0 0 24 24">
+    <path d="M6 8h12l2 12H4L6 8z"/>
+    <circle cx="12" cy="6" r="3"/>
+  </symbol>
+  <symbol id="ic-courier" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M4 22 C4 16 8 14 12 14 C16 14 20 16 20 22"/>
+  </symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M4 22 C4 16 8 14 12 14 C16 14 20 16 20 22"/>
+  </symbol>
+  <symbol id="ic-pricing" viewBox="0 0 24 24">
+    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+  </symbol>
+  <symbol id="ic-payment" viewBox="0 0 24 24">
+    <rect x="2" y="6" width="20" height="14" rx="2"/>
+    <line x1="2" y1="10" x2="22" y2="10"/>
+    <line x1="6" y1="16" x2="10" y2="16"/>
+  </symbol>
+  <symbol id="ic-wallet" viewBox="0 0 24 24">
+    <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/>
+    <path d="M14 11h6v4h-6a2 2 0 0 1 0-4z"/>
+  </symbol>
+  <symbol id="ic-ticket" viewBox="0 0 24 24">
+    <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V8z"/>
+    <line x1="12" y1="6" x2="12" y2="18" stroke-dasharray="2 2"/>
+  </symbol>
+  <symbol id="ic-bell" viewBox="0 0 24 24">
+    <path d="M12 3a6 6 0 0 1 6 6c0 4 2 6 2 6H4s2-2 2-6a6 6 0 0 1 6-6z"/>
+    <path d="M10 19a2 2 0 0 0 4 0"/>
+  </symbol>
+  <symbol id="ic-docs" viewBox="0 0 24 24">
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8L14 2z"/>
+    <polyline points="14 2 14 8 20 8"/>
+    <line x1="8" y1="13" x2="16" y2="13"/>
+    <line x1="8" y1="17" x2="14" y2="17"/>
+  </symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24">
+    <circle cx="11" cy="11" r="8"/>
+    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+  </symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24">
+    <path d="M5 12l4 4L19 7"/>
+  </symbol>
+  <symbol id="ic-x" viewBox="0 0 24 24">
+    <line x1="18" y1="6" x2="6" y2="18"/>
+    <line x1="6" y1="6" x2="18" y2="18"/>
+  </symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24">
+    <line x1="12" y1="5" x2="12" y2="19"/>
+    <line x1="5" y1="12" x2="19" y2="12"/>
+  </symbol>
+  <symbol id="ic-edit" viewBox="0 0 24 24">
+    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+  </symbol>
+  <symbol id="ic-trash" viewBox="0 0 24 24">
+    <polyline points="3 6 5 6 21 6"/>
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+  </symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24">
+    <polygon points="5 3 19 12 5 21 5 3"/>
+  </symbol>
+  <symbol id="ic-image" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="18" rx="2"/>
+    <circle cx="8.5" cy="8.5" r="1.5"/>
+    <polyline points="21 15 16 10 5 21"/>
+  </symbol>
+  <symbol id="ic-id-card" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="14" rx="2"/>
+    <circle cx="8" cy="11" r="2"/>
+    <line x1="14" y1="10" x2="18" y2="10"/>
+    <line x1="14" y1="14" x2="18" y2="14"/>
+  </symbol>
+  <symbol id="ic-users" viewBox="0 0 24 24">
+    <circle cx="9" cy="7" r="4"/>
+    <path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/>
+    <circle cx="17" cy="7" r="4"/>
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+  </symbol>
+  <symbol id="ic-send" viewBox="0 0 24 24">
+    <line x1="22" y1="2" x2="11" y2="13"/>
+    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+  </symbol>
+  <symbol id="ic-logout" viewBox="0 0 24 24">
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+    <polyline points="16 17 21 12 16 7"/>
+    <line x1="21" y1="12" x2="9" y2="12"/>
+  </symbol>
+</svg>
+
+<div class="app">
+<!-- ====================== SIDEBAR ====================== -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <svg class="logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <g fill="none" stroke="#D99B42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="8" y="18" width="22" height="14" rx="2"/>
+        <line x1="12" y1="18" x2="12" y2="14"/>
+        <line x1="26" y1="18" x2="26" y2="14"/>
+        <line x1="8" y1="32" x2="4" y2="38"/>
+        <line x1="30" y1="32" x2="34" y2="38"/>
+        <circle cx="7" cy="39" r="3"/>
+        <circle cx="33" cy="39" r="3"/>
+      </g>
+    </svg>
+    <span class="name">بارو</span>
+  </div>
+  
+  <div class="nav-group">
+    <div class="nav-group-label">اصلی</div>
+    <a class="nav-item active"><svg><use href="#ic-dashboard"/></svg> داشبورد</a>
+    <a class="nav-item"><svg><use href="#ic-orders"/></svg> سفارش‌ها</a>
+    <a class="nav-item"><svg><use href="#ic-map"/></svg> نقشه زنده</a>
+    <a class="nav-item"><svg><use href="#ic-weight"/></svg> اختلاف وزن</a>
+  </div>
+  
+  <div class="nav-group">
+    <div class="nav-group-label">مدیریت</div>
+    <a class="nav-item"><svg><use href="#ic-courier"/></svg> پیک‌ها</a>
+    <a class="nav-item"><svg><use href="#ic-users"/></svg> مشتری‌ها</a>
+    <a class="nav-item"><svg><use href="#ic-id-card"/></svg> احراز هویت</a>
+  </div>
+  
+  <div class="nav-group">
+    <div class="nav-group-label">مالی</div>
+    <a class="nav-item"><svg><use href="#ic-pricing"/></svg> قیمت‌گذاری</a>
+    <a class="nav-item"><svg><use href="#ic-pricing"/></svg> پورسانت</a>
+    <a class="nav-item"><svg><use href="#ic-payment"/></svg> پرداخت‌ها</a>
+    <a class="nav-item"><svg><use href="#ic-wallet"/></svg> کیف پول‌ها</a>
+  </div>
+  
+  <div class="nav-group">
+    <div class="nav-group-label">پشتیبانی</div>
+    <a class="nav-item"><svg><use href="#ic-ticket"/></svg> تیکت‌ها</a>
+    <a class="nav-item"><svg><use href="#ic-bell"/></svg> اعلان‌ها</a>
+    <a class="nav-item"><svg><use href="#ic-docs"/></svg> قوانین</a>
+  </div>
+  
+  <div class="nav-group">
+    <div class="nav-group-label">سیستم</div>
+    <a class="nav-item"><svg><use href="#ic-users"/></svg> کاربران</a>
+    <a class="nav-item"><svg><use href="#ic-settings"/></svg> تنظیمات</a>
+  </div>
+  
+  <div class="sidebar-footer">
+    <div class="avatar">م</div>
+    <div class="info">
+      <div class="name">مدیر سیستم</div>
+      <div class="role">مدیر کل</div>
+    </div>
+    <svg width="20" height="20" style="color: var(--ink-300)"><use href="#ic-logout"/></svg>
+  </div>
+</aside>
+
+<!-- ====================== MAIN ====================== -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title">پنل مدیریت بارو</div>
+    <div class="topbar-search">
+      <svg><use href="#ic-search"/></svg>
+      <input type="text" placeholder="جستجوی سفارش، پیک، مشتری…">
+    </div>
+    <div class="topbar-actions">
+      <div class="topbar-bell"><svg><use href="#ic-bell"/></svg></div>
+      <div class="topbar-avatar">م</div>
+    </div>
+  </header>
+
+<!-- ===== SECTION 1: داشبورد ===== -->
+<section class="section" id="dashboard">
+  <div class="section-divider">
+    <div class="num">۱</div>
+    <div class="name">داشبورد</div>
+    <div class="desc">نمای کلی وضعیت پلتفرم</div>
+  </div>
+  
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">سفارش‌های فعال</div>
+      <div class="kpi-value accent">۲۴</div>
+      <div class="kpi-trend up">▲ ۱۲٪ نسبت به دیروز</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">پیک‌های آنلاین</div>
+      <div class="kpi-value">۳</div>
+      <div class="kpi-trend muted">— بدون تغییر</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">درآمد امروز</div>
+      <div class="kpi-value accent">۴۸۰٬۰۰۰ ت</div>
+      <div class="kpi-trend up">▲ ۸٪</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">در انتظار تأیید احراز</div>
+      <div class="kpi-value danger">۷</div>
+      <div class="kpi-trend down">▼ ۲ مورد</div>
+    </div>
+  </div>
+  
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">درآمد ۷ روز اخیر</div>
+      <div class="bar-chart">
+        <div class="bar-col"><div class="bar-wrap"><div class="bar bar-50" style="height:50%"></div></div><div class="bar-val">۲۸۰</div><div class="bar-label">شنبه</div></div>
+        <div class="bar-col"><div class="bar-wrap"><div class="bar bar-65" style="height:65%"></div></div><div class="bar-val">۳۸۰</div><div class="bar-label">یکشنبه</div></div>
+        <div class="bar-col"><div class="bar-wrap"><div class="bar bar-80" style="height:80%"></div></div><div class="bar-val">۴۵۰</div><div class="bar-label">دوشنبه</div></div>
+        <div class="bar-col"><div class="bar-wrap"><div class="bar bar-40" style="height:40%"></div></div><div class="bar-val">۲۲۰</div><div class="bar-label">سه‌شنبه</div></div>
+        <div class="bar-col"><div class="bar-wrap"><div class="bar bar-70" style="height:70%"></div></div><div class="bar-val">۴۰۰</div><div class="bar-label">چهارشنبه</div></div>
+        <div class="bar-col"><div class="bar-wrap"><div class="bar bar-90" style="height:90%"></div></div><div class="bar-val">۵۲۰</div><div class="bar-label">پنجشنبه</div></div>
+        <div class="bar-col"><div class="bar-wrap"><div class="bar bar-80" style="height:80%"></div></div><div class="bar-val">۴۸۰</div><div class="bar-label">جمعه</div></div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">سفارش‌ها بر اساس نوع پیک</div>
+      <div class="donut-wrap">
+        <div class="donut">
+          <div class="donut-center">
+            <div class="donut-num">۸۵</div>
+            <div class="donut-sub">کل امروز</div>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="legend-item">
+            <span class="legend-dot gari"></span>
+            <span class="tier-icon" style="color: var(--accent-600)"><svg><use href="#ic-gari"/></svg></span>
+            <span>گاری</span>
+            <span class="legend-pct">۴۵٪</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot dolly"></span>
+            <span class="tier-icon" style="color: var(--accent-400)"><svg><use href="#ic-dolly"/></svg></span>
+            <span>دوچرخ</span>
+            <span class="legend-pct">۳۵٪</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot walk"></span>
+            <span class="tier-icon" style="color: var(--cream-400)"><svg><use href="#ic-walk"/></svg></span>
+            <span>پیاده</span>
+            <span class="legend-pct">۲۰٪</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">وضعیت لحظه‌ای سفارش‌ها</div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; padding:10px 14px; background:var(--cream-100); border-radius:6px; align-items:center;">
+          <span style="font-size:0.85rem; font-weight:600;">در صف</span>
+          <span class="badge mustard">۸</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:10px 14px; background:var(--cream-100); border-radius:6px; align-items:center;">
+          <span style="font-size:0.85rem; font-weight:600;">مطابقت داده شده</span>
+          <span class="badge mustard-light">۶</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:10px 14px; background:var(--cream-100); border-radius:6px; align-items:center;">
+          <span style="font-size:0.85rem; font-weight:600;">دریافت بار</span>
+          <span class="badge mustard-light">۴</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:10px 14px; background:var(--cream-100); border-radius:6px; align-items:center;">
+          <span style="font-size:0.85rem; font-weight:600;">در حال تحویل</span>
+          <span class="badge mustard-light">۵</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:10px 14px; background:rgba(74,124,89,0.08); border-radius:6px; align-items:center;">
+          <span style="font-size:0.85rem; font-weight:600;">تحویل شده امروز</span>
+          <span class="badge success">۵۸</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:10px 14px; background:rgba(160,69,69,0.08); border-radius:6px; align-items:center;">
+          <span style="font-size:0.85rem; font-weight:600;">لغو شده امروز</span>
+          <span class="badge danger">۴</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">فعالیت‌های اخیر</div>
+      <div class="activity-item"><div class="activity-dot"></div><div class="activity-body"><div class="activity-text">سفارش PB-۱۰۲۴ توسط علی رضایی ثبت شد</div><div class="activity-meta">۱۴:۰۲ امروز</div></div></div>
+      <div class="activity-item"><div class="activity-dot" style="background:var(--success)"></div><div class="activity-body"><div class="activity-text">پیک «محمد رضا کریمی» توسط مدیریت تأیید شد</div><div class="activity-meta">۱۳:۴۵ امروز</div></div></div>
+      <div class="activity-item"><div class="activity-dot" style="background:var(--danger)"></div><div class="activity-body"><div class="activity-text">اختلاف وزن در سفارش PB-۱۰۲۴ اعلام شد</div><div class="activity-meta">۱۳:۳۰ امروز</div></div></div>
+      <div class="activity-item"><div class="activity-dot"></div><div class="activity-body"><div class="activity-text">پرداخت ZP-۱۲۳۴۵ تأیید شد (۲۵٬۰۰۰ ت)</div><div class="activity-meta">۱۲:۵۵ امروز</div></div></div>
+      <div class="activity-item"><div class="activity-dot"></div><div class="activity-body"><div class="activity-text">تیکت پشتیبانی جدید از طرف مشتری باز شد</div><div class="activity-meta">۱۲:۳۰ امروز</div></div></div>
+      <div class="activity-item"><div class="activity-dot" style="background:var(--accent-400)"></div><div class="activity-body"><div class="activity-text">نسخه ۲.۰ قوانین مشتریان منتشر شد</div><div class="activity-meta">۱۰:۰۰ امروز</div></div></div>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-title">اقدامات سریع</div>
+    <div class="btn-row">
+      <button class="btn btn-primary"><svg width="16" height="16"><use href="#ic-bell"/></svg> افزودن اعلان</button>
+      <button class="btn btn-outline mustard"><svg width="16" height="16"><use href="#ic-pricing"/></svg> به‌روزرسانی قیمت</button>
+      <button class="btn btn-outline mustard"><svg width="16" height="16"><use href="#ic-courier"/></svg> تأیید پیک جدید</button>
+      <button class="btn btn-outline"><svg width="16" height="16"><use href="#ic-docs"/></svg> انتشار قوانین جدید</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 2: سفارش‌ها ===== -->
+<section class="section" id="orders">
+  <div class="section-divider">
+    <div class="num">۲</div>
+    <div class="name">سفارش‌ها</div>
+    <div class="desc">لیست کامل سفارش‌ها با فیلتر و جستجو</div>
+  </div>
+  
+  <div class="filter-bar">
+    <select class="select" style="max-width:150px;">
+      <option>همه وضعیت‌ها</option>
+      <option>در صف</option>
+      <option>مطابقت داده شده</option>
+      <option>دریافت بار</option>
+      <option>در حال تحویل</option>
+      <option>تحویل شده</option>
+      <option>لغو شده</option>
+    </select>
+    <select class="select" style="max-width:140px;">
+      <option>همه انواع پیک</option>
+      <option>گاری</option>
+      <option>دوچرخ</option>
+      <option>پیاده</option>
+    </select>
+    <select class="select" style="max-width:140px;">
+      <option>همه روش‌های پرداخت</option>
+      <option>آنلاین</option>
+      <option>نقدی</option>
+    </select>
+    <input class="input" type="date" value="۱۴۰۴-۰۴-۲۴" style="max-width:140px;">
+    <input class="input" type="date" value="۱۴۰۴-۰۴-۲۵" style="max-width:140px;">
+    <input class="input" type="text" placeholder="جستجو: شماره سفارش، تلفن مشتری…" style="flex:1; max-width:300px;">
+    <button class="btn btn-primary btn-sm">اعمال فیلتر</button>
+  </div>
+  
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>شماره سفارش</th>
+          <th>مشتری</th>
+          <th>پیک</th>
+          <th>نوع پیک</th>
+          <th>مسیر</th>
+          <th>مسافت</th>
+          <th>وزن</th>
+          <th>قیمت</th>
+          <th>وضعیت</th>
+          <th>پرداخت</th>
+          <th>زمان</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="num">PB-۱۰۲۴</td><td>علی رضایی</td><td>م. کریمی</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px; height:18px"><svg style="width:18px; height:18px"><use href="#ic-dolly"/></svg></span> دوچرخ</td><td>میدان آزادی → سهروردی</td><td>۱.۲ ک.م</td><td>۳ کg</td><td>۵۰٬۰۰۰ ت</td><td><span class="badge mustard">در حال تحویل</span></td><td><span class="badge success">پرداخت شد</span></td><td>۱۴:۰۰</td></tr>
+        <tr><td class="num">PB-۱۰۲۳</td><td>نگار صادقی</td><td>—</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px; height:18px"><svg style="width:18px; height:18px"><use href="#ic-walk"/></svg></span> پیاده</td><td>بهار → ونک</td><td>۰.۸ ک.م</td><td>۲ کg</td><td>۲۵٬۰۰۰ ت</td><td><span class="badge muted">در صف</span></td><td><span class="badge muted">در انتظار</span></td><td>۱۳:۴۵</td></tr>
+        <tr><td class="num">PB-۱۰۲۲</td><td>حسین موسوی</td><td>ر. احمدی</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px; height:18px"><svg style="width:18px; height:18px"><use href="#ic-gari"/></svg></span> گاری</td><td>جردن → شهرک غرب</td><td>۲.۵ ک.م</td><td>۸ کg</td><td>۸۰٬۰۰۰ ت</td><td><span class="badge success">تحویل شد</span></td><td><span class="badge success">پرداخت شد</span></td><td>۱۲:۳۰</td></tr>
+        <tr><td class="num">PB-۱۰۲۱</td><td>سارا کاظمی</td><td>م. رستمی</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px; height:18px"><svg style="width:18px; height:18px"><use href="#ic-gari"/></svg></span> گاری</td><td>انقلاب → ولیعصر</td><td>۱.۵ ک.م</td><td>۱۲ کg</td><td>۶۵٬۰۰۰ ت</td><td><span class="badge success">تحویل شد</span></td><td><span class="badge mustard-light">نقدی</span></td><td>۱۱:۲۰</td></tr>
+        <tr><td class="num">PB-۱۰۲۰</td><td>رضا مرادی</td><td>—</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px; height:18px"><svg style="width:18px; height:18px"><use href="#ic-dolly"/></svg></span> دوچرخ</td><td>میرداماد → میدان ونک</td><td>۱.۸ ک.م</td><td>۴ کg</td><td>۴۵٬۰۰۰ ت</td><td><span class="badge danger">لغو شد</span></td><td><span class="badge muted">—</span></td><td>۱۰:۱۵</td></tr>
+        <tr><td class="num">PB-۱۰۱۹</td><td>زهرا حسینی</td><td>م. کریمی</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px; height:18px"><svg style="width:18px; height:18px"><use href="#ic-dolly"/></svg></span> دوچرخ</td><td>ظفر → نیاوران</td><td>۲.۱ ک.م</td><td>۵ کg</td><td>۵۲٬۰۰۰ ت</td><td><span class="badge mustard">در حال تحویل</span></td><td><span class="badge success">پرداخت شد</span></td><td>۱۰:۰۰</td></tr>
+        <tr><td class="num">PB-۱۰۱۸</td><td>کاوه نوری</td><td>ع. محمدی</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px; height:18px"><svg style="width:18px; height:18px"><use href="#ic-walk"/></svg></span> پیاده</td><td>فردوسی → توحید</td><td>۰.۶ ک.م</td><td>۱ کg</td><td>۲۰٬۰۰۰ ت</td><td><span class="badge success">تحویل شد</span></td><td><span class="badge success">پرداخت شد</span></td><td>۹:۳۰</td></tr>
+        <tr><td class="num">PB-۱۰۱۷</td><td>مانی شریفی</td><td>—</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px; height:18px"><svg style="width:18px; height:18px"><use href="#ic-gari"/></svg></span> گاری</td><td>آزادی → صفایی</td><td>۳.۰ ک.م</td><td>۱۵ کg</td><td>۹۵٬۰۰۰ ت</td><td><span class="badge mustard-light">مطابقت داده شد</span></td><td><span class="badge mustard-light">نقدی</span></td><td>۹:۰۰</td></tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <div class="pagination">
+    <button class="page-btn">‹</button>
+    <button class="page-btn active">۱</button>
+    <button class="page-btn">۲</button>
+    <button class="page-btn">۳</button>
+    <button class="page-btn">۴</button>
+    <button class="page-btn">۵</button>
+    <button class="page-btn">…</button>
+    <button class="page-btn">۸</button>
+    <button class="page-btn">›</button>
+    <span style="margin-right:14px; font-size:0.78rem; color:var(--ink-500);">صفحه ۱ از ۸</span>
+  </div>
+  
+  <div class="btn-row" style="margin-top:16px;">
+    <button class="btn btn-outline mustard">صادرات CSV</button>
+    <button class="btn btn-outline">صادرات سفارش‌ها (PDF)</button>
+  </div>
+</section>
+
+<!-- ===== SECTION 3: جزئیات سفارش ===== -->
+<section class="section" id="order-detail">
+  <div class="section-divider">
+    <div class="num">۳</div>
+    <div class="name">جزئیات سفارش PB-۱۰۲۴</div>
+    <div class="desc"><span class="badge mustard">در حال تحویل</span></div>
+  </div>
+  
+  <div class="btn-row" style="margin-bottom:16px;">
+    <button class="btn btn-outline mustard btn-sm">‹ بازگشت به لیست</button>
+  </div>
+  
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">موقعیت و مسیر</div>
+      <div class="map-area" style="height:300px;">
+        <div class="map-pin mustard" style="top:30%; right:20%;"></div>
+        <div class="map-pin accent-light" style="top:60%; right:55%;"></div>
+        <div class="map-pin ink" style="top:50%; right:45%;"></div>
+        <div class="map-legend">
+          <div class="map-legend-item"><span class="map-legend-dot" style="background:var(--accent-600)"></span> مبدأ</div>
+          <div class="map-legend-item"><span class="map-legend-dot" style="background:var(--accent-400)"></span> مقصد</div>
+          <div class="map-legend-item"><span class="map-legend-dot" style="background:var(--ink-900)"></span> پیک</div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">خط زمانی سفارش</div>
+      <div style="display:flex; flex-direction:column; gap:14px; padding-right:14px; border-right:2px solid var(--cream-300);">
+        <div style="position:relative;">
+          <div style="position:absolute; right:-20px; top:4px; width:14px; height:14px; border-radius:50%; background:var(--accent-600); border:2px solid var(--cream-50);"></div>
+          <div style="font-weight:800; font-size:0.88rem;">ثبت سفارش</div>
+          <div style="font-size:0.74rem; color:var(--ink-500);">۱۴:۰۰ · مشتری</div>
+        </div>
+        <div style="position:relative;">
+          <div style="position:absolute; right:-20px; top:4px; width:14px; height:14px; border-radius:50%; background:var(--accent-600); border:2px solid var(--cream-50);"></div>
+          <div style="font-weight:800; font-size:0.88rem;">انتخاب پیک</div>
+          <div style="font-size:0.74rem; color:var(--ink-500);">۱۴:۰۵ · مطابقت خودکار</div>
+        </div>
+        <div style="position:relative;">
+          <div style="position:absolute; right:-20px; top:4px; width:14px; height:14px; border-radius:50%; background:var(--accent-600); border:2px solid var(--cream-50);"></div>
+          <div style="font-weight:800; font-size:0.88rem;">دریافت بار</div>
+          <div style="font-size:0.74rem; color:var(--ink-500);">۱۴:۳۰ · پیک</div>
+        </div>
+        <div style="position:relative;">
+          <div style="position:absolute; right:-20px; top:4px; width:14px; height:14px; border-radius:50%; background:var(--accent-500); border:2px solid var(--cream-50); box-shadow:0 0 0 3px rgba(217,155,66,0.25);"></div>
+          <div style="font-weight:800; font-size:0.88rem; color:var(--accent-600);">در حال تحویل</div>
+          <div style="font-size:0.74rem; color:var(--ink-500);">اکنون · در حال پیاده‌روی</div>
+        </div>
+        <div style="position:relative; opacity:0.5;">
+          <div style="position:absolute; right:-20px; top:4px; width:14px; height:14px; border-radius:50%; background:var(--cream-300); border:2px solid var(--cream-50);"></div>
+          <div style="font-weight:800; font-size:0.88rem;">تحویل بار</div>
+          <div style="font-size:0.74rem; color:var(--ink-500);">در انتظار…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">اطلاعات مشتری</div>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+        <div class="avatar lg">ع</div>
+        <div>
+          <div style="font-weight:800;">علی رضایی</div>
+          <div style="font-size:0.72rem; color:var(--ink-500); direction:ltr;">۰۹۱۲...۴۵۶۷</div>
+        </div>
+      </div>
+      <div style="font-size:0.78rem; color:var(--ink-500);"><span style="font-weight:600; color:var(--ink-900);">۱۵</span> سفارش قبلی · ★ ۴.۹ امتیاز</div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">اطلاعات پیک</div>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+        <div class="avatar lg">م</div>
+        <div>
+          <div style="font-weight:800;">محمد رضا کریمی</div>
+          <div style="font-size:0.72rem; color:var(--ink-500); direction:ltr;">۰۹۳۵...۱۲۳۴</div>
+        </div>
+      </div>
+      <div style="font-size:0.78rem;"><span class="tier-badge"><span class="tier-icon" style="width:18px; height:18px"><svg style="width:18px; height:18px"><use href="#ic-dolly"/></svg></span> دوچرخ</span> · <span style="color:var(--ink-500);">★ ۴.۸ · ۱۲ سفر</span></div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">آدرس‌ها</div>
+      <div style="font-size:0.82rem; margin-bottom:8px;"><b style="color:var(--accent-600);">● مبدأ:</b> میدان آزادی، خیابان اصلی، پلاک ۱۲</div>
+      <div style="font-size:0.82rem; margin-bottom:10px;"><b style="color:var(--accent-400);">● مقصد:</b> سهروردی، خیابان بهار، پلاک ۵، واحد ۳</div>
+      <a class="btn btn-outline mustard btn-sm">نمایش روی نقشه</a>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-title">جزئیات قیمت</div>
+    <div class="grid-4" style="margin-bottom:16px;">
+      <div><div class="label" style="margin-bottom:2px;">پایه</div><div style="font-weight:800; font-variant-numeric:tabular-nums;">۳۰٬۰۰۰ ت</div></div>
+      <div><div class="label" style="margin-bottom:2px;">مسافت (۱.۲ ک.م)</div><div style="font-weight:800; font-variant-numeric:tabular-nums;">۱۵٬۰۰۰ ت</div></div>
+      <div><div class="label" style="margin-bottom:2px;">وزن (۳ کg)</div><div style="font-weight:800; font-variant-numeric:tabular-nums;">۵٬۰۰۰ ت</div></div>
+      <div><div class="label" style="margin-bottom:2px;">مجموع</div><div style="font-weight:800; color:var(--accent-600); font-variant-numeric:tabular-nums; font-size:1.2rem;">۵۰٬۰۰۰ ت</div></div>
+    </div>
+    <div class="grid-4">
+      <div><div class="label" style="margin-bottom:2px;">روش پرداخت</div><div style="font-weight:700;"><span class="badge success">آنلاین</span></div></div>
+      <div><div class="label" style="margin-bottom:2px;">مرجع</div><div style="font-weight:700; direction:ltr;">ZP-۱۲۳۴۵</div></div>
+      <div><div class="label" style="margin-bottom:2px;">پورسانت (۸٪)</div><div style="font-weight:700; color:var(--danger); font-variant-numeric:tabular-nums;">۴٬۰۰۰ ت</div></div>
+      <div><div class="label" style="margin-bottom:2px;">پرداخت پیک</div><div style="font-weight:700; color:var(--success); font-variant-numeric:tabular-nums;">۴۶٬۰۰۰ ت</div></div>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-title">اطلاعات بار</div>
+    <div class="grid-2">
+      <div><div class="label">وزن اعلامی</div><div style="font-weight:700;">۳ کg</div></div>
+      <div><div class="label">وضعیت اختلاف وزن</div><div><span class="badge success">بدون اختلاف</span></div></div>
+    </div>
+  </div>
+  
+  <div class="btn-row" style="margin-top:16px;">
+    <button class="btn btn-outline">بازگشت</button>
+    <button class="btn btn-outline danger">لغو سفارش</button>
+  </div>
+</section>
+
+<!-- ===== SECTION 4: نقشه زنده ===== -->
+<section class="section" id="live-map">
+  <div class="section-divider">
+    <div class="num">۴</div>
+    <div class="name">نقشه زنده</div>
+    <div class="desc">موقعیت پیک‌های فعال</div>
+  </div>
+  
+  <div class="chips">
+    <div class="chip active">همه</div>
+    <div class="chip"><span class="tier-icon" style="width:16px; height:16px; color:var(--accent-600)"><svg style="width:16px; height:16px"><use href="#ic-gari"/></svg></span> گاری</div>
+    <div class="chip"><span class="tier-icon" style="width:16px; height:16px; color:var(--accent-400)"><svg style="width:16px; height:16px"><use href="#ic-dolly"/></svg></span> دوچرخ</div>
+    <div class="chip"><span class="tier-icon" style="width:16px; height:16px; color:var(--cream-400)"><svg style="width:16px; height:16px"><use href="#ic-walk"/></svg></span> پیاده</div>
+  </div>
+  
+  <div class="grid-2" style="grid-template-columns: 2fr 1fr;">
+    <div class="card" style="padding:0;">
+      <div class="map-area" style="height:500px;">
+        <div class="map-pin mustard" style="top:15%; right:20%;"></div>
+        <div class="map-pin mustard" style="top:35%; right:60%;"></div>
+        <div class="map-pin ink" style="top:50%; right:30%;"></div>
+        <div class="map-pin accent-light" style="top:60%; right:70%;"></div>
+        <div class="map-pin ink" style="top:75%; right:45%;"></div>
+        <div class="map-pin mustard" style="top:25%; right:80%;"></div>
+        <div class="map-legend">
+          <div class="map-legend-item"><span class="map-legend-dot" style="background:var(--accent-600)"></span> در حال تحویل (۳)</div>
+          <div class="map-legend-item"><span class="map-legend-dot" style="background:var(--accent-400)"></span> دریافت بار (۱)</div>
+          <div class="map-legend-item"><span class="map-legend-dot" style="background:var(--ink-900)"></span> مطابقت داده شده (۲)</div>
+        </div>
+        <div style="position:absolute; bottom:12px; right:12px; background:var(--cream-50); border:1px solid var(--cream-300); border-radius:8px; padding:10px 14px;">
+          <span style="font-weight:800; color:var(--accent-600);">۶</span> <span style="color:var(--ink-700); font-size:0.82rem;">پیک فعال</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">پیک‌های فعال</div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px; padding:10px; background:var(--cream-100); border-radius:8px;">
+          <div class="avatar sm">م</div>
+          <div style="flex:1;">
+            <div style="font-weight:700; font-size:0.84rem;">محمد رضا کریمی</div>
+            <div style="font-size:0.7rem; color:var(--ink-500);"><span class="tier-icon" style="width:14px; height:14px; color:var(--accent-400)"><svg style="width:14px; height:14px"><use href="#ic-dolly"/></svg></span> دوچرخ · PB-۱۰۲۴</div>
+          </div>
+          <span class="badge mustard">در حال تحویل</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; padding:10px; background:var(--cream-100); border-radius:8px;">
+          <div class="avatar sm">ر</div>
+          <div style="flex:1;">
+            <div style="font-weight:700; font-size:0.84rem;">رضا احمدی</div>
+            <div style="font-size:0.7rem; color:var(--ink-500);"><span class="tier-icon" style="width:14px; height:14px; color:var(--accent-600)"><svg style="width:14px; height:14px"><use href="#ic-gari"/></svg></span> گاری · PB-۱۰۱۷</div>
+          </div>
+          <span class="badge muted">مطابقت شده</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; padding:10px; background:var(--cream-100); border-radius:8px;">
+          <div class="avatar sm">ع</div>
+          <div style="flex:1;">
+            <div style="font-weight:700; font-size:0.84rem;">علی محمدی</div>
+            <div style="font-size:0.7rem; color:var(--ink-500);"><span class="tier-icon" style="width:14px; height:14px; color:var(--cream-400)"><svg style="width:14px; height:14px"><use href="#ic-walk"/></svg></span> پیاده · PB-۱۰۲۳</div>
+          </div>
+          <span class="badge mustard-light">دریافت بار</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; padding:10px; background:var(--cream-100); border-radius:8px;">
+          <div class="avatar sm">م</div>
+          <div style="flex:1;">
+            <div style="font-weight:700; font-size:0.84rem;">محمدرستمی</div>
+            <div style="font-size:0.7rem; color:var(--ink-500);"><span class="tier-icon" style="width:14px; height:14px; color:var(--accent-600)"><svg style="width:14px; height:14px"><use href="#ic-gari"/></svg></span> گاری · PB-۱۰۱۹</div>
+          </div>
+          <span class="badge mustard">در حال تحویل</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; padding:10px; background:var(--cream-100); border-radius:8px;">
+          <div class="avatar sm">ک</div>
+          <div style="flex:1;">
+            <div style="font-weight:700; font-size:0.84rem;">کاوه نوری</div>
+            <div style="font-size:0.7rem; color:var(--ink-500);"><span class="tier-icon" style="width:14px; height:14px; color:var(--cream-400)"><svg style="width:14px; height:14px"><use href="#ic-walk"/></svg></span> پیاده · PB-۱۰۱۸</div>
+          </div>
+          <span class="badge muted">مطابقت شده</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; padding:10px; background:var(--cream-100); border-radius:8px;">
+          <div class="avatar sm">س</div>
+          <div style="flex:1;">
+            <div style="font-weight:700; font-size:0.84rem;">سحر کاظمی</div>
+            <div style="font-size:0.7rem; color:var(--ink-500);"><span class="tier-icon" style="width:14px; height:14px; color:var(--accent-400)"><svg style="width:14px; height:14px"><use href="#ic-dolly"/></svg></span> دوچرخ · PB-۱۰۱۶</div>
+          </div>
+          <span class="badge mustard">در حال تحویل</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 5: اختلاف وزن ===== -->
+<section class="section" id="weight-disputes">
+  <div class="section-divider">
+    <div class="num">۵</div>
+    <div class="name">اختلاف وزن</div>
+    <div class="desc">مدیریت اختلافات وزن اعلام‌شده توسط پیک‌ها</div>
+  </div>
+  
+  <div class="grid-4" style="margin-bottom:24px;">
+    <div class="kpi-card"><div class="kpi-label">همه</div><div class="kpi-value">۱۲</div></div>
+    <div class="kpi-card"><div class="kpi-label">پاسخ داده نشده</div><div class="kpi-value accent">۲</div></div>
+    <div class="kpi-card"><div class="kpi-label">تأیید شده</div><div class="kpi-value success">۸</div></div>
+    <div class="kpi-card"><div class="kpi-label">رد شده</div><div class="kpi-value danger">۲</div></div>
+  </div>
+  
+  <div class="chips">
+    <div class="chip active">همه</div>
+    <div class="chip">در انتظار پاسخ</div>
+    <div class="chip">تأیید شده</div>
+    <div class="chip">رد شده</div>
+  </div>
+  
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>سفارش</th>
+          <th>پیک</th>
+          <th>مشتری</th>
+          <th>وزن اعلامی</th>
+          <th>وزن واقعی</th>
+          <th>قیمت اولیه</th>
+          <th>قیمت اصلاحی</th>
+          <th>تصمیم مشتری</th>
+          <th>زمان تصمیم</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="num">PB-۱۰۲۴</td><td>م. کریمی</td><td>علی رضایی</td><td>۳ کg</td><td style="color:var(--accent-600); font-weight:800;">۸ کg</td><td>۵۰٬۰۰۰ ت</td><td>۶۵٬۰۰۰ ت</td><td><span class="badge mustard">در انتظار</span></td><td style="color:var(--ink-500);">—</td></tr>
+        <tr><td class="num">PB-۱۰۲۰</td><td>—</td><td>رضا مرادی</td><td>۴ کg</td><td style="color:var(--accent-600); font-weight:800;">۸ کg</td><td>۴۵٬۰۰۰ ت</td><td>۵۵٬۰۰۰ ت</td><td><span class="badge mustard">در انتظار</span></td><td style="color:var(--ink-500);">—</td></tr>
+        <tr><td class="num">PB-۱۰۲۲</td><td>ر. احمدی</td><td>حسین موسوی</td><td>۸ کg</td><td>۱۰ کg</td><td>۸۰٬۰۰۰ ت</td><td>۹۰٬۰۰۰ ت</td><td><span class="badge success">تأیید شد ✓</span></td><td>۱۲:۴۵</td></tr>
+        <tr><td class="num">PB-۱۰۱۸</td><td>ع. محمدی</td><td>کاوه نوری</td><td>۱ کg</td><td>۱ کg</td><td>۲۰٬۰۰۰ ت</td><td>۲۰٬۰۰۰ ت</td><td><span class="badge success">تأیید شد ✓</span></td><td>۹:۴۵</td></tr>
+        <tr><td class="num">PB-۱۰۱۵</td><td>م. رستمی</td><td>سارا کاظمی</td><td>۵ کg</td><td>۸ کg</td><td>۳۸٬۰۰۰ ت</td><td>۵۰٬۰۰۰ ت</td><td><span class="badge danger">رد شد ✗</span></td><td>۸:۳۰</td></tr>
+        <tr><td class="num">PB-۱۰۱۲</td><td>ر. احمدی</td><td>نگار صادقی</td><td>۲ کg</td><td>۴ کg</td><td>۲۵٬۰۰۰ ت</td><td>۳۵٬۰۰۰ ت</td><td><span class="badge success">تأیید شد ✓</span></td><td>۱۸:۲۰ دیروز</td></tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <div class="hint">در موارد «در انتظار پاسخ»، اگر مشتری ظرف ۱۵ دقیقه پاسخ ندهد، سامانه اعلانی یادآوری می‌فرستد و پس از ۶۰ دقیقه مدیریت کاربر را مطلع می‌کند.</div>
+</section>
+
+<!-- ===== SECTION 6: پیک‌ها ===== -->
+<section class="section" id="couriers">
+  <div class="section-divider"><div class="num">۶</div><div class="name">پیک‌ها</div><div class="desc">لیست کامل پیک‌های ثبت‌نام‌شده</div></div>
+  <div class="grid-4" style="margin-bottom:24px;">
+    <div class="kpi-card"><div class="kpi-label">کل پیک‌ها</div><div class="kpi-value">۱۵</div></div>
+    <div class="kpi-card"><div class="kpi-label">تأییدشده</div><div class="kpi-value success">۱۰</div></div>
+    <div class="kpi-card"><div class="kpi-label">در انتظار</div><div class="kpi-value accent">۳</div></div>
+    <div class="kpi-card"><div class="kpi-label">رد شده</div><div class="kpi-value danger">۲</div></div>
+  </div>
+  <div class="filter-bar">
+    <input class="input" type="text" placeholder="جستجوی نام یا تلفن…" style="flex:1; max-width:280px;">
+    <select class="select"><option>همه انواع پیک</option><option>گاری</option><option>دوچرخ</option><option>پیاده</option></select>
+    <select class="select"><option>همه وضعیت‌ها</option><option>تأیید شده</option><option>در انتظار</option><option>رد شده</option><option>نیازمند بررسی حضوری</option></select>
+    <select class="select"><option>همه</option><option>آنلاین</option><option>آفلاین</option></select>
+  </div>
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table class="table">
+      <thead><tr><th>پیک</th><th>تلفن</th><th>نوع فعالیت</th><th>تعداد سفر</th><th>امتیاز</th><th>وضعیت آنلاین</th><th>وضعیت احراز</th><th>عملیات</th></tr></thead>
+      <tbody>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">م</div><div style="font-weight:700;">محمد رضا کریمی</div></div></td><td style="direction:ltr;">۰۹۳۵...۱۲۳۴</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--accent-400)"><svg style="width:18px;height:18px"><use href="#ic-dolly"/></svg></span> دوچرخ</td><td>۱۲</td><td>★ ۴.۸</td><td><span class="badge success">آنلاین</span></td><td><span class="badge success">تأیید شد</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ر</div><div style="font-weight:700;">رضا احمدی</div></div></td><td style="direction:ltr;">۰۹۱۲...۸۸۹۰</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--accent-600)"><svg style="width:18px;height:18px"><use href="#ic-gari"/></svg></span> گاری</td><td>۲۵</td><td>★ ۴.۹</td><td><span class="badge success">آنلاین</span></td><td><span class="badge success">تأیید شد</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ع</div><div style="font-weight:700;">علی محمدی</div></div></td><td style="direction:ltr;">۰۹۱۹...۴۳۲۱</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--cream-400)"><svg style="width:18px;height:18px"><use href="#ic-walk"/></svg></span> پیاده</td><td>۸</td><td>★ ۴.۷</td><td><span class="badge muted">آفلاین</span></td><td><span class="badge success">تأیید شد</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">س</div><div style="font-weight:700;">سهراب کاظمی</div></div></td><td style="direction:ltr;">۰۹۱۲...۱۱۲۲</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--accent-600)"><svg style="width:18px;height:18px"><use href="#ic-gari"/></svg></span> گاری</td><td>—</td><td>—</td><td><span class="badge muted">آفلاین</span></td><td><span class="badge mustard">در انتظار</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ح</div><div style="font-weight:700;">حسن رحیمی</div></div></td><td style="direction:ltr;">۰۹۳۵...۹۸۷۶</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--accent-400)"><svg style="width:18px;height:18px"><use href="#ic-dolly"/></svg></span> دوچرخ</td><td>—</td><td>—</td><td><span class="badge muted">آفلاین</span></td><td><span class="badge mustard">در انتظار</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ا</div><div style="font-weight:700;">ابراهیم نوری</div></div></td><td style="direction:ltr;">۰۹۱۲...۵۵۴۴</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--cream-400)"><svg style="width:18px;height:18px"><use href="#ic-walk"/></svg></span> پیاده</td><td>—</td><td>—</td><td><span class="badge muted">آفلاین</span></td><td><span class="badge info">بررسی حضوری</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ک</div><div style="font-weight:700;">کامران علی</div></div></td><td style="direction:ltr;">۰۹۳۵...۳۳۲۲</td><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--accent-400)"><svg style="width:18px;height:18px"><use href="#ic-dolly"/></svg></span> دوچرخ</td><td>—</td><td>—</td><td><span class="badge muted">آفلاین</span></td><td><span class="badge danger">رد شد</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== SECTION 7: درخواست‌های احراز هویت ===== -->
+<section class="section" id="kyc-queue">
+  <div class="section-divider"><div class="num">۷</div><div class="name">درخواست‌های احراز هویت</div><div class="desc">بررسی و تأیید مدارک پیک‌های جدید</div></div>
+  <div class="grid-4" style="margin-bottom:24px;">
+    <div class="kpi-card"><div class="kpi-label">در انتظار</div><div class="kpi-value accent">۷</div></div>
+    <div class="kpi-card"><div class="kpi-label">امروز بررسی‌شده</div><div class="kpi-value">۳</div></div>
+    <div class="kpi-card"><div class="kpi-label">متوسط زمان بررسی</div><div class="kpi-value">۲۴<sub style="font-size:0.6rem;color:var(--ink-500);"> ساعت</sub></div></div>
+    <div class="kpi-card"><div class="kpi-label">بررسی حضوری</div><div class="kpi-value">۱</div></div>
+  </div>
+  <div class="chips">
+    <div class="chip active">در انتظار</div>
+    <div class="chip">تأیید شده</div>
+    <div class="chip">رد شده</div>
+    <div class="chip">نیازمند بررسی حضوری</div>
+  </div>
+  
+  <div class="kyc-card">
+    <div class="kyc-hdr">
+      <div class="kyc-avatar">س</div>
+      <div style="flex:1;">
+        <div class="kyc-name">سهراب کاظمی</div>
+        <div class="kyc-meta">۰۹۱۲...۱۱۲۲ · <span class="tier-badge"><span class="tier-icon" style="width:14px;height:14px;color:var(--accent-600)"><svg style="width:14px;height:14px"><use href="#ic-gari"/></svg></span> گاری</span> · ثبت‌نام: ۲ روز پیش</div>
+      </div>
+      <span class="badge mustard">در انتظار بررسی</span>
+    </div>
+    <div class="kyc-docs">
+      <div class="kyc-doc"><div class="kyc-doc-img"><svg><use href="#ic-id-card"/></svg></div><div class="kyc-doc-footer">تصویر کارت ملی · <a class="btn-link" style="font-size:0.7rem;">بزرگ‌نمایی</a></div></div>
+      <div class="kyc-doc"><div class="kyc-doc-img"><svg><use href="#ic-user"/></svg></div><div class="kyc-doc-footer">تصویر سلفی · <a class="btn-link" style="font-size:0.7rem;">بزرگ‌نمایی</a></div></div>
+    </div>
+    <div class="kyc-doc" style="margin-bottom:14px;">
+      <div class="kyc-doc-img" style="height:60px; background:var(--cream-100);"><svg><use href="#ic-play"/></svg></div>
+      <div class="kyc-doc-footer">ویدئوی احراز (اختیاری) · <a class="btn-link" style="font-size:0.7rem;">پخش</a></div>
+    </div>
+    <div class="kyc-info-row">
+      <div><span class="lbl">کد ملی:</span> <span class="val" style="direction:ltr;">۱۲...۴۵**۹۰</span></div>
+      <div><span class="lbl">کد اتباع:</span> <span class="val" style="color:var(--ink-500);">— ندارد</span></div>
+      <div><span class="lbl">نوع فعالیت:</span> <span class="val">گاری</span></div>
+      <div><span class="lbl">تاریخ ثبت:</span> <span class="val">۲۲ تیر ۱۴۰۴</span></div>
+    </div>
+    <div class="kyc-actions">
+      <button class="btn btn-outline success">تأیید ✓</button>
+      <button class="btn btn-outline danger">رد ✗</button>
+      <button class="btn btn-outline" style="color:var(--info); border-color:var(--info);">ارجاع به بررسی حضوری</button>
+      <button class="btn btn-outline mustard">تأیید حضوری</button>
+    </div>
+    <div class="hint" style="margin-top:10px; margin-bottom:0;">⚠ این عمل بازگشت‌ناپذیر است. پس از تأیید، پیک می‌تواند سفارش‌ها را بپذیرد.</div>
+  </div>
+  
+  <div class="kyc-card">
+    <div class="kyc-hdr">
+      <div class="kyc-avatar">ح</div>
+      <div style="flex:1;">
+        <div class="kyc-name">حسن رحیمی</div>
+        <div class="kyc-meta">۰۹۳۵...۹۸۷۶ · <span class="tier-badge"><span class="tier-icon" style="width:14px;height:14px;color:var(--accent-400)"><svg style="width:14px;height:14px"><use href="#ic-dolly"/></svg></span> دوچرخ</span> · ثبت‌نام: ۳ روز پیش</div>
+      </div>
+      <span class="badge mustard">در انتظار بررسی</span>
+    </div>
+    <div class="kyc-docs">
+      <div class="kyc-doc"><div class="kyc-doc-img"><svg><use href="#ic-id-card"/></svg></div><div class="kyc-doc-footer">تصویر کارت ملی · <a class="btn-link" style="font-size:0.7rem;">بزرگ‌نمایی</a></div></div>
+      <div class="kyc-doc"><div class="kyc-doc-img"><svg><use href="#ic-user"/></svg></div><div class="kyc-doc-footer">تصویر سلفی · <a class="btn-link" style="font-size:0.7rem;">بزرگ‌نمایی</a></div></div>
+    </div>
+    <div class="kyc-info-row">
+      <div><span class="lbl">کد ملی:</span> <span class="val" style="direction:ltr;">۰۰...۱۲**۵۶</span></div>
+      <div><span class="lbl">کد اتباع:</span> <span class="val" style="color:var(--ink-500);">— ندارد</span></div>
+      <div><span class="lbl">نوع فعالیت:</span> <span class="val">دوچرخ</span></div>
+      <div><span class="lbl">تاریخ ثبت:</span> <span class="val">۲۱ تیر ۱۴۰۴</span></div>
+    </div>
+    <div class="kyc-actions">
+      <button class="btn btn-outline success">تأیید ✓</button>
+      <button class="btn btn-outline danger">رد ✗</button>
+      <button class="btn btn-outline" style="color:var(--info); border-color:var(--info);">ارجاع به بررسی حضوری</button>
+      <button class="btn btn-outline mustard">تأیید حضوری</button>
+    </div>
+  </div>
+  
+  <div class="kyc-card">
+    <div class="kyc-hdr">
+      <div class="kyc-avatar">ا</div>
+      <div style="flex:1;">
+        <div class="kyc-name">ابراهیم نوری (اتباع خارجی)</div>
+        <div class="kyc-meta">۰۹۱۲...۵۵۴۴ · <span class="tier-badge"><span class="tier-icon" style="width:14px;height:14px;color:var(--cream-400)"><svg style="width:14px;height:14px"><use href="#ic-walk"/></svg></span> پیاده</span> · ثبت‌نام: ۴ روز پیش</div>
+      </div>
+      <span class="badge mustard">در انتظار بررسی</span>
+    </div>
+    <div class="kyc-docs">
+      <div class="kyc-doc"><div class="kyc-doc-img"><svg><use href="#ic-id-card"/></svg></div><div class="kyc-doc-footer">تصویر کارت ملی · <a class="btn-link" style="font-size:0.7rem;">بزرگ‌نمایی</a></div></div>
+      <div class="kyc-doc"><div class="kyc-doc-img"><svg><use href="#ic-user"/></svg></div><div class="kyc-doc-footer">تصویر سلفی · <a class="btn-link" style="font-size:0.7rem;">بزرگ‌نمایی</a></div></div>
+    </div>
+    <div class="kyc-info-row">
+      <div><span class="lbl">کد ملی:</span> <span class="val" style="color:var(--ink-500);">— ندارد</span></div>
+      <div><span class="lbl">کد اتباع:</span> <span class="val" style="direction:ltr;">۱۰...۲۳**۸۹</span></div>
+      <div><span class="lbl">نوع فعالیت:</span> <span class="val">پیاده</span></div>
+      <div><span class="lbl">تاریخ ثبت:</span> <span class="val">۲۰ تیر ۱۴۰۴</span></div>
+    </div>
+    <div class="kyc-actions">
+      <button class="btn btn-outline success">تأیید ✓</button>
+      <button class="btn btn-outline danger">رد ✗</button>
+      <button class="btn btn-outline" style="color:var(--info); border-color:var(--info);">ارجاع به بررسی حضوری</button>
+      <button class="btn btn-outline mustard">تأیید حضوری</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 8: جزئیات پیک ===== -->
+<section class="section" id="courier-detail">
+  <div class="section-divider"><div class="num">۸</div><div class="name">جزئیات پیک: محمد رضا کریمی</div><div class="desc"><span class="badge success">تأیید شد</span> · <span class="tier-badge"><span class="tier-icon" style="width:14px;height:14px;color:var(--accent-400)"><svg style="width:14px;height:14px"><use href="#ic-dolly"/></svg></span> دوچرخ</span></div></div>
+  <div class="btn-row" style="margin-bottom:16px;"><button class="btn btn-outline mustard btn-sm">‹ بازگشت به لیست</button></div>
+  <div class="card" style="margin-bottom:20px;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div class="avatar lg">م</div>
+      <div style="flex:1;">
+        <div style="font-size:1.3rem; font-weight:800;">محمد رضا کریمی</div>
+        <div style="font-size:0.85rem; color:var(--ink-500); margin-top:4px;">PB-COURIER-۱۰۲۴ · عضو از تیر ۱۴۰۴</div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <span class="badge success">تأیید شد</span>
+        <span class="badge mustard-light"><span class="tier-icon" style="width:14px;height:14px;color:var(--accent-400)"><svg style="width:14px;height:14px"><use href="#ic-dolly"/></svg></span> دوچرخ</span>
+      </div>
+    </div>
+  </div>
+  <div class="chips">
+    <div class="chip active">اطلاعات عمومی</div>
+    <div class="chip">سفرها</div>
+    <div class="chip">امتیازها و نظرات</div>
+    <div class="chip">اسناد</div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">اطلاعات تماس</div>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.85rem;">
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">نام کامل:</span><span style="font-weight:700;">محمد رضا کریمی</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">تلفن:</span><span style="font-weight:700; direction:ltr;">۰۹۳۵...۱۲۳۴</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">کد ملی:</span><span style="font-weight:700; direction:ltr;">۱۲...۴۵**۹۰</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">نوع فعالیت:</span><span class="tier-badge"><span class="tier-icon" style="width:14px;height:14px;color:var(--accent-400)"><svg style="width:14px;height:14px"><use href="#ic-dolly"/></svg></span> دوچرخ</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">وضعیت احراز:</span><span class="badge success">تأیید شد</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">تأیید توسط:</span><span style="font-weight:700;">مدیر سیستم</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">تاریخ تأیید:</span><span style="font-weight:700;">۲۳ تیر ۱۴۰۴</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">آمار فعالیت</div>
+      <div class="grid-2" style="grid-template-columns:1fr 1fr; gap:16px;">
+        <div><div class="label">کل سفرها</div><div style="font-size:1.5rem; font-weight:900; color:var(--accent-600);">۱۲</div></div>
+        <div><div class="label">امتیاز</div><div style="font-size:1.5rem; font-weight:900; color:var(--success);">★ ۴.۸</div></div>
+        <div><div class="label">درآمد امروز</div><div style="font-size:1.1rem; font-weight:800; font-variant-numeric:tabular-nums;">۸۰٬۰۰۰ ت</div></div>
+        <div><div class="label">درآمد این ماه</div><div style="font-size:1.1rem; font-weight:800; font-variant-numeric:tabular-nums;">۱٬۲۵۰٬۰۰۰ ت</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-title">سفرهای اخیر (۵ سفارش آخر)</div>
+    <table class="table">
+      <thead><tr><th>شماره</th><th>مشتری</th><th>مسیر</th><th>قیمت</th><th>پورسانت</th><th>درآمد پیک</th><th>وضعیت</th><th>زمان</th></tr></thead>
+      <tbody>
+        <tr><td class="num">PB-۱۰۲۴</td><td>علی رضایی</td><td>میدان آزادی → سهروردی</td><td>۵۰٬۰۰۰</td><td>۴٬۰۰۰</td><td style="color:var(--success); font-weight:800;">۴۶٬۰۰۰</td><td><span class="badge mustard">در حال تحویل</span></td><td>۱۴:۰۰</td></tr>
+        <tr><td class="num">PB-۱۰۱۹</td><td>زهرا حسینی</td><td>ظفر → نیاوران</td><td>۵۲٬۰۰۰</td><td>۴٬۰۰۰</td><td style="color:var(--success); font-weight:800;">۴۸٬۰۰۰</td><td><span class="badge success">تحویل شد</span></td><td>۱۰:۰۰</td></tr>
+        <tr><td class="num">PB-۱۰۱۲</td><td>نگار صادقی</td><td>میرداماد → ولیعصر</td><td>۳۵٬۰۰۰</td><td>۳٬۰۰۰</td><td style="color:var(--success); font-weight:800;">۳۲٬۰۰۰</td><td><span class="badge success">تحویل شد</span></td><td>دیروز</td></tr>
+        <tr><td class="num">PB-۱۰۱۰</td><td>حسین موسوی</td><td>جردن → شهرک غرب</td><td>۴۰٬۰۰۰</td><td>۳٬۰۰۰</td><td style="color:var(--success); font-weight:800;">۳۷٬۰۰۰</td><td><span class="badge success">تحویل شد</span></td><td>دیروز</td></tr>
+        <tr><td class="num">PB-۱۰۰۸</td><td>سارا کاظمی</td><td>انقلاب → ولیعصر</td><td>۳۸٬۰۰۰</td><td>۳٬۰۰۰</td><td style="color:var(--success); font-weight:800;">۳۵٬۰۰۰</td><td><span class="badge success">تحویل شد</span></td><td>۲ روز پیش</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="btn-row" style="margin-top:16px;">
+    <button class="btn btn-outline danger">تعلیق حساب</button>
+    <button class="btn btn-outline danger">حذف کامل</button>
+  </div>
+</section>
+
+<!-- ===== SECTION 9: مشتری‌ها ===== -->
+<section class="section" id="customers">
+  <div class="section-divider"><div class="num">۹</div><div class="name">مشتری‌ها</div><div class="desc">لیست کامل مشتریان پلتفرم</div></div>
+  <div class="grid-4" style="margin-bottom:24px;">
+    <div class="kpi-card"><div class="kpi-label">کل مشتریان</div><div class="kpi-value">۸۵</div></div>
+    <div class="kpi-card"><div class="kpi-label">فعال امروز</div><div class="kpi-value accent">۳۲</div></div>
+    <div class="kpi-card"><div class="kpi-label">سفارش امروز</div><div class="kpi-value">۲۴</div></div>
+    <div class="kpi-card"><div class="kpi-label">میانگین ماه</div><div class="kpi-value">۴<sub style="font-size:0.6rem;"> سفارش</sub></div></div>
+  </div>
+  <div class="filter-bar">
+    <input class="input" type="text" placeholder="جستجوی نام یا تلفن…" style="flex:1; max-width:280px;">
+    <select class="select"><option>مرتب‌سازی: جدیدترین</option><option>پرتکرین</option><option>پر سفارش</option></select>
+    <button class="btn btn-outline mustard btn-sm">خروجی CSV</button>
+  </div>
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table class="table">
+      <thead><tr><th>مشتری</th><th>تلفن</th><th>تعداد سفارش</th><th>مجموع پرداختی</th><th>کیف پول</th><th>امتیاز</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+      <tbody>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ع</div><div style="font-weight:700;">علی رضایی</div></div></td><td style="direction:ltr;">۰۹۱۲...۴۵۶۷</td><td>۱۵</td><td>۶۸۰٬۰۰۰ ت</td><td>۲۵۰٬۰۰۰ ت</td><td>★ ۴.۹</td><td><span class="badge success">فعال</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ن</div><div style="font-weight:700;">نگار صادقی</div></div></td><td style="direction:ltr;">۰۹۱۲...۸۸۹۰</td><td>۲۲</td><td>۹۲۰٬۰۰۰ ت</td><td>۸۰٬۰۰۰ ت</td><td>★ ۵.۰</td><td><span class="badge success">فعال</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ح</div><div style="font-weight:700;">حسین موسوی</div></div></td><td style="direction:ltr;">۰۹۳۵...۱۲۳۴</td><td>۸</td><td>۳۲۰٬۰۰۰ ت</td><td>۰ ت</td><td>★ ۴.۷</td><td><span class="badge success">فعال</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">س</div><div style="font-weight:700;">سارا کاظمی</div></div></td><td style="direction:ltr;">۰۹۱۲...۱۱۲۲</td><td>۱۲</td><td>۵۴۰٬۰۰۰ ت</td><td>۱۲۰٬۰۰۰ ت</td><td>★ ۴.۸</td><td><span class="badge success">فعال</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ر</div><div style="font-weight:700;">رضا مرادی</div></div></td><td style="direction:ltr;">۰۹۱۹...۴۳۲۱</td><td>۳</td><td>۱۳۰٬۰۰۰ ت</td><td>۰ ت</td><td>★ ۳.۵</td><td><span class="badge muted">تعلیق</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ز</div><div style="font-weight:700;">زهرا حسینی</div></div></td><td style="direction:ltr;">۰۹۱۲...۸۰۰۸</td><td>۶</td><td>۲۱۰٬۰۰۰ ت</td><td>۵۰٬۰۰۰ ت</td><td>★ ۴.۶</td><td><span class="badge success">فعال</span></td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== SECTION 10: قیمت‌گذاری ===== -->
+<section class="section" id="pricing">
+  <div class="section-divider"><div class="num">۱۰</div><div class="name">قیمت‌گذاری</div><div class="desc">مدیریت تعرفه و نرخ‌های هر نوع پیک</div></div>
+  <div class="btn-row" style="margin-bottom:16px;"><button class="btn btn-primary btn-sm"><svg width="14" height="14"><use href="#ic-plus"/></svg> افزودن تعرفه جدید</button></div>
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table class="table">
+      <thead><tr><th>نوع پیک</th><th>پایه</th><th>نرخ کیلومتر</th><th>حداقل کرایه</th><th>آستانه وزن</th><th>مازاد وزن/کیلو</th><th>تاریخ اجرا</th><th>وضعیت</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--accent-600)"><svg style="width:18px;height:18px"><use href="#ic-gari"/></svg></span> گاری</td><td>۴۰٬۰۰۰ ت</td><td>۱۰٬۰۰۰ ت</td><td>۳۰٬۰۰۰ ت</td><td>۱۰ کg</td><td>۲٬۰۰۰ ت</td><td>۲۴ تیر ۱۴۰۴</td><td><span class="badge mustard">فعال</span></td><td><a class="btn btn-outline mustard btn-sm"><svg width="12" height="12"><use href="#ic-edit"/></svg> ویرایش</a></td></tr>
+        <tr><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--accent-400)"><svg style="width:18px;height:18px"><use href="#ic-dolly"/></svg></span> دوچرخ</td><td>۳۰٬۰۰۰ ت</td><td>۸٬۰۰۰ ت</td><td>۲۰٬۰۰۰ ت</td><td>۸ کg</td><td>۱٬۵۰۰ ت</td><td>۲۴ تیر ۱۴۰۴</td><td><span class="badge mustard">فعال</span></td><td><a class="btn btn-outline mustard btn-sm"><svg width="12" height="12"><use href="#ic-edit"/></svg> ویرایش</a></td></tr>
+        <tr><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--cream-400)"><svg style="width:18px;height:18px"><use href="#ic-walk"/></svg></span> پیاده</td><td>۲۰٬۰۰۰ ت</td><td>۶٬۰۰۰ ت</td><td>۱۵٬۰۰۰ ت</td><td>۵ کg</td><td>۱٬۰۰۰ ت</td><td>۲۴ تیر ۱۴۰۴</td><td><span class="badge mustard">فعال</span></td><td><a class="btn btn-outline mustard btn-sm"><svg width="12" height="12"><use href="#ic-edit"/></svg> ویرایش</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <div class="card-title">تاریخچه تعرفه‌ها</div>
+    <table class="table">
+      <thead><tr><th>نوع پیک</th><th>پایه</th><th>نرخ کیلومتر</th><th>تاریخ اجرا</th><th>تاریخ غیرفعال‌سازی</th><th>تنظیم توسط</th><th>وضعیت</th></tr></thead>
+      <tbody>
+        <tr><td>گاری</td><td>۳۵٬۰۰۰ ت</td><td>۹٬۰۰۰ ت</td><td>۱ تیر ۱۴۰۴</td><td>۲۴ تیر ۱۴۰۴</td><td>مدیر سیستم</td><td><span class="badge muted">غیرفعال</span></td></tr>
+        <tr><td>دوچرخ</td><td>۲۵٬۰۰۰ ت</td><td>۷٬۰۰۰ ت</td><td>۱ تیر ۱۴۰۴</td><td>۲۴ تیر ۱۴۰۴</td><td>مدیر سیستم</td><td><span class="badge muted">غیرفعال</span></td></tr>
+        <tr><td>پیاده</td><td>۱۸٬۰۰۰ ت</td><td>۵٬۰۰۰ ت</td><td>۱ تیر ۱۴۰۴</td><td>۲۴ تیر ۱۴۰۴</td><td>مدیر سیستم</td><td><span class="badge muted">غیرفعال</span></td></tr>
+        <tr><td>گاری</td><td>۳۰٬۰۰۰ ت</td><td>۸٬۰۰۰ ت</td><td>۱ خرداد ۱۴۰۴</td><td>۱ تیر ۱۴۰۴</td><td>مدیر سیستم</td><td><span class="badge muted">غیرفعال</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hint">⚠ سفارش‌های قبلی با تعرفه قدیمی محاسبه باقی می‌مانند. فقط سفارش‌های جدید از تعرفه فعال استفاده می‌کنند.</div>
+</section>
+
+<!-- ===== SECTION 11: پورسانت ===== -->
+<section class="section" id="commission">
+  <div class="section-divider"><div class="num">۱۱</div><div class="name">پورسانت</div><div class="desc">مدیریت نرخ پورسانت پیک‌ها</div></div>
+  <div class="btn-row" style="margin-bottom:16px;"><button class="btn btn-primary btn-sm"><svg width="14" height="14"><use href="#ic-plus"/></svg> افزودن قانون پورسانت</button></div>
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table class="table">
+      <thead><tr><th>نوع پیک</th><th>نوع پورسانت</th><th>مقدار</th><th>تاریخ اجرا</th><th>تنظیم توسط</th><th>وضعیت</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--accent-600)"><svg style="width:18px;height:18px"><use href="#ic-gari"/></svg></span> گاری</td><td>درصدی</td><td>۱۵٪</td><td>۲۴ تیر ۱۴۰۴</td><td>مدیر سیستم</td><td><span class="badge mustard">فعال</span></td><td><a class="btn btn-outline mustard btn-sm">ویرایش</a></td></tr>
+        <tr><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--accent-400)"><svg style="width:18px;height:18px"><use href="#ic-dolly"/></svg></span> دوچرخ</td><td>مقطوع</td><td>۴٬۰۰۰ ت</td><td>۲۴ تیر ۱۴۰۴</td><td>مدیر سیستم</td><td><span class="badge mustard">فعال</span></td><td><a class="btn btn-outline mustard btn-sm">ویرایش</a></td></tr>
+        <tr><td><span class="tier-badge"><span class="tier-icon" style="width:18px;height:18px;color:var(--cream-400)"><svg style="width:18px;height:18px"><use href="#ic-walk"/></svg></span> پیاده</td><td>درصدی</td><td>۱۰٪</td><td>۲۴ تیر ۱۴۰۴</td><td>مدیر سیستم</td><td><span class="badge mustard">فعال</span></td><td><a class="btn btn-outline mustard btn-sm">ویرایش</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <div class="card-title">تاریخچه پورسانت</div>
+    <table class="table">
+      <thead><tr><th>نوع پیک</th><th>نوع</th><th>مقدار</th><th>تاریخ اجرا</th><th>تاریخ غیرفعال‌سازی</th><th>وضعیت</th></tr></thead>
+      <tbody>
+        <tr><td>گاری</td><td>درصدی</td><td>۱۲٪</td><td>۱ تیر ۱۴۰۴</td><td>۲۴ تیر ۱۴۰۴</td><td><span class="badge muted">غیرفعال</span></td></tr>
+        <tr><td>دوچرخ</td><td>درصدی</td><td>۱۰٪</td><td>۱ تیر ۱۴۰۴</td><td>۲۴ تیر ۱۴۰۴</td><td><span class="badge muted">غیرفعال</span></td></tr>
+        <tr><td>پیاده</td><td>مقطوع</td><td>۲٬۰۰۰ ت</td><td>۱ تیر ۱۴۰۴</td><td>۲۴ تیر ۱۴۰۴</td><td><span class="badge muted">غیرفعال</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== SECTION 12: پرداخت‌ها ===== -->
+<section class="section" id="payments">
+  <div class="section-divider"><div class="num">۱۲</div><div class="name">پرداخت‌ها و تسویه</div><div class="desc">مدیریت مالی و تسویه پیک‌ها</div></div>
+  <div class="grid-4" style="margin-bottom:24px;">
+    <div class="kpi-card"><div class="kpi-label">کل ورودی امروز</div><div class="kpi-value accent">۴۸۰٬۰۰۰ ت</div></div>
+    <div class="kpi-card"><div class="kpi-label">نقدی امروز</div><div class="kpi-value">۸۰٬۰۰۰ ت</div></div>
+    <div class="kpi-card"><div class="kpi-label">آنلاین امروز</div><div class="kpi-value success">۴۰۰٬۰۰۰ ت</div></div>
+    <div class="kpi-card"><div class="kpi-label">ناموفق</div><div class="kpi-value danger">۱۰٬۰۰۰ ت</div></div>
+  </div>
+  <div class="filter-bar">
+    <select class="select"><option>همه روش‌ها</option><option>آنلاین</option><option>نقدی</option></select>
+    <select class="select"><option>همه وضعیت‌ها</option><option>پرداخت شد</option><option>در انتظار</option><option>ناموفق</option><option>بازگشت داده شد</option></select>
+    <input class="input" type="date" value="۱۴۰۴-۰۴-۲۴" style="max-width:140px;">
+    <button class="btn btn-outline mustard btn-sm">صادرات گزارش مالی</button>
+  </div>
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table class="table">
+      <thead><tr><th>سفارش</th><th>مشتری</th><th>پیک</th><th>روش</th><th>مبلغ</th><th>وضعیت</th><th>مرجع درگاه</th><th>زمان</th></tr></thead>
+      <tbody>
+        <tr><td class="num">PB-۱۰۲۴</td><td>علی رضایی</td><td>م. کریمی</td><td>آنلاین</td><td>۵۰٬۰۰۰ ت</td><td><span class="badge success">پرداخت شد</span></td><td style="direction:ltr;">ZP-۱۲۳۴۵</td><td>۱۴:۰۲</td></tr>
+        <tr><td class="num">PB-۱۰۲۲</td><td>حسین موسوی</td><td>ر. احمدی</td><td>آنلاین</td><td>۸۰٬۰۰۰ ت</td><td><span class="badge success">پرداخت شد</span></td><td style="direction:ltr;">ZP-۱۲۳۴۴</td><td>۱۲:۳۵</td></tr>
+        <tr><td class="num">PB-۱۰۲۱</td><td>سارا کاظمی</td><td>م. رستمی</td><td>نقدی</td><td>۶۵٬۰۰۰ ت</td><td><span class="badge mustard-light">در محل</span></td><td>—</td><td>۱۱:۲۵</td></tr>
+        <tr><td class="num">PB-۱۰۲۰</td><td>رضا مرادی</td><td>—</td><td>آنلاین</td><td>۴۵٬۰۰۰ ت</td><td><span class="badge danger">ناموفق</span></td><td style="direction:ltr;">ZP-۱۲۳۴۳</td><td>۱۰:۲۰</td></tr>
+        <tr><td class="num">PB-۱۰۱۹</td><td>زهرا حسینی</td><td>م. کریمی</td><td>آنلاین</td><td>۵۲٬۰۰۰ ت</td><td><span class="badge success">پرداخت شد</span></td><td style="direction:ltr;">ZP-۱۲۳۴۲</td><td>۱۰:۰۵</td></tr>
+        <tr><td class="num">PB-۱۰۱۸</td><td>کاوه نوری</td><td>ع. محمدی</td><td>آنلاین</td><td>۲۰٬۰۰۰ ت</td><td><span class="badge success">پرداخت شد</span></td><td style="direction:ltr;">ZP-۱۲۳۴۱</td><td>۹:۳۵</td></tr>
+        <tr><td class="num">PB-۱۰۱۷</td><td>مانی شریفی</td><td>—</td><td>نقدی</td><td>۹۵٬۰۰۰ ت</td><td><span class="badge mustard-light">در محل</span></td><td>—</td><td>۹:۱۰</td></tr>
+        <tr><td class="num">PB-۱۰۱۶</td><td>سحر کاظمی</td><td>س. کاظمی</td><td>آنلاین</td><td>۵۸٬۰۰۰ ت</td><td><span class="badge success">پرداخت شد</span></td><td style="direction:ltr;">ZP-۱۲۳۴۰</td><td>۸:۵۰</td></tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <div class="card" style="margin-top:20px;">
+    <div class="card-title">تسویه پیک‌ها (در انتظار پرداخت)</div>
+    <table class="table">
+      <thead><tr><th>پیک</th><th>سفرهای تکمیل‌شده</th><th>مجموع درآمد</th><th>پورسانت کسر شده</th><th>پرداخت خالص</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><div style="display:flex; align-items:center; gap:8px;"><div class="avatar sm">م</div><span style="font-weight:700;">محمد رضا کریمی</span></div></td><td>۵</td><td>۲۵۰٬۰۰۰ ت</td><td style="color:var(--danger);">۲۰٬۰۰۰ ت</td><td style="color:var(--success); font-weight:800;">۲۳۰٬۰۰۰ ت</td><td><button class="btn btn-primary btn-sm">پرداخت</button></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:8px;"><div class="avatar sm">ر</div><span style="font-weight:700;">رضا احمدی</span></div></td><td>۸</td><td>۴۰۰٬۰۰۰ ت</td><td style="color:var(--danger);">۴۸٬۰۰۰ ت</td><td style="color:var(--success); font-weight:800;">۳۵۲٬۰۰۰ ت</td><td><button class="btn btn-primary btn-sm">پرداخت</button></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:8px;"><div class="avatar sm">ع</div><span style="font-weight:700;">علی محمدی</span></div></td><td>۳</td><td>۶۰٬۰۰۰ ت</td><td style="color:var(--danger);">۶٬۰۰۰ ت</td><td style="color:var(--success); font-weight:800;">۵۴٬۰۰۰ ت</td><td><button class="btn btn-primary btn-sm">پرداخت</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== SECTION 13: کیف پول‌ها ===== -->
+<section class="section" id="wallets">
+  <div class="section-divider"><div class="num">۱۳</div><div class="name">کیف پول‌ها</div><div class="desc">مانده کیف پول کاربران</div></div>
+  <div class="chips">
+    <div class="chip active">همه</div>
+    <div class="chip">مشتری</div>
+    <div class="chip">پیک</div>
+  </div>
+  <div class="filter-bar">
+    <input class="input" type="text" placeholder="جستجوی کاربر…" style="flex:1; max-width:280px;">
+    <button class="btn btn-outline mustard btn-sm">صادرات CSV</button>
+  </div>
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table class="table">
+      <thead><tr><th>کاربر</th><th>نقش</th><th>موجودی</th><th>آخرین تراکنش</th><th>عملیات</th></tr></thead>
+      <tbody>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ع</div><span style="font-weight:700;">علی رضایی</span></div></td><td><span class="badge mustard-light">مشتری</span></td><td style="font-weight:800; font-variant-numeric:tabular-nums;">۲۵۰٬۰۰۰ ت</td><td>۲ ساعت پیش</td><td><a class="btn btn-outline mustard btn-sm">مشاهده تراکنش‌ها</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">س</div><span style="font-weight:700;">سارا کاظمی</span></div></td><td><span class="badge mustard-light">مشتری</span></td><td style="font-weight:800; font-variant-numeric:tabular-nums;">۱۲۰٬۰۰۰ ت</td><td>۵ ساعت پیش</td><td><a class="btn btn-outline mustard btn-sm">مشاهده تراکنش‌ها</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">م</div><span style="font-weight:700;">محمد رضا کریمی</span></div></td><td><span class="badge info">پیک</span></td><td style="font-weight:800; font-variant-numeric:tabular-nums;">۸۰٬۰۰۰ ت</td><td>۱ ساعت پیش</td><td><a class="btn btn-outline mustard btn-sm">مشاهده تراکنش‌ها</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ن</div><span style="font-weight:700;">نگار صادقی</span></div></td><td><span class="badge mustard-light">مشتری</span></td><td style="font-weight:800; font-variant-numeric:tabular-nums;">۸۰٬۰۰۰ ت</td><td>دیروز</td><td><a class="btn btn-outline mustard btn-sm">مشاهده تراکنش‌ها</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ر</div><span style="font-weight:700;">رضا احمدی</span></div></td><td><span class="badge info">پیک</span></td><td style="font-weight:800; font-variant-numeric:tabular-nums;">۶۵٬۰۰۰ ت</td><td>۳ ساعت پیش</td><td><a class="btn btn-outline mustard btn-sm">مشاهده تراکنش‌ها</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== SECTION 14: تیکت‌ها ===== -->
+<section class="section" id="tickets">
+  <div class="section-divider"><div class="num">۱۴</div><div class="name">تیکت‌های پشتیبانی</div><div class="desc">مدیریت تیکت‌های مشتریان و پیک‌ها</div></div>
+  <div class="grid-4" style="margin-bottom:24px;">
+    <div class="kpi-card"><div class="kpi-label">باز</div><div class="kpi-value mustard">۸</div></div>
+    <div class="kpi-card"><div class="kpi-label">پاسخ داده شده</div><div class="kpi-value success">۱۵</div></div>
+    <div class="kpi-card"><div class="kpi-label">بسته شده</div><div class="kpi-value">۴۲</div></div>
+    <div class="kpi-card"><div class="kpi-label">اولویت بالا</div><div class="kpi-value danger">۲</div></div>
+  </div>
+  <div class="filter-bar">
+    <select class="select"><option>همه وضعیت‌ها</option><option>باز</option><option>پاسخ داده شده</option><option>بسته شده</option></select>
+    <select class="select"><option>همه اولویت‌ها</option><option>بالا</option><option>متوسط</option><option>پایین</option></select>
+    <select class="select"><option>همه نقش‌ها</option><option>مشتری</option><option>پیک</option></select>
+    <input class="input" type="text" placeholder="جستجوی موضوع…" style="flex:1; max-width:240px;">
+  </div>
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table class="table">
+      <thead><tr><th>شماره تیکت</th><th>کاربر</th><th>نقش</th><th>موضوع</th><th>وضعیت</th><th>اولویت</th><th>آخرین پیام</th><th>عملیات</th></tr></thead>
+      <tbody>
+        <tr><td class="num">#۱۰۲۴</td><td>علی رضایی</td><td><span class="badge mustard-light">مشتری</span></td><td>سفارش من دیر تحویل داده شد</td><td><span class="badge success">پاسخ داده شد</span></td><td><span class="badge mustard">بالا</span></td><td>۲ ساعت پیش</td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td class="num">#۱۰۲۳</td><td>رضا مرادی</td><td><span class="badge mustard-light">مشتری</span></td><td>درخواست بازگشت وجه PB-۱۰۱۰</td><td><span class="badge mustard">باز</span></td><td><span class="badge mustard">بالا</span></td><td>۳ ساعت پیش</td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td class="num">#۱۰۲۲</td><td>م. کریمی</td><td><span class="badge info">پیک</span></td><td>پرداخت سفارش PB-۱۰۱۰ انجام نشد</td><td><span class="badge mustard">باز</span></td><td><span class="badge muted">متوسط</span></td><td>۵ ساعت پیش</td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td class="num">#۱۰۲۱</td><td>نگار صادقی</td><td><span class="badge mustard-light">مشتری</span></td><td>خطای نقشه در адрес مبدأ</td><td><span class="badge success">پاسخ داده شد</span></td><td><span class="badge muted">متوسط</span></td><td>دیروز</td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+        <tr><td class="num">#۱۰۲۰</td><td>حسین موسوی</td><td><span class="badge mustard-light">مشتری</span></td><td>پیک به محل نرسید</td><td><span class="badge muted">بسته شد</span></td><td><span class="badge muted">پایین</span></td><td>دیروز</td><td><a class="btn btn-outline mustard btn-sm">مشاهده</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== SECTION 15: مکالمه تیکت ===== -->
+<section class="section" id="ticket-thread">
+  <div class="section-divider"><div class="num">۱۵</div><div class="name">مکالمه تیکت #۱۰۲۴</div><div class="desc">سفارش من دیر تحویل داده شد · <span class="badge success">پاسخ داده شد</span></div></div>
+  <div class="btn-row" style="margin-bottom:16px;"><button class="btn btn-outline mustard btn-sm">‹ بازگشت به تیکت‌ها</button></div>
+  
+  <div style="display:grid; grid-template-columns:2fr 1fr; gap:20px;">
+    <div class="card">
+      <div class="card-title">گفتگو</div>
+      <div class="chat-bubble user">سلام، سفارش PB-۱۰۲۳ من نصف ساعت دیرتر از زمان اعلام‌شده تحویل داده شد.<div class="chat-meta">علی رضایی · مشتری · ۱۳:۴۰</div></div>
+      <div class="chat-bubble admin">با سلام، عذرخواهی می‌کنیم. علت تأخیر در ترافیک مسیر بوده. امتیاز سفارش اصلاح شد.<div class="chat-meta">پشتیبانی بارو · ۱۳:۵۰</div></div>
+      <div class="chat-bubble user">ممنون از پیگیری‌تان. آیا امکان اعتبار به کیف پول هست؟<div class="chat-meta">علی رضایی · ۱۴:۰۵</div></div>
+      <div class="chat-bubble admin">بله، مبلغ ۵٬۰۰۰ ت به عنوان اعتبار به کیف پول شما افزوده شد.<div class="chat-meta">پشتیبانی بارو · ۱۴:۱۰</div></div>
+      <div class="chat-bubble user">تشکر فراوان.<div class="chat-meta">علی رضایی · ۱۴:۱۲</div></div>
+      <div style="display:flex; gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid var(--cream-200);">
+        <input class="input" type="text" placeholder="پاسخ…" style="flex:1;">
+        <svg width="22" height="22" style="color:var(--accent-600)"><use href="#ic-plus"/></svg>
+        <button class="btn btn-primary btn-sm">ارسال</button>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">اطلاعات تیکت</div>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.82rem;">
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">کاربر:</span><span style="font-weight:700;">علی رضایی</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">نقش:</span><span class="badge mustard-light">مشتری</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">اولویت:</span><span class="badge mustard">بالا</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">وضعیت:</span><span class="badge success">پاسخ داده شد</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">ساخته شده:</span><span style="font-weight:700;">۲ ساعت پیش</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">آخرین پاسخ:</span><span style="font-weight:700;">۲۰ دقیقه پیش</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-500);">تعداد پیام:</span><span style="font-weight:700;">۵</span></div>
+      </div>
+      
+      <div class="card-title" style="margin-top:16px;">یادداشت داخلی</div>
+      <textarea class="input" placeholder="یادداشت داخلی برای تیم پشتیبانی (مشتری این یادداشت را نمی‌بیند)…" style="font-size:0.8rem;">این مشتری از قبل با مشکل مشابه تماس گرفته — برای تخفیف بیشتر به او پیشنهاد استفاده از کد تخفیف بدهید.</textarea>
+      <button class="btn btn-outline btn-sm" style="margin-top:8px;">ذخیره یادداشت</button>
+      
+      <div class="card-title" style="margin-top:16px;">تاریخچه وضعیت</div>
+      <div style="font-size:0.78rem; color:var(--ink-500); line-height:1.8;">
+        <div>۲ ساعت پیش — تیکت باز شد</div>
+        <div>۱.۵ ساعت پیش — پاسخ توسط پشتیبانی</div>
+        <div>۲۰ دقیقه پیش — پاسخ توسط پشتیبانی</div>
+      </div>
+      
+      <div class="btn-row" style="margin-top:16px;">
+        <button class="btn btn-outline danger btn-sm">بستن تیکت</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 16: اعلان‌ها ===== -->
+<section class="section" id="broadcast">
+  <div class="section-divider"><div class="num">۱۶</div><div class="name">اعلان‌های گروهی</div><div class="desc">ارسال اعلان به مشتریان و پیک‌ها</div></div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+    <div class="card">
+      <div class="card-title">تنظیم اعلان</div>
+      <div class="label">عنوان</div>
+      <input class="input" type="text" placeholder="عنوان اعلان" value="تخفیف ویژه آخر هفته">
+      <div class="label" style="margin-top:14px;">متن پیام</div>
+      <textarea class="input" placeholder="متن پیام…">با کد بارو۱۰ از سفارش‌های گاری ۱۰٪ تخفیف بگیرید. این کد تا پایان هفته معتبر است.</textarea>
+      <div class="label" style="margin-top:14px;">دسته</div>
+      <div style="display:flex; gap:14px;">
+        <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="cat"> عملیاتی</label>
+        <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="cat" checked> تبلیغاتی</label>
+      </div>
+      <div class="label" style="margin-top:14px;">مخاطب</div>
+      <div style="display:flex; gap:14px;">
+        <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="aud" checked> مشتریان</label>
+        <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="aud"> پیک‌ها</label>
+        <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="aud"> همه</label>
+      </div>
+      <div class="label" style="margin-top:14px;">زمان ارسال</div>
+      <div style="display:flex; gap:14px;">
+        <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="time" checked> همین حالا</label>
+        <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="time"> زمان‌بندی</label>
+      </div>
+      <div class="btn-row" style="margin-top:18px;">
+        <button class="btn btn-primary">ارسال اعلان</button>
+        <button class="btn btn-outline">ذخیره پیش‌نویس</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">پیش‌نمایش</div>
+      <div style="background:var(--cream-100); border-radius:8px; padding:14px;">
+        <div style="background:var(--cream-50); border:1px solid var(--cream-300); border-radius:8px; padding:14px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+            <span class="badge muted">تبلیغاتی</span>
+            <span style="font-size:0.62rem; color:var(--ink-500);">اکنون</span>
+          </div>
+          <div style="font-weight:800; font-size:0.95rem; margin-bottom:4px;">تخفیف ویژه آخر هفته</div>
+          <div style="font-size:0.82rem; color:var(--ink-700); line-height:1.5;">با کد بارو۱۰ از سفارش‌های گاری ۱۰٪ تخفیف بگیرید. این کد تا پایان هفته معتبر است.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <div class="card-title">اعلان‌های اخیر</div>
+    <table class="table">
+      <thead><tr><th>عنوان</th><th>دسته</th><th>مخاطب</th><th>تاریخ ارسال</th><th>دریافت</th><th>خوانده</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>تخفیف ویژه آخر هفته</td><td><span class="badge muted">تبلیغاتی</span></td><td>مشتریان</td><td>۲ دقیقه پیش</td><td>۸۵</td><td>۳۲</td><td><a class="btn btn-outline mustard btn-sm">آمار</a></td></tr>
+        <tr><td>بروزرسانی قوانین</td><td><span class="badge mustard">عملیاتی</span></td><td>همه</td><td>۳ ساعت پیش</td><td>۱۰۰</td><td>۴۲</td><td><a class="btn btn-outline mustard btn-sm">آمار</a></td></tr>
+        <tr><td>اعلام تعطیلی</td><td><span class="badge mustard">عملیاتی</span></td><td>همه</td><td>دیروز</td><td>۱۰۰</td><td>۹۲</td><td><a class="btn btn-outline mustard btn-sm">آمار</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== SECTION 17: قوانین ===== -->
+<section class="section" id="terms">
+  <div class="section-divider"><div class="num">۱۷</div><div class="name">قوانین و شرایط</div><div class="desc">مدیریت نسخه‌های قوانین مشتریان و پیک‌ها</div></div>
+  <div class="chips">
+    <div class="chip active">مشتریان</div>
+    <div class="chip">پیک‌ها</div>
+  </div>
+  <div class="btn-row" style="margin-bottom:16px;"><button class="btn btn-primary btn-sm"><svg width="14" height="14"><use href="#ic-plus"/></svg> ایجاد نسخه جدید</button></div>
+  <div style="display:grid; grid-template-columns:1fr 2fr; gap:20px;">
+    <div class="card">
+      <div class="card-title">نسخه‌های منتشرشده — مشتریان</div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div style="padding:10px 12px; background:var(--cream-100); border:1px solid var(--cream-300); border-radius:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div><span style="font-weight:800;">نسخه ۲.۰</span> · <span style="font-size:0.72rem; color:var(--ink-500);">تیر ۱۴۰۴</span></div>
+            <span class="badge mustard">فعال</span>
+          </div>
+          <div style="font-size:0.78rem; color:var(--ink-500); margin-top:4px;">۱. مقدمه — ۲. قیمت‌گذاری — ۳. پرداخت…</div>
+          <div style="font-size:0.68rem; color:var(--ink-500); margin-top:4px;">۶۴٪ پذیرش (۵۴ از ۸۵)</div>
+        </div>
+        <div style="padding:10px 12px; background:var(--cream-50); border:1px solid var(--cream-300); border-radius:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div><span style="font-weight:800;">نسخه ۱.۰</span> · <span style="font-size:0.72rem; color:var(--ink-500);">خرداد ۱۴۰۴</span></div>
+            <span class="badge muted">غیرفعال</span>
+          </div>
+          <div style="font-size:0.78rem; color:var(--ink-500); margin-top:4px;">نسخه اولیه قوانین مشتریان…</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">ویرایشگر قوانین</div>
+      <div class="label">نسخه</div>
+      <input class="input" type="text" value="۳.۰" style="max-width:120px;">
+      <div class="label" style="margin-top:14px;">متن قوانین (Markdown)</div>
+      <textarea class="input" style="min-height:240px; font-family:monospace; font-size:0.78rem; line-height:1.7;"># قوانین و شرایط مشتریان بارو — نسخه ۳.۰
+
+## ۱. مقدمه
+استفاده از خدمات بارو به معنی پذیرش کامل این قوانین است…
+
+## ۲. قیمت‌گذاری
+قیمت نهایی بر پایه وزن اعلامی و مسافت پیاده محاسبه می‌شود…
+
+## ۳. پرداخت
+پرداخت می‌تواند آنلاین (درگاه زرین‌پال) یا نقدی در محل باشد…
+
+## ۴. اختلافات
+در صورت بروز اختلاف، مشتری می‌تواند تیکت پشتیبانی ثبت کند…</textarea>
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn btn-outline">پیش‌نویس</button>
+        <button class="btn btn-primary">انتشار نسخه جدید</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 18: کاربران سیستم ===== -->
+<section class="section" id="admin-users">
+  <div class="section-divider"><div class="num">۱۸</div><div class="name">کاربران سیستم</div><div class="desc">مدیران و دسترسی‌ها</div></div>
+  <div class="btn-row" style="margin-bottom:16px;"><button class="btn btn-primary btn-sm"><svg width="14" height="14"><use href="#ic-plus"/></svg> افزودن مدیر</button></div>
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table class="table">
+      <thead><tr><th>کاربر</th><th>ایمیل</th><th>نقش</th><th>دسترسی‌ها</th><th>آخرین ورود</th><th>عملیات</th></tr></thead>
+      <tbody>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm mustard">م</div><span style="font-weight:700;">مدیر سیستم</span></div></td><td style="direction:ltr;">admin@barrow.ir</td><td><span class="badge mustard">مدیر کل</span></td><td>همه</td><td>۱۴:۳۰ امروز</td><td><a class="btn btn-outline mustard btn-sm">ویرایش</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ن</div><span style="font-weight:700;">نگار مسئول پشتیبانی</span></div></td><td style="direction:ltr;">support@barrow.ir</td><td><span class="badge mustard-light">اپراتور پشتیبانی</span></td><td>تیکت‌ها، اعلان‌ها</td><td>۱۳:۲۰ امروز</td><td><a class="btn btn-outline mustard btn-sm">ویرایش</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">ر</div><span style="font-weight:700;">رضا تحلیل‌گر</span></div></td><td style="direction:ltr;">analytics@barrow.ir</td><td><span class="badge info">تحلیل‌گر</span></td><td>داشبورد، گزارش‌ها</td><td>۱۰:۰۰ امروز</td><td><a class="btn btn-outline mustard btn-sm">ویرایش</a></td></tr>
+        <tr><td><div style="display:flex; align-items:center; gap:10px;"><div class="avatar sm">س</div><span style="font-weight:700;">سحر اپراتور احراز</span></div></td><td style="direction:ltr;">kyc@barrow.ir</td><td><span class="badge mustard-light">اپراتور احراز</span></td><td>پیک‌ها، احراز هویت</td><td>۲ روز پیش</td><td><a class="btn btn-outline mustard btn-sm">ویرایش</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== SECTION 19: تنظیمات سیستم ===== -->
+<section class="section" id="system-settings">
+  <div class="section-divider"><div class="num">۱۹</div><div class="name">تنظیمات سیستم</div><div class="desc">پیکربندی پلتفرم</div></div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">تنظیمات تطبیق</div>
+      <div class="label">حالت تطبیق</div>
+      <div style="display:flex; gap:14px; margin-bottom:14px;">
+        <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="mode" checked> تخصیص خودکار</label>
+        <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="mode"> انتخاب پیک</label>
+      </div>
+      <div class="label">شعاع تخصیص خودکار (متر)</div>
+      <input class="input" type="number" value="۲۰۰۰" style="max-width:120px;">
+      <button class="btn btn-primary btn-sm" style="margin-top:14px;">ذخیره</button>
+    </div>
+    <div class="card">
+      <div class="card-title">تنظیمات OTP</div>
+      <div class="label">نرخ ارسال (در ساعت)</div>
+      <input class="input" type="number" value="۳" style="max-width:120px;">
+      <div class="label" style="margin-top:10px;">انقضای کد (دقیقه)</div>
+      <input class="input" type="number" value="۲" style="max-width:120px;">
+      <div class="label" style="margin-top:10px;">حداکثر تلاش</div>
+      <input class="input" type="number" value="۵" style="max-width:120px;">
+      <button class="btn btn-primary btn-sm" style="margin-top:14px;">ذخیره</button>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top:20px;">
+    <div class="card">
+      <div class="card-title">تنظیمات نقشه</div>
+      <div class="label">سرویس نقشه</div>
+      <input class="input" type="text" value="Neshan" readonly>
+      <div class="label" style="margin-top:10px;">آدرس پایه API</div>
+      <input class="input" type="text" value="https://api.neshan.org/v2" style="direction:ltr;">
+      <div class="label" style="margin-top:10px;">پارامتر حالت پیاده‌روی</div>
+      <input class="input" type="text" value="type=foot" style="direction:ltr;">
+      <button class="btn btn-primary btn-sm" style="margin-top:14px;">ذخیره</button>
+    </div>
+    <div class="card">
+      <div class="card-title">تنظیمات پیامک</div>
+      <div class="label">سرویس پیامک</div>
+      <input class="input" type="text" value="Kavenegar" readonly>
+      <div class="label" style="margin-top:10px;">کلید API</div>
+      <input class="input" type="password" value="••••••••" style="direction:ltr;">
+      <div class="label" style="margin-top:10px;">شماره فرستنده</div>
+      <input class="input" type="text" value="۲۰۰۰۴۳۴۳" style="direction:ltr;">
+      <button class="btn btn-primary btn-sm" style="margin-top:14px;">ذخیره</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <div class="card-title">تنظیمات پرداخت</div>
+    <div class="grid-2" style="grid-template-columns:1fr 1fr;">
+      <div><div class="label">سرویس پرداخت</div><input class="input" type="text" value="ZarinPal" readonly></div>
+      <div><div class="label">شناسه پذیرنده</div><input class="input" type="password" value="••••••••••" style="direction:ltr;"></div>
+      <div><div class="label">آدرس بازگشت (Callback)</div><input class="input" type="text" value="https://barrow.ir/api/payment/verify" style="direction:ltr;"></div>
+      <div><div class="label">شماره پشتیبانی</div><input class="input" type="text" value="۰۲۱-XXXX-XXXX" style="direction:ltr;"></div>
+    </div>
+    <button class="btn btn-primary btn-sm" style="margin-top:14px;">ذخیره همه</button>
+  </div>
+</section>
+
+<!-- ===== SECTION 20: پروفایل و خروج ===== -->
+<section class="section" id="admin-profile">
+  <div class="section-divider"><div class="num">۲۰</div><div class="name">پروفایل و خروج</div><div class="desc">منوی بازشو در گوشه بالای صفحه</div></div>
+  <div class="card" style="max-width:280px;">
+    <div style="display:flex; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--cream-200);">
+      <div class="avatar lg mustard" style="width:48px; height:48px;">م</div>
+      <div>
+        <div style="font-weight:800;">مدیر سیستم</div>
+        <div style="font-size:0.72rem; color:var(--ink-500);">مدیر کل · admin@barrow.ir</div>
+      </div>
+    </div>
+    <div style="padding:8px 0;">
+      <div style="display:flex; align-items:center; gap:10px; padding:8px 0; cursor:pointer;"><svg width="18" height="18" style="color:var(--ink-700);"><use href="#ic-user"/></svg> ویرایش پروفایل</div>
+      <div style="display:flex; align-items:center; gap:10px; padding:8px 0; cursor:pointer;"><svg width="18" height="18" style="color:var(--ink-700);"><use href="#ic-settings"/></svg> تنظیمات</div>
+      <div style="display:flex; align-items:center; gap:10px; padding:8px 0; cursor:pointer; color:var(--danger);"><svg width="18" height="18" style="color:var(--danger);"><use href="#ic-logout"/></svg> خروج از حساب</div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /.main -->
+</div><!-- /.app -->
+
+</body>
+</html>

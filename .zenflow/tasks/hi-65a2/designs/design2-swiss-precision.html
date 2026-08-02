@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design 2 — Swiss Precision | بارو</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream-50: #FDFCF8;
+    --cream-100: #FAF6EC;
+    --cream-200: #F5EFD9;
+    --cream-300: #EDE3C4;
+    --cream-400: #D9C99E;
+    --ink-900: #2C2418;
+    --ink-700: #4A3F2E;
+    --ink-500: #7A6E54;
+    --ink-300: #B0A690;
+    --accent-600: #C8862E;
+    --accent-500: #D99B42;
+    --accent-400: #E8B265;
+    --success: #4A7C59;
+    --danger: #A04545;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Vazirmatn', sans-serif;
+    background: var(--cream-200);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    gap: 40px;
+  }
+
+  .design-header { text-align: center; margin-bottom: 20px; }
+
+  .design-badge {
+    display: inline-block;
+    padding: 4px 16px;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+    border-radius: 4px;
+  }
+
+  .design-header h1 {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--ink-900);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+
+  .design-header .brand-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent-600);
+    margin-bottom: 8px;
+  }
+
+  .design-header p {
+    color: var(--ink-500);
+    font-size: 0.9rem;
+  }
+
+  .screens-container {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 1400px;
+  }
+
+  .phone {
+    width: 340px;
+    height: 720px;
+    background: var(--ink-900);
+    border-radius: 48px;
+    padding: 10px;
+    box-shadow: 0 20px 60px rgba(44, 36, 24, 0.15);
+    position: relative;
+  }
+
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+    background: var(--cream-50);
+  }
+
+  .status-bar {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ink-900);
+  }
+
+  .status-bar .time { font-weight: 800; }
+
+  .notch {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 28px;
+    background: var(--ink-900);
+    border-radius: 0 0 18px 18px;
+    z-index: 20;
+  }
+
+  .home-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 5px;
+    background: var(--ink-900);
+    border-radius: 999px;
+    opacity: 0.3;
+    z-index: 20;
+  }
+
+  .screen-content {
+    height: calc(100% - 44px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 64px;
+  }
+  .screen-content::-webkit-scrollbar { display: none; }
+
+  /* === TAB BAR (shared) === */
+  .s2-tab-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: var(--cream-50);
+    border-top: 1px solid var(--cream-200);
+    display: flex;
+    z-index: 10;
+  }
+
+  .s2-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .s2-tab-icon { font-size: 1.3rem; color: var(--ink-300); }
+  .s2-tab-icon svg { width: 22px; height: 22px; display: block; }
+  .s2-tab-icon svg * { stroke: var(--ink-300); }
+
+  .s2-tab-label {
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: var(--ink-300);
+    letter-spacing: 0.03em;
+  }
+
+  .s2-tab.active .s2-tab-icon { color: var(--accent-600); }
+  .s2-tab.active .s2-tab-icon svg * { stroke: var(--accent-600); }
+  .s2-tab.active .s2-tab-label { color: var(--accent-600); }
+  .s2-tab.active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 30%;
+    right: 30%;
+    height: 3px;
+    background: var(--accent-600);
+  }
+
+  /* === SCREEN 1: ORDER MAP (new home screen) === */
+  .s2o-header {
+    display: flex;
+    align-items: center;
+    padding: 8px 20px 12px;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 12px;
+  }
+
+  .s2o-logo {
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--accent-600);
+    letter-spacing: -0.02em;
+  }
+
+  .s2o-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--ink-900);
+  }
+
+  .s2o-map {
+    height: 240px;
+    background: var(--cream-100);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 40px, var(--cream-200) 40px, var(--cream-200) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, var(--cream-200) 40px, var(--cream-200) 41px);
+    position: relative;
+    border-bottom: 1px solid var(--cream-200);
+  }
+
+  .s2o-route {
+    position: absolute;
+    top: 30%;
+    left: 15%;
+    width: 70%;
+    height: 3px;
+    background: var(--accent-600);
+  }
+
+  .s2o-pin-start {
+    position: absolute;
+    top: calc(30% - 6px);
+    left: calc(15% - 6px);
+    width: 12px;
+    height: 12px;
+    background: var(--accent-600);
+    border-radius: 50%;
+    border: 2px solid var(--cream-50);
+  }
+
+  .s2o-pin-end {
+    position: absolute;
+    top: calc(30% - 6px);
+    left: calc(85% - 6px);
+    width: 12px;
+    height: 12px;
+    background: var(--accent-400);
+    border-radius: 50%;
+    border: 2px solid var(--cream-50);
+  }
+
+  .s2o-dist {
+    position: absolute;
+    bottom: 12px;
+    right: 16px;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    padding: 4px 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 4px;
+  }
+
+  .s2o-search-box {
+    padding: 12px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-bottom: 1px solid var(--cream-200);
+  }
+
+  .s2o-search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+
+  .s2o-search-marker {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .s2o-search-marker.origin { background: var(--accent-600); }
+  .s2o-search-marker.dest { background: var(--accent-400); }
+
+  .s2o-search-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink-900);
+    outline: none;
+  }
+
+  .s2o-search-input::placeholder { color: var(--ink-300); }
+
+  .s2o-body {
+    padding: 20px;
+  }
+
+  .s2o-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ink-500);
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+
+  .s2o-tiers {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .s2o-tier {
+    flex: 1;
+    padding: 16px 8px 12px;
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--cream-50);
+    transition: all 0.15s;
+  }
+
+  .s2o-tier.selected {
+    background: var(--cream-100);
+    border-color: var(--accent-600);
+    box-shadow: 0 0 0 2px var(--accent-600);
+  }
+
+  .s2o-tier.selected .s2o-tier-name { color: var(--accent-600); font-weight: 800; }
+
+  .s2o-tier-icon {
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .s2o-tier-icon svg { width: 48px; height: 48px; display: block; }
+
+  .s2o-tier-icon svg .icon-fill { fill: none; stroke: var(--ink-500); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .s2o-tier.selected .s2o-tier-icon svg .icon-fill { stroke: var(--accent-600); }
+
+  .s2o-tier-name {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink-700);
+  }
+
+  .s2o-breakdown {
+    background: var(--cream-100);
+    border: 1px solid var(--cream-200);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .s2o-breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    border-bottom: 1px solid var(--cream-200);
+  }
+
+  .s2o-breakdown-row:last-child {
+    border-bottom: none;
+    background: var(--cream-50);
+    padding: 16px;
+    font-weight: 800;
+    font-size: 0.95rem;
+  }
+
+  .s2o-breakdown-row span:first-child { color: var(--ink-500); font-weight: 500; }
+  .s2o-breakdown-row span:last-child { color: var(--ink-900); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .s2o-breakdown-row:last-child span:first-child { color: var(--ink-900); }
+  .s2o-breakdown-row:last-child span:last-child { color: var(--accent-600); font-size: 1.1rem; }
+
+  .s2o-confirm {
+    width: 100%;
+    padding: 16px;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s;
+  }
+
+  .s2o-confirm:hover { background: #B07628; }
+
+  /* === SCREEN 2: TRACKING === */
+  .s3t-map {
+    height: 280px;
+    background: var(--cream-100);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 40px, var(--cream-200) 40px, var(--cream-200) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, var(--cream-200) 40px, var(--cream-200) 41px);
+    position: relative;
+    border-bottom: 1px solid var(--cream-200);
+  }
+
+  .s3t-route {
+    position: absolute;
+    top: 40%;
+    left: 12%;
+    width: 76%;
+    height: 3px;
+    background: var(--accent-400);
+  }
+
+  .s3t-courier {
+    position: absolute;
+    top: calc(40% - 8px);
+    left: 45%;
+    width: 16px;
+    height: 16px;
+    background: var(--accent-600);
+    border-radius: 50%;
+    border: 3px solid var(--cream-50);
+    box-shadow: 0 0 0 4px rgba(200, 134, 46, 0.2);
+    z-index: 5;
+  }
+
+  .s3t-pin-start {
+    position: absolute;
+    top: calc(40% - 6px);
+    left: calc(12% - 6px);
+    width: 12px;
+    height: 12px;
+    background: var(--accent-600);
+    border-radius: 50%;
+    border: 2px solid var(--cream-50);
+  }
+
+  .s3t-pin-end {
+    position: absolute;
+    top: calc(40% - 6px);
+    left: calc(88% - 6px);
+    width: 12px;
+    height: 12px;
+    background: var(--accent-400);
+    border-radius: 50%;
+    border: 2px solid var(--cream-50);
+  }
+
+  .s3t-data {
+    padding: 20px;
+  }
+
+  .s3t-courier-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--cream-200);
+    margin-bottom: 16px;
+  }
+
+  .s3t-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: var(--cream-200);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .s3t-avatar svg { width: 26px; height: 26px; }
+  .s3t-avatar svg .icon-fill { stroke: var(--ink-700); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+
+  .s3t-info { flex: 1; }
+
+  .s3t-name {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--ink-900);
+  }
+
+  .s3t-sub {
+    font-size: 0.72rem;
+    color: var(--ink-500);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .s3t-eta-box { text-align: left; }
+
+  .s3t-eta-val {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--accent-600);
+    letter-spacing: -0.03em;
+  }
+
+  .s3t-eta-label {
+    font-size: 0.62rem;
+    color: var(--ink-500);
+    font-weight: 600;
+  }
+
+  .s3t-stepper {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    padding: 0 8px;
+    margin-bottom: 16px;
+  }
+
+  .s3t-stepper::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    height: 2px;
+    background: var(--cream-200);
+  }
+
+  .s3t-stepper::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 60%;
+    height: 2px;
+    background: var(--accent-600);
+  }
+
+  .s3t-step {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .s3t-step-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background: var(--cream-200);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    font-weight: 700;
+  }
+
+  .s3t-step.done .s3t-step-dot { background: var(--accent-600); color: var(--cream-50); }
+  .s3t-step.current .s3t-step-dot { background: var(--accent-500); color: var(--cream-50); }
+
+  .s3t-step-label {
+    font-size: 0.6rem;
+    font-weight: 600;
+    color: var(--ink-500);
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  .s3t-step.done .s3t-step-label { color: var(--ink-700); }
+  .s3t-step.current .s3t-step-label { color: var(--accent-600); font-weight: 700; }
+
+  .s3t-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .s3t-btn {
+    flex: 1;
+    padding: 14px;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .s3t-btn-primary {
+    background: var(--accent-600);
+    color: var(--cream-50);
+    border: none;
+  }
+
+  .s3t-btn-primary:hover { background: #B07628; }
+
+  .s3t-btn-secondary {
+    background: var(--cream-50);
+    color: var(--ink-700);
+    border: 1px solid var(--cream-300);
+  }
+
+  /* === SCREEN 3: HISTORY === */
+  .s3h-header {
+    display: flex;
+    align-items: center;
+    padding: 8px 20px 12px;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 12px;
+  }
+
+  .s3h-header .s2o-logo { flex: 1; }
+
+  .s3h-list { padding: 8px 20px 20px; }
+
+  .s3h-item {
+    display: flex;
+    align-items: center;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 12px;
+  }
+
+  .s3h-item:last-child { border-bottom: none; }
+
+  .s3h-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: var(--cream-100);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .s3h-icon svg { width: 22px; height: 22px; }
+  .s3h-icon svg .icon-fill { stroke: var(--ink-500); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+
+  .s3h-item-info { flex: 1; }
+
+  .s3h-item-route {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--ink-900);
+  }
+
+  .s3h-item-meta {
+    font-size: 0.7rem;
+    color: var(--ink-500);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .s3h-item-status {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .s3h-item-status.done {
+    background: var(--cream-200);
+    color: var(--success);
+  }
+
+  .s3h-item-price {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* === CUSTOM SVG ICONS === */
+  .icon-gari { /* 4-wheel cart / گاری */ }
+  .icon-dolly { /* 2-wheel hand truck / چرخ باربری */ }
+  .icon-walk { /* walking person / پیاده */ }
+</style>
+</head>
+<body>
+
+<div class="design-header">
+  <div class="design-badge">طرح ۲ — ویرایش شده</div>
+  <h1>Swiss Precision</h1>
+  <div class="brand-name">بارو | barrow</div>
+  <p>گرید سخت، تایپوگرافی بولد، نقشه محور، خردلی به جای مشکی</p>
+</div>
+
+<div class="screens-container">
+
+  <!-- SCREEN 1: ORDER MAP (new default screen — replaces Home) -->
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="phone-screen">
+      <div class="status-bar">
+        <span class="time">۱۴:۳۰</span>
+        <div class="icons"><span>📶</span> <span>🔋</span></div>
+      </div>
+      <div class="screen-content">
+        <div class="s2o-header">
+          <span class="s2o-logo">بارو</span>
+          <span class="s2o-title">سفارش جدید</span>
+        </div>
+
+        <div class="s2o-map">
+          <div class="s2o-pin-start"></div>
+          <div class="s2o-route"></div>
+          <div class="s2o-pin-end"></div>
+          <div class="s2o-dist">۱.۲ کیلومتر</div>
+        </div>
+
+        <div class="s2o-search-box">
+          <div class="s2o-search-row">
+            <div class="s2o-search-marker origin"></div>
+            <input class="s2o-search-input" type="text" placeholder="مبدأ" value="میدان آزادی، خیابان اصلی">
+          </div>
+          <div class="s2o-search-row">
+            <div class="s2o-search-marker dest"></div>
+            <input class="s2o-search-input" type="text" placeholder="مقصد" value="سهروردی، خیابان بهار">
+          </div>
+        </div>
+
+        <div class="s2o-body">
+          <div class="s2o-label">نوع پیک</div>
+          <div class="s2o-tiers">
+            <div class="s2o-tier">
+              <div class="s2o-tier-icon">
+                <!-- 4-wheel cart / گاری -->
+                <svg viewBox="0 0 48 48" fill="none">
+                  <rect x="8" y="18" width="22" height="14" rx="2" class="icon-fill"/>
+                  <line x1="12" y1="18" x2="12" y2="14" class="icon-fill"/>
+                  <line x1="26" y1="18" x2="26" y2="14" class="icon-fill"/>
+                  <line x1="8" y1="32" x2="4" y2="38" class="icon-fill"/>
+                  <line x1="30" y1="32" x2="34" y2="38" class="icon-fill"/>
+                  <circle cx="7" cy="39" r="3" class="icon-fill"/>
+                  <circle cx="33" cy="39" r="3" class="icon-fill"/>
+                  <line x1="34" y1="26" x2="42" y2="24" class="icon-fill"/>
+                  <line x1="34" y1="30" x2="44" y2="32" class="icon-fill"/>
+                  <line x1="42" y1="24" x2="44" y2="32" class="icon-fill"/>
+                </svg>
+              </div>
+              <div class="s2o-tier-name">گاری</div>
+            </div>
+            <div class="s2o-tier selected">
+              <div class="s2o-tier-icon">
+                <!-- 2-wheel hand truck / چرخ باربری -->
+                <svg viewBox="0 0 48 48" fill="none">
+                  <rect x="16" y="8" width="14" height="26" rx="2" class="icon-fill"/>
+                  <line x1="14" y1="32" x2="40" y2="32" class="icon-fill"/>
+                  <line x1="40" y1="32" x2="40" y2="36" class="icon-fill"/>
+                  <line x1="16" y1="38" x2="16" y2="36" class="icon-fill"/>
+                  <line x1="16" y1="36" x2="40" y2="36" class="icon-fill"/>
+                  <circle cx="14" cy="40" r="3" class="icon-fill"/>
+                  <circle cx="30" cy="40" r="3" class="icon-fill"/>
+                  <path d="M16 12 L10 12 L10 22 L16 22" class="icon-fill"/>
+                </svg>
+              </div>
+              <div class="s2o-tier-name">دوچرخ</div>
+            </div>
+            <div class="s2o-tier">
+              <div class="s2o-tier-icon">
+                <!-- Walking person / پیاده -->
+                <svg viewBox="0 0 48 48" fill="none">
+                  <circle cx="24" cy="10" r="4" class="icon-fill"/>
+                  <line x1="24" y1="14" x2="24" y2="28" class="icon-fill"/>
+                  <line x1="24" y1="20" x2="14" y2="28" class="icon-fill"/>
+                  <line x1="24" y1="20" x2="34" y2="28" class="icon-fill"/>
+                  <line x1="24" y1="28" x2="18" y2="40" class="icon-fill"/>
+                  <line x1="24" y1="28" x2="30" y2="40" class="icon-fill"/>
+                </svg>
+              </div>
+              <div class="s2o-tier-name">پیاده</div>
+            </div>
+          </div>
+
+          <div class="s2o-label">جزئیات قیمت</div>
+          <div class="s2o-breakdown">
+            <div class="s2o-breakdown-row">
+              <span>پایه</span>
+              <span>۳۰٬۰۰۰</span>
+            </div>
+            <div class="s2o-breakdown-row">
+              <span>مسافت (۱.۲ ک.م)</span>
+              <span>۱۵٬۰۰۰</span>
+            </div>
+            <div class="s2o-breakdown-row">
+              <span>وزن (۳ کگ)</span>
+              <span>۵٬۰۰۰</span>
+            </div>
+            <div class="s2o-breakdown-row">
+              <span>مجموع</span>
+              <span>۵۰٬۰۰۰ ت</span>
+            </div>
+          </div>
+
+          <button class="s2o-confirm">
+            تایید و ادامه ←
+          </button>
+        </div>
+      </div>
+      <div class="s2-tab-bar">
+        <div class="s2-tab active">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" class="icon-fill"/>
+              <circle cx="12" cy="12" r="4" class="icon-fill"/>
+              <line x1="12" y1="2" x2="12" y2="6" class="icon-fill"/>
+              <line x1="12" y1="18" x2="12" y2="22" class="icon-fill"/>
+              <line x1="2" y1="12" x2="6" y2="12" class="icon-fill"/>
+              <line x1="18" y1="12" x2="22" y2="12" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">سفارش</span>
+        </div>
+        <div class="s2-tab">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="4" width="18" height="16" rx="2" class="icon-fill"/>
+              <line x1="8" y1="10" x2="16" y2="10" class="icon-fill"/>
+              <line x1="8" y1="14" x2="14" y2="14" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">سابقه</span>
+        </div>
+        <div class="s2-tab">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="6" width="18" height="14" rx="2" class="icon-fill"/>
+              <circle cx="12" cy="13" r="3" class="icon-fill"/>
+              <line x1="3" y1="10" x2="21" y2="10" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">کیف پول</span>
+        </div>
+        <div class="s2-tab">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="4" class="icon-fill"/>
+              <path d="M4 22 C4 16 8 14 12 14 C16 14 20 16 20 22" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">پروفایل</span>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: TRACKING -->
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="phone-screen">
+      <div class="status-bar">
+        <span class="time">۱۴:۳۰</span>
+        <div class="icons"><span>📶</span> <span>🔋</span></div>
+      </div>
+      <div class="screen-content">
+        <div class="s2o-header">
+          <span class="s2o-back" style="font-size:1.5rem;font-weight:700;color:var(--accent-600);cursor:pointer;">›</span>
+          <span class="s2o-title">PB-۱۰۲۴</span>
+        </div>
+        <div class="s3t-map">
+          <div class="s3t-pin-start"></div>
+          <div class="s3t-route"></div>
+          <div class="s3t-courier"></div>
+          <div class="s3t-pin-end"></div>
+        </div>
+
+        <div class="s3t-data">
+          <div class="s3t-courier-row">
+            <div class="s3t-avatar">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="8" y="18" width="22" height="14" rx="2" class="icon-fill"/>
+                <line x1="12" y1="18" x2="12" y2="14" class="icon-fill"/>
+                <line x1="26" y1="18" x2="26" y2="14" class="icon-fill"/>
+                <line x1="8" y1="32" x2="4" y2="38" class="icon-fill"/>
+                <line x1="30" y1="32" x2="34" y2="38" class="icon-fill"/>
+                <circle cx="7" cy="39" r="3" class="icon-fill"/>
+                <circle cx="33" cy="39" r="3" class="icon-fill"/>
+              </svg>
+            </div>
+            <div class="s3t-info">
+              <div class="s3t-name">محمد رضا کریمی</div>
+              <div class="s3t-sub">گاری · ★ ۴.۸ · ۱.۲ کیلومتر</div>
+            </div>
+            <div class="s3t-eta-box">
+              <div class="s3t-eta-val">۱۵</div>
+              <div class="s3t-eta-label">دقیقه</div>
+            </div>
+          </div>
+
+          <div class="s2o-label">مراحل سفارش</div>
+          <div class="s3t-stepper">
+            <div class="s3t-step done">
+              <div class="s3t-step-dot">✓</div>
+              <div class="s3t-step-label">ثبت<br>سفارش</div>
+            </div>
+            <div class="s3t-step done">
+              <div class="s3t-step-dot">✓</div>
+              <div class="s3t-step-label">انتخاب<br>پیک</div>
+            </div>
+            <div class="s3t-step current">
+              <div class="s3t-step-dot">●</div>
+              <div class="s3t-step-label">دریافت<br>بار</div>
+            </div>
+            <div class="s3t-step">
+              <div class="s3t-step-dot"></div>
+              <div class="s3t-step-label">در حال<br>تحویل</div>
+            </div>
+            <div class="s3t-step">
+              <div class="s3t-step-dot"></div>
+              <div class="s3t-step-label">تحویل<br>داده شد</div>
+            </div>
+          </div>
+
+          <div class="s3t-actions">
+            <button class="s3t-btn-primary s3t-btn">
+              📞 تماس
+            </button>
+            <button class="s3t-btn-secondary s3t-btn">
+              💬 پیام
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="s2-tab-bar">
+        <div class="s2-tab">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" class="icon-fill"/>
+              <circle cx="12" cy="12" r="4" class="icon-fill"/>
+              <line x1="12" y1="2" x2="12" y2="6" class="icon-fill"/>
+              <line x1="12" y1="18" x2="12" y2="22" class="icon-fill"/>
+              <line x1="2" y1="12" x2="6" y2="12" class="icon-fill"/>
+              <line x1="18" y1="12" x2="22" y2="12" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">سفارش</span>
+        </div>
+        <div class="s2-tab">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="4" width="18" height="16" rx="2" class="icon-fill"/>
+              <line x1="8" y1="10" x2="16" y2="10" class="icon-fill"/>
+              <line x1="8" y1="14" x2="14" y2="14" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">سابقه</span>
+        </div>
+        <div class="s2-tab">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="6" width="18" height="14" rx="2" class="icon-fill"/>
+              <circle cx="12" cy="13" r="3" class="icon-fill"/>
+              <line x1="3" y1="10" x2="21" y2="10" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">کیف پول</span>
+        </div>
+        <div class="s2-tab active">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="4" class="icon-fill"/>
+              <path d="M4 22 C4 16 8 14 12 14 C16 14 20 16 20 22" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">پروفایل</span>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: HISTORY (formerly Home content merged here) -->
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="phone-screen">
+      <div class="status-bar">
+        <span class="time">۱۴:۳۰</span>
+        <div class="icons"><span>📶</span> <span>🔋</span></div>
+      </div>
+      <div class="screen-content">
+        <div class="s3h-header">
+          <span class="s2o-logo">بارو</span>
+          <span class="s2o-title">سابقه</span>
+        </div>
+
+        <div class="s2-metrics" style="padding:12px 20px;display:flex;gap:12px;border-bottom:1px solid var(--cream-200);">
+          <div class="s2-metric" style="flex:1;padding:12px;background:var(--cream-100);border-radius:8px;border:1px solid var(--cream-200);">
+            <div class="s2-metric-val accent" style="font-size:1.3rem;font-weight:800;color:var(--accent-600);">۲</div>
+            <div class="s2-metric-label" style="font-size:0.62rem;color:var(--ink-500);font-weight:600;margin-top:4px;">فعال</div>
+          </div>
+          <div class="s2-metric" style="flex:1;padding:12px;background:var(--cream-100);border-radius:8px;border:1px solid var(--cream-200);">
+            <div class="s2-metric-val" style="font-size:1.3rem;font-weight:800;color:var(--ink-900);">۲۵۰</div>
+            <div class="s2-metric-label" style="font-size:0.62rem;color:var(--ink-500);font-weight:600;margin-top:4px;">کیف پول (هزار ت)</div>
+          </div>
+          <div class="s2-metric" style="flex:1;padding:12px;background:var(--cream-100);border-radius:8px;border:1px solid var(--cream-200);">
+            <div class="s2-metric-val" style="font-size:1.3rem;font-weight:800;color:var(--ink-900);">۱۵</div>
+            <div class="s2-metric-label" style="font-size:0.62rem;color:var(--ink-500);font-weight:600;margin-top:4px;">تکمیل شده</div>
+          </div>
+        </div>
+
+        <div class="s3h-list">
+          <div class="s3h-item">
+            <div class="s3h-icon">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="8" y="18" width="22" height="14" rx="2" class="icon-fill"/>
+                <line x1="12" y1="18" x2="12" y2="14" class="icon-fill"/>
+                <line x1="26" y1="18" x2="26" y2="14" class="icon-fill"/>
+                <circle cx="7" cy="39" r="3" class="icon-fill"/>
+                <circle cx="33" cy="39" r="3" class="icon-fill"/>
+              </svg>
+            </div>
+            <div class="s3h-item-info">
+              <div class="s3h-item-route">میدان آزادی → سهروردی</div>
+              <div class="s3h-item-meta">PB-۱۰۲۴ · امروز ۱۴:۰۰</div>
+            </div>
+            <div class="s3h-item-status done">فعال</div>
+            <div class="s3h-item-price">۴۵٬۰۰۰</div>
+          </div>
+          <div class="s3h-item">
+            <div class="s3h-icon">
+              <svg viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="10" r="4" class="icon-fill"/>
+                <line x1="24" y1="14" x2="24" y2="28" class="icon-fill"/>
+                <line x1="24" y1="20" x2="14" y2="28" class="icon-fill"/>
+                <line x1="24" y1="20" x2="34" y2="28" class="icon-fill"/>
+                <line x1="24" y1="28" x2="18" y2="40" class="icon-fill"/>
+                <line x1="24" y1="28" x2="30" y2="40" class="icon-fill"/>
+              </svg>
+            </div>
+            <div class="s3h-item-info">
+              <div class="s3h-item-route">بهار → ونک</div>
+              <div class="s3h-item-meta">PB-۱۰۲۳ · امروز ۱۲:۳۰</div>
+            </div>
+            <div class="s3h-item-status done">تکمیل شد</div>
+            <div class="s3h-item-price">۲۵٬۰۰۰</div>
+          </div>
+          <div class="s3h-item">
+            <div class="s3h-icon">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="16" y="8" width="14" height="26" rx="2" class="icon-fill"/>
+                <line x1="14" y1="32" x2="40" y2="32" class="icon-fill"/>
+                <circle cx="14" cy="40" r="3" class="icon-fill"/>
+                <circle cx="30" cy="40" r="3" class="icon-fill"/>
+                <path d="M16 12 L10 12 L10 22 L16 22" class="icon-fill"/>
+              </svg>
+            </div>
+            <div class="s3h-item-info">
+              <div class="s3h-item-route">جردن → شهرک غرب</div>
+              <div class="s3h-item-meta">PB-۱۰۲۲ · دیروز ۱۶:۴۵</div>
+            </div>
+            <div class="s3h-item-status done">تکمیل شد</div>
+            <div class="s3h-item-price">۳۸٬۰۰۰</div>
+          </div>
+          <div class="s3h-item">
+            <div class="s3h-icon">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="8" y="18" width="22" height="14" rx="2" class="icon-fill"/>
+                <line x1="12" y1="18" x2="12" y2="14" class="icon-fill"/>
+                <line x1="26" y1="18" x2="26" y2="14" class="icon-fill"/>
+                <circle cx="7" cy="39" r="3" class="icon-fill"/>
+                <circle cx="33" cy="39" r="3" class="icon-fill"/>
+              </svg>
+            </div>
+            <div class="s3h-item-info">
+              <div class="s3h-item-route">انقلاب → ولیعصر</div>
+              <div class="s3h-item-meta">PB-۱۰۲۱ · دیروز ۱۱:۲۰</div>
+            </div>
+            <div class="s3h-item-status done">تکمیل شد</div>
+            <div class="s3h-item-price">۴۵٬۰۰۰</div>
+          </div>
+        </div>
+      </div>
+      <div class="s2-tab-bar">
+        <div class="s2-tab">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" class="icon-fill"/>
+              <circle cx="12" cy="12" r="4" class="icon-fill"/>
+              <line x1="12" y1="2" x2="12" y2="6" class="icon-fill"/>
+              <line x1="12" y1="18" x2="12" y2="22" class="icon-fill"/>
+              <line x1="2" y1="12" x2="6" y2="12" class="icon-fill"/>
+              <line x1="18" y1="12" x2="22" y2="12" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">سفارش</span>
+        </div>
+        <div class="s2-tab active">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="4" width="18" height="16" rx="2" class="icon-fill"/>
+              <line x1="8" y1="10" x2="16" y2="10" class="icon-fill"/>
+              <line x1="8" y1="14" x2="14" y2="14" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">سابقه</span>
+        </div>
+        <div class="s2-tab">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="6" width="18" height="14" rx="2" class="icon-fill"/>
+              <circle cx="12" cy="13" r="3" class="icon-fill"/>
+              <line x1="3" y1="10" x2="21" y2="10" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">کیف پول</span>
+        </div>
+        <div class="s2-tab">
+          <div class="s2-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="4" class="icon-fill"/>
+              <path d="M4 22 C4 16 8 14 12 14 C16 14 20 16 20 22" class="icon-fill"/>
+            </svg>
+          </div>
+          <span class="s2-tab-label">پروفایل</span>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

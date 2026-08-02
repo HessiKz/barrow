@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.next-*/
+.turbo/
+.env
+.env.local
+dist/
+build/
+*.log
+.DS_Store
+supabase/.temp/
+apps/api/build/
+apps/api/server
+apps/api/migrate
+apps/web/test-results/
+apps/web/tsconfig.tsbuildinfo

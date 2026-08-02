@@ -1,0 +1,6 @@
+export default function Customers(){return(<>
+<div className="sec"><div className="sec-num">۹</div><div className="sec-name">مشتری‌ها</div><div className="sec-desc">لیست تمام مشتریان</div></div>
+<table className="table"><thead><tr><th>نام</th><th>شماره</th><th>سفارش‌ها</th><th>مجموع پرداختی</th><th>تاریخ عضویت</th></tr></thead><tbody>
+{[['علی رضایی','۰۹۱۲۳۴۵۶۷۸۹','۱۲','۲۵۰,۰۰۰','۲۵ تیر ۱۴۰۴'],['سارا احمدی','۰۹۳۵۶۷۸۹۰۱۲','۸','۱۸۰,۰۰۰','۲۰ تیر ۱۴۰۴'],['رضا قاسمی','۰۹۱۸۹۰۱۲۳۴۵','۵','۹۵,۰۰۰','۱۸ تیر ۱۴۰۴']].map((r,i)=>(<tr key={i}>{r.map((c,j)=><td key={j} className={j===2||j===3?'num':''}>{c}</td>)}</tr>))}
+</tbody></table>
+<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.table{width:100%;border-collapse:collapse}.table th{text-align:right;padding:12px 16px;font-size:.72rem;font-weight:700;color:var(--ink-500);border-bottom:2px solid var(--cream-300)}.table td{padding:14px 16px;font-size:.82rem;color:var(--ink-900);border-bottom:1px solid var(--cream-200)}.num{font-weight:800}`}</style></>);}

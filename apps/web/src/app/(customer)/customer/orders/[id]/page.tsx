@@ -1,0 +1,96 @@
+'use client';
+import { use } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { formatToman, formatJalaliFull } from '@barrow/types';
+
+export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const { data: order } = useQuery({
+    queryKey: ['order', id],
+    queryFn: async () => { const r = await fetch(`/api/orders/${id}`); return r.json(); }
+  });
+
+  const statusLabel = (s: string) => {
+    const labels: Record<string, string> = { placed: 'در انتظار پیک', matched: 'پیک یافت شد', picked_up: 'در حال ارسال', in_transit: 'در مسیر', delivered: 'تحویل شد', cancelled: 'لغو شد' };
+    return labels[s] || s;
+  };
+
+  const statusClass = (s: string) => {
+    const classes: Record<string, string> = { delivered: 'rgba(74,124,89,0.14)', cancelled: 'rgba(160,69,69,0.14)', matched: 'rgba(200,134,46,0.14)', picked_up: 'rgba(200,134,46,0.14)', in_transit: 'rgba(200,134,46,0.14)' };
+    return classes[s] || 'rgba(200,134,46,0.14)';
+  };
+  const statusTextClass = (s: string) => {
+    const classes: Record<string, string> = { delivered: 'var(--success)', cancelled: 'var(--danger)' };
+    return classes[s] || 'var(--accent-600)';
+  };
+
+  if (!order) return <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--ink-500)', fontSize: '.82rem' }}>در حال بارگذاری...</div>;
+
+  const steps = [
+    { title: 'ثبت سفارش', meta: order.createdAt },
+    { title: 'انتخاب پیک', meta: order.matchedAt || '—' },
+    { title: 'دریافت بار', meta: order.pickedUpAt || '—' },
+    { title: 'تحویل بار', meta: order.deliveredAt || '—' },
+  ];
+
+  const tierLabel = (t: string) => t === 'four_wheel' ? 'گاری' : t === 'two_wheel' ? 'دوچرخ' : t === 'on_foot' ? 'پیاده' : '—';
+
+  const items = [
+    { label: 'نوع پیک', value: tierLabel(order.tier) },
+    { label: 'مسافت', value: order.walkingDistanceM ? `${Math.round(order.walkingDistanceM / 10) / 100} کیلومتر` : '—' },
+    { label: 'وزن', value: `${order.declaredWeightKg} کیلوگرم${order.finalPrice && order.finalPrice !== order.quotedPrice ? ' (اصلاح شده)' : ''}` },
+  ];
+
+  const paymentLabels: Record<string, string> = { online: 'آنلاین', cash: 'نقدی', wallet: 'کیف پول' };
+  const paymentStatusLabels: Record<string, string> = { pending: 'در انتظار پرداخت', paid: 'پرداخت شد', refunded: 'مسترد شد' };
+
+  const payments = [
+    { label: 'روش پرداخت', value: paymentLabels[order.paymentMethod || ''] || '—' },
+    { label: 'مبلغ', value: formatToman(order.finalPrice || order.quotedPrice), accent: true },
+    { label: 'وضعیت', value: paymentStatusLabels[order.paymentStatus] || order.paymentStatus || '—' },
+  ];
+
+  return (
+    <div style={{ fontFamily: 'Vazirmatn' }}>
+      <div style={{ display: 'flex', alignItems: 'center', padding: '8px 20px 12px', borderBottom: '1px solid var(--cream-200)', gap: 8 }}>
+        <span onClick={() => window.history.back()} style={{ fontSize: '1.8rem', fontWeight: 600, color: 'var(--accent-600)', cursor: 'pointer', lineHeight: 1 }}>‹</span>
+        <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--ink-900)', flex: 1 }}>{order.orderNumber}</span>
+      </div>
+      <div style={{ textAlign: 'center', padding: '14px 20px 4px' }}>
+        <span style={{ display: 'inline-block', padding: '5px 14px', borderRadius: 6, fontSize: '.65rem', fontWeight: 700, background: statusClass(order.status), color: statusTextClass(order.status) }}>{statusLabel(order.status)}</span>
+      </div>
+      <div style={{ height: 130, margin: '12px 20px', borderRadius: 8, background: 'var(--cream-100)', backgroundImage: 'repeating-linear-gradient(0deg,transparent,transparent 40px,var(--cream-200) 40px,var(--cream-200) 41px),repeating-linear-gradient(90deg,transparent,transparent 40px,var(--cream-200) 40px,var(--cream-200) 41px)' }} />
+      <div style={{ padding: '0 20px' }}>
+        <div style={{ margin: '12px 0', paddingInlineEnd: 18, borderInlineEnd: '2px solid var(--cream-200)' }}>
+          {steps.map((s, i) => (
+            <div key={i} style={{ position: 'relative', padding: '6px 0 14px 16px', fontSize: '.8rem' }}>
+              <div style={{ content: '""', position: 'absolute', right: -23, top: 10, width: 12, height: 12, borderRadius: '50%', background: 'var(--accent-600)', border: '2px solid var(--cream-50)' }} />
+              <div style={{ fontWeight: 700, color: 'var(--ink-900)' }}>{s.title}</div>
+              <div style={{ color: 'var(--ink-500)', marginTop: 2, fontSize: '.7rem' }}>{typeof s.meta === 'string' ? s.meta : formatJalaliFull(s.meta)}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ background: 'var(--cream-100)', border: '1px solid var(--cream-200)', borderRadius: 8, padding: 16, marginBottom: 14 }}>
+          {items.map((r, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', fontSize: '.85rem' }}>
+              <span style={{ color: 'var(--ink-500)', fontWeight: 500 }}>{r.label}</span>
+              <span style={{ color: 'var(--ink-900)', fontWeight: 700 }}>{r.value}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ background: 'var(--cream-100)', border: '1px solid var(--cream-200)', borderRadius: 8, padding: 16, marginBottom: 14 }}>
+          {payments.map((r, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', fontSize: '.85rem' }}>
+              <span style={{ color: 'var(--ink-500)', fontWeight: 500 }}>{r.label}</span>
+              <span style={{ color: r.accent ? 'var(--accent-600)' : 'var(--ink-900)', fontWeight: 700 }}>{r.value}</span>
+            </div>
+          ))}
+        </div>
+        <button style={{ width: '100%', padding: 14, background: 'var(--cream-50)', color: 'var(--ink-900)', border: '1px solid var(--accent-600)', fontSize: '.9rem', fontWeight: 700, borderRadius: 8, cursor: 'pointer', fontFamily: 'Vazirmatn', marginBottom: 8 }}>سفارش مجدد</button>
+        <div style={{ textAlign: 'center' }}>
+          <button style={{ background: 'none', border: 'none', color: 'var(--danger)', fontSize: '.85rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'Vazirmatn' }}>گزارش مشکل</button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بارو | Customer Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream-50: #FDFCF8;
+    --cream-100: #FAF6EC;
+    --cream-200: #F5EFD9;
+    --cream-300: #EDE3C4;
+    --cream-400: #D9C99E;
+    --ink-900: #2C2418;
+    --ink-700: #4A3F2E;
+    --ink-500: #7A6E54;
+    --ink-300: #B0A690;
+    --accent-600: #C8862E;
+    --accent-500: #D99B42;
+    --accent-400: #E8B265;
+    --success: #4A7C59;
+    --danger: #A04545;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Vazirmatn', sans-serif;
+    background: var(--cream-200);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    gap: 40px;
+    color: var(--ink-900);
+  }
+  .design-header { text-align: center; margin-bottom: 20px; }
+  .design-badge {
+    display: inline-block;
+    padding: 4px 16px;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+    border-radius: 4px;
+  }
+  .design-header h1 {
+    font-size: 2rem; font-weight: 900;
+    color: var(--ink-900); letter-spacing: -0.02em;
+  }
+  .design-header .brand {
+    font-size: 1.1rem; font-weight: 800;
+    color: var(--accent-600); margin: 4px 0;
+  }
+  .design-header p {
+    color: var(--ink-500); font-size: 0.9rem;
+  }
+  .screens-container {
+    display: flex; gap: 32px;
+    flex-wrap: wrap; justify-content: center;
+    max-width: 1700px;
+  }
+  .screen-label {
+    text-align: center;
+    font-size: 0.85rem; font-weight: 700;
+    color: var(--ink-700); margin-top: -14px;
+    margin-bottom: 14px;
+  }
+  .phone {
+    width: 340px; height: 720px;
+    background: var(--ink-900);
+    border-radius: 48px;
+    padding: 10px;
+    box-shadow: 0 20px 60px rgba(44, 36, 24, 0.15);
+    position: relative; flex-shrink: 0;
+    margin-bottom: 28px;
+  }
+  .phone-screen {
+    width: 100%; height: 100%;
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+    background: var(--cream-50);
+  }
+  .status-bar {
+    height: 44px;
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    font-size: 0.8rem; font-weight: 700;
+    color: var(--ink-900);
+  }
+  .notch {
+    position: absolute; top: 10px; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 28px;
+    background: var(--ink-900);
+    border-radius: 0 0 18px 18px; z-index: 20;
+  }
+  .home-indicator {
+    position: absolute; bottom: 8px; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 5px;
+    background: var(--ink-900);
+    border-radius: 999px; opacity: 0.3; z-index: 20;
+  }
+  .screen-content {
+    height: calc(100% - 44px);
+    overflow-y: auto; overflow-x: hidden;
+    padding-bottom: 64px;
+  }
+  .screen-content::-webkit-scrollbar { display: none; }
+  .no-tab { padding-bottom: 20px; }
+
+  .logo-bg {
+    --logo-url: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><g fill='none' stroke='%232C2418' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='18' width='22' height='14' rx='2'/><line x1='12' y1='18' x2='12' y2='14'/><line x1='26' y1='18' x2='26' y2='14'/><line x1='8' y1='32' x2='4' y2='38'/><line x1='30' y1='32' x2='34' y2='38'/><circle cx='7' cy='39' r='3'/><circle cx='33' cy='39' r='3'/></g></svg>");
+    width: 32px; height: 32px;
+    background-image: var(--logo-url);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .hdr {
+    display: flex; align-items: center;
+    padding: 8px 20px 12px;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 8px;
+  }
+  .hdr-brand {
+    font-size: 1.05rem; font-weight: 900;
+    color: var(--accent-600);
+    letter-spacing: -0.02em;
+  }
+  .hdr-title {
+    font-size: 1rem; font-weight: 800;
+    color: var(--ink-900);
+    flex: 1;
+  }
+  .hdr-bell {
+    width: 26px; height: 26px;
+    color: var(--ink-700);
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .hdr-bell::after {
+    content: ''; position: absolute;
+    top: 0; right: 0;
+    width: 8px; height: 8px;
+    background: var(--accent-600);
+    border-radius: 50%;
+    border: 1.5px solid var(--cream-50);
+  }
+  .hdr-bell svg { width: 22px; height: 22px; }
+
+  .back {
+    font-size: 1.8rem; font-weight: 600;
+    color: var(--accent-600); cursor: pointer;
+    line-height: 1; margin-inline-end: 4px;
+  }
+
+  .label {
+    font-size: 0.72rem; font-weight: 700;
+    color: var(--ink-500);
+    letter-spacing: 0.08em;
+    margin: 16px 0 10px;
+  }
+  .label.first { margin-top: 0; }
+
+  .body { padding: 20px; }
+  .body.tight { padding: 16px 20px; }
+
+  .map-bg {
+    background: var(--cream-100);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 40px, var(--cream-200) 40px, var(--cream-200) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, var(--cream-200) 40px, var(--cream-200) 41px);
+    position: relative;
+  }
+  .map-route {
+    position: absolute;
+    height: 3px;
+    background: var(--accent-600);
+  }
+  .map-pin {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--cream-50);
+    position: absolute;
+  }
+  .map-pin.origin { background: var(--accent-600); }
+  .map-pin.dest { background: var(--accent-400); }
+  .map-pin.courier {
+    width: 16px; height: 16px;
+    background: var(--accent-600);
+    border: 3px solid var(--cream-50);
+    box-shadow: 0 0 0 4px rgba(200,134,46,0.2);
+  }
+  .map-chip {
+    position: absolute;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    padding: 4px 10px;
+    font-size: 0.72rem; font-weight: 700;
+    border-radius: 4px;
+  }
+
+  .tab-bar {
+    position: absolute; bottom: 0;
+    left: 0; right: 0;
+    height: 64px;
+    background: var(--cream-50);
+    border-top: 1px solid var(--cream-200);
+    display: flex; z-index: 10;
+  }
+  .tab {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px; cursor: pointer; position: relative;
+  }
+  .tab-icon svg {
+    width: 22px; height: 22px;
+    stroke: var(--ink-300);
+    stroke-width: 1.8; stroke-linecap: round;
+    stroke-linejoin: round; fill: none;
+  }
+  .tab-label {
+    font-size: 0.62rem; font-weight: 600;
+    color: var(--ink-300);
+  }
+  .tab.active .tab-icon svg { stroke: var(--accent-600); }
+  .tab.active .tab-label { color: var(--accent-600); }
+  .tab.active::before {
+    content: ''; position: absolute;
+    top: 0; left: 30%; right: 30%;
+    height: 3px;
+    background: var(--accent-600);
+  }
+
+  .btn-primary {
+    width: 100%; padding: 16px;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.95rem; font-weight: 700;
+    border: none; border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center;
+    justify-content: center; gap: 8px;
+  }
+  .btn-primary:hover { background: #B07628; }
+  .btn-primary:disabled {
+    background: var(--cream-300);
+    color: var(--ink-500); cursor: not-allowed;
+  }
+  .btn-outline {
+    width: 100%; padding: 14px;
+    background: var(--cream-50);
+    color: var(--ink-900);
+    border: 1px solid var(--accent-600);
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.9rem; font-weight: 700;
+    border-radius: 8px; cursor: pointer;
+  }
+  .btn-outline.danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .btn-link {
+    background: transparent; border: none;
+    color: var(--accent-600);
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.85rem; font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-sm-mustard {
+    padding: 8px 16px;
+    background: var(--accent-600);
+    color: var(--cream-50);
+    border: none; border-radius: 6px;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.78rem; font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row > * { flex: 1; }
+
+  .input {
+    width: 100%; padding: 14px 16px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    font-family: 'Vazirmatn', sans-serif;
+    font-size: 0.95rem; font-weight: 500;
+    color: var(--ink-900); outline: none;
+  }
+  .input::placeholder { color: var(--ink-300); }
+  .input.focused {
+    border-color: var(--accent-600);
+    box-shadow: 0 0 0 2px var(--accent-600);
+  }
+  textarea.input {
+    min-height: 90px; resize: vertical;
+    line-height: 1.5;
+  }
+
+  .card {
+    background: var(--cream-100);
+    border: 1px solid var(--cream-200);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card.accent {
+    border-color: var(--accent-600);
+    background: rgba(200,134,46,0.04);
+  }
+  .card-row {
+    display: flex; justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    font-size: 0.85rem;
+  }
+  .card-row .lbl { color: var(--ink-500); font-weight: 500; }
+  .card-row .val { color: var(--ink-900); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .otp-row {
+    display: flex; gap: 8px;
+    justify-content: center;
+    margin: 20px 0;
+  }
+  .otp-box {
+    width: 42px; height: 56px;
+    border: 1.5px solid var(--cream-300);
+    border-radius: 8px;
+    background: var(--cream-50);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; font-weight: 800;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+  }
+  .otp-box.filled {
+    border-color: var(--accent-600);
+    background: var(--cream-100);
+  }
+
+  .tiers { display: flex; gap: 8px; margin-bottom: 20px; }
+  .tier {
+    flex: 1;
+    padding: 14px 8px 10px;
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    text-align: center;
+    background: var(--cream-50);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tier.selected {
+    background: var(--cream-100);
+    border-color: var(--accent-600);
+    box-shadow: 0 0 0 2px var(--accent-600);
+  }
+  .tier.selected .tier-name { color: var(--accent-600); font-weight: 800; }
+  .tier-icon {
+    margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tier-icon svg { width: 44px; height: 44px; }
+  .tier-icon svg .ic {
+    fill: none; stroke: var(--ink-500);
+    stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .tier.selected .tier-icon svg .ic { stroke: var(--accent-600); }
+  .tier-name {
+    font-size: 0.78rem; font-weight: 700;
+    color: var(--ink-700);
+  }
+
+  .breakdown {
+    background: var(--cream-100);
+    border: 1px solid var(--cream-200);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .br-row {
+    display: flex; justify-content: space-between;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .br-row:last-child {
+    border-bottom: none;
+    background: var(--cream-50);
+    padding: 16px;
+    font-weight: 800; font-size: 0.95rem;
+  }
+  .br-row span:first-child { color: var(--ink-500); font-weight: 500; }
+  .br-row span:last-child {
+    color: var(--ink-900); font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .br-row:last-child span:first-child { color: var(--ink-900); }
+  .br-row:last-child span:last-child {
+    color: var(--accent-600); font-size: 1.05rem;
+  }
+
+  .stepper {
+    display: flex; justify-content: space-between;
+    position: relative;
+    padding: 0 4px; margin-bottom: 16px;
+  }
+  .stepper::before {
+    content: ''; position: absolute;
+    top: 8px; left: 4px; right: 4px;
+    height: 2px; background: var(--cream-200);
+  }
+  .stepper::after {
+    content: ''; position: absolute;
+    top: 8px; left: 4px;
+    width: 50%; height: 2px;
+    background: var(--accent-600);
+  }
+  .step {
+    position: relative; z-index: 2;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+  }
+  .step-dot {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    background: var(--cream-200);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.6rem; font-weight: 700;
+  }
+  .step.done .step-dot { background: var(--accent-600); color: var(--cream-50); }
+  .step.current .step-dot { background: var(--accent-500); color: var(--cream-50); }
+  .step-label {
+    font-size: 0.6rem; font-weight: 600;
+    color: var(--ink-500);
+    text-align: center; line-height: 1.2;
+  }
+  .step.done .step-label { color: var(--ink-700); }
+  .step.current .step-label { color: var(--accent-600); font-weight: 700; }
+
+  .badge {
+    font-size: 0.65rem; font-weight: 700;
+    padding: 3px 10px; border-radius: 6px;
+    display: inline-block;
+  }
+  .badge.mustard { background: var(--accent-600); color: var(--cream-50); }
+  .badge.success { background: rgba(74,124,89,0.14); color: var(--success); }
+  .badge.danger { background: rgba(160,69,69,0.14); color: var(--danger); }
+  .badge.muted { background: var(--cream-200); color: var(--ink-500); }
+
+  .search-rows {
+    padding: 12px 20px;
+    display: flex; flex-direction: column; gap: 8px;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .search-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-300);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .search-marker {
+    width: 8px; height: 8px;
+    border-radius: 50%; flex-shrink: 0;
+  }
+  .search-marker.origin { background: var(--accent-600); }
+  .search-marker.dest { background: var(--accent-400); }
+
+  .profile-hdr {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .avatar {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--cream-200);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-500);
+    font-size: 1.1rem; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .avatar.sm { width: 40px; height: 40px; font-size: 0.9rem; }
+
+  .metric-row {
+    display: flex; padding: 14px 20px;
+    gap: 10px;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .metric {
+    flex: 1; padding: 12px 10px;
+    background: var(--cream-100);
+    border-radius: 8px;
+    border: 1px solid var(--cream-200);
+    text-align: center;
+  }
+  .metric-val {
+    font-size: 1.25rem; font-weight: 800;
+    color: var(--ink-900);
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-val.accent { color: var(--accent-600); }
+  .metric-label {
+    font-size: 0.6rem;
+    color: var(--ink-500);
+    font-weight: 600;
+    margin-top: 3px;
+  }
+
+  .chips {
+    display: flex; gap: 8px;
+    padding: 12px 20px;
+    overflow-x: auto;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 6px 14px;
+    background: var(--cream-100);
+    border: 1px solid var(--cream-300);
+    border-radius: 999px;
+    font-size: 0.78rem; font-weight: 600;
+    color: var(--ink-500);
+    cursor: pointer; white-space: nowrap;
+  }
+  .chip.active {
+    background: var(--accent-600);
+    color: var(--cream-50);
+    border-color: var(--accent-600);
+  }
+
+  .order-row {
+    display: flex; align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 12px;
+  }
+  .order-row:last-child { border-bottom: none; }
+  .order-icon {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    background: var(--cream-100);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .order-icon svg { width: 26px; height: 26px; }
+  .order-info { flex: 1; min-width: 0; }
+  .order-route {
+    font-size: 0.82rem; font-weight: 700;
+    color: var(--ink-900);
+    white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .order-meta {
+    font-size: 0.68rem; color: var(--ink-500);
+    font-weight: 500; margin-top: 2px;
+  }
+  .order-price {
+    font-size: 0.85rem; font-weight: 700;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .notif-row {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--cream-200);
+    display: flex; gap: 12px;
+  }
+  .notif-row.unread { background: rgba(200,134,46,0.04); }
+  .notif-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-600);
+    margin-top: 6px; flex-shrink: 0;
+  }
+  .notif-row.read .notif-dot { background: var(--cream-300); }
+  .notif-body { flex: 1; }
+  .notif-title {
+    font-size: 0.84rem; font-weight: 700;
+    color: var(--ink-900);
+  }
+  .notif-text {
+    font-size: 0.76rem; color: var(--ink-700);
+    margin-top: 2px; line-height: 1.5;
+  }
+  .notif-time {
+    font-size: 0.66rem; color: var(--ink-500);
+    margin-top: 6px;
+  }
+
+  .toggle-row {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cream-200);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-label {
+    font-size: 0.85rem; font-weight: 600;
+    color: var(--ink-900);
+  }
+  .toggle {
+    width: 44px; height: 24px;
+    background: var(--cream-300);
+    border-radius: 999px;
+    position: relative; cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--accent-600); }
+  .toggle::after {
+    content: ''; position: absolute;
+    top: 2px; right: 2px;
+    width: 20px; height: 20px;
+    background: var(--cream-50);
+    border-radius: 50%;
+    transition: all 0.2s;
+  }
+  .toggle.on::after { right: 22px; }
+
+  .settings-section { padding: 8px 20px 16px; }
+  .settings-section-title {
+    font-size: 0.7rem; font-weight: 700;
+    color: var(--ink-500);
+    letter-spacing: 0.08em;
+    margin: 12px 0 4px;
+  }
+  .settings-row {
+    display: flex; align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 10px; cursor: pointer;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-text {
+    flex: 1;
+    font-size: 0.85rem; font-weight: 600;
+    color: var(--ink-900);
+  }
+  .settings-row-text.danger { color: var(--danger); }
+  .settings-row .chev { color: var(--ink-300); font-size: 1.2rem; }
+
+  .checkbox-row {
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .checkbox {
+    width: 22px; height: 22px;
+    border: 2px solid var(--cream-400);
+    border-radius: 4px;
+    flex-shrink: 0; cursor: pointer;
+    margin-top: 1px; position: relative;
+  }
+  .checkbox.checked { background: var(--accent-600); border-color: var(--accent-600); }
+  .checkbox.checked::after {
+    content: '✓'; position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    color: var(--cream-50);
+    font-size: 0.85rem; font-weight: 700;
+  }
+
+  .confirm-circle {
+    width: 88px; height: 88px;
+    border-radius: 50%;
+    background: var(--accent-600);
+    display: flex; align-items: center; justify-content: center;
+    margin: 24px auto 16px;
+    color: var(--cream-50);
+    font-size: 2.8rem;
+  }
+
+  .v-timeline {
+    margin: 12px 0;
+    padding-inline-end: 18px;
+    border-inline-end: 2px solid var(--cream-200);
+  }
+  .v-tl-item {
+    position: relative;
+    padding: 6px 0 14px 16px;
+    font-size: 0.8rem;
+  }
+  .v-tl-item::before {
+    content: ''; position: absolute;
+    right: -23px; top: 10px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--cream-300);
+    border: 2px solid var(--cream-50);
+  }
+  .v-tl-item.done::before { background: var(--accent-600); }
+  .v-tl-item.current::before { background: var(--accent-500); box-shadow: 0 0 0 3px rgba(217,155,66,0.25); }
+  .v-tl-item-title { font-weight: 700; color: var(--ink-900); }
+  .v-tl-item-meta { color: var(--ink-500); margin-top: 2px; font-size: 0.7rem; }
+
+  .chat-bubble {
+    padding: 10px 14px;
+    border-radius: 12px 12px 12px 2px;
+    max-width: 78%;
+    margin: 4px 0 12px;
+    font-size: 0.82rem; line-height: 1.5;
+  }
+  .chat-bubble.user {
+    background: var(--cream-100);
+    color: var(--ink-900);
+    margin-inline-start: 20%;
+  }
+  .chat-bubble.admin {
+    background: var(--accent-600);
+    color: var(--cream-50);
+    margin-inline-end: auto;
+    border-radius: 12px 12px 2px 12px;
+  }
+  .chat-meta {
+    font-size: 0.62rem; color: var(--ink-500);
+    margin-top: 4px;
+  }
+
+  .upload-area {
+    border: 2px dashed var(--accent-600);
+    background: rgba(200,134,46,0.04);
+    border-radius: 8px;
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--ink-500); font-size: 0.82rem;
+    cursor: pointer;
+  }
+
+  .section-hdr {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px 6px;
+  }
+  .section-hdr .title {
+    font-size: 0.85rem; font-weight: 700;
+    color: var(--ink-900);
+  }
+  .section-hdr .link {
+    color: var(--accent-600);
+    font-size: 0.78rem; font-weight: 600;
+  }
+
+  .text-sm { font-size: 0.82rem; color: var(--ink-700); line-height: 1.5; }
+  .text-xs { font-size: 0.72rem; color: var(--ink-500); }
+  .text-danger { color: var(--danger); font-weight: 600; }
+  .text-mustard { color: var(--accent-600); font-weight: 700; }
+  .text-center { text-align: center; }
+
+  .empty-state {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--ink-500);
+  }
+
+  .alert-card {
+    background: var(--cream-100);
+    border: 1px solid var(--accent-500);
+    border-inline-start: 4px solid var(--accent-500);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .compare {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin: 12px 0;
+  }
+  .compare-col {
+    background: var(--cream-50);
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--cream-200);
+  }
+  .compare-col-label {
+    font-size: 0.65rem;
+    color: var(--ink-500);
+    margin-bottom: 3px;
+  }
+  .compare-col-val {
+    font-size: 0.92rem; font-weight: 800;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 0.7rem; font-weight: 700;
+    background: var(--cream-200); color: var(--ink-500);
+  }
+  .status-pill.mustard { background: var(--accent-600); color: var(--cream-50); }
+  .status-pill.success { background: rgba(74,124,89,0.15); color: var(--success); }
+  .status-pill.danger { background: rgba(160,69,69,0.15); color: var(--danger); }
+
+  .tx-row {
+    display: flex; align-items: center;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--cream-200);
+    gap: 12px;
+  }
+  .tx-icon {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: var(--cream-100);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.1rem;
+  }
+  .tx-info { flex: 1; }
+  .tx-desc {
+    font-size: 0.82rem; font-weight: 700;
+    color: var(--ink-900);
+  }
+  .tx-date {
+    font-size: 0.66rem; color: var(--ink-500);
+    margin-top: 2px;
+  }
+  .tx-amount {
+    font-size: 0.85rem; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .tx-amount.credit { color: var(--success); }
+  .tx-amount.debit { color: var(--ink-900); }
+
+  .hint-card {
+    background: var(--cream-100);
+    border: 1px solid var(--cream-200);
+    border-inline-start: 3px solid var(--accent-500);
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    color: var(--ink-700);
+    line-height: 1.5;
+    margin: 12px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="design-header">
+  <div class="design-badge">طرح مشتری · Customer</div>
+  <h1>بارو | barrow</h1>
+  <div class="brand">Swiss Precision · Persian RTL · 18 صفحه</div>
+  <p>تمام آیکون‌ها اختصاصی SVG — بدون مشکی در دکمه‌ها — بدون قیمت روی تیغه‌ها — RTL کامل</p>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ic-gari" viewBox="0 0 48 48">
+    <rect x="8" y="18" width="22" height="14" rx="2" class="ic"/>
+    <line x1="12" y1="18" x2="12" y2="14" class="ic"/>
+    <line x1="26" y1="18" x2="26" y2="14" class="ic"/>
+    <line x1="8" y1="32" x2="4" y2="38" class="ic"/>
+    <line x1="30" y1="32" x2="34" y2="38" class="ic"/>
+    <circle cx="7" cy="39" r="3" class="ic"/>
+    <circle cx="33" cy="39" r="3" class="ic"/>
+    <line x1="34" y1="26" x2="42" y2="24" class="ic"/>
+    <line x1="34" y1="30" x2="44" y2="32" class="ic"/>
+    <line x1="42" y1="24" x2="44" y2="32" class="ic"/>
+  </symbol>
+  <symbol id="ic-dolly" viewBox="0 0 48 48">
+    <rect x="16" y="8" width="14" height="26" rx="2" class="ic"/>
+    <line x1="14" y1="34" x2="40" y2="34" class="ic"/>
+    <line x1="40" y1="34" x2="40" y2="38" class="ic"/>
+    <line x1="16" y1="38" x2="16" y2="36" class="ic"/>
+    <line x1="16" y1="36" x2="40" y2="36" class="ic"/>
+    <circle cx="14" cy="40" r="3" class="ic"/>
+    <circle cx="30" cy="40" r="3" class="ic"/>
+    <path d="M16 12 L10 12 L10 22 L16 22" class="ic"/>
+  </symbol>
+  <symbol id="ic-walk" viewBox="0 0 48 48">
+    <circle cx="24" cy="10" r="4" class="ic"/>
+    <line x1="24" y1="14" x2="24" y2="28" class="ic"/>
+    <line x1="24" y1="20" x2="14" y2="28" class="ic"/>
+    <line x1="24" y1="20" x2="34" y2="28" class="ic"/>
+    <line x1="24" y1="28" x2="18" y2="40" class="ic"/>
+    <line x1="24" y1="28" x2="30" y2="40" class="ic"/>
+  </symbol>
+  <symbol id="ic-locate" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <line x1="12" y1="2" x2="12" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="12" y1="18" x2="12" y2="22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="2" y1="12" x2="6" y2="12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="18" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-history" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="7" cy="10" r="1.2" fill="currentColor"/>
+    <line x1="11" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="7" cy="15" r="1.2" fill="currentColor"/>
+    <line x1="11" y1="15" x2="15" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-wallet" viewBox="0 0 24 24">
+    <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M14 11h6v4h-6a2 2 0 0 1 0-4z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="16.5" cy="13" r="1" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M4 22 C4 16 8 14 12 14 C16 14 20 16 20 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-bell" viewBox="0 0 24 24">
+    <path d="M12 3a6 6 0 0 1 6 6c0 4 2 6 2 6H4s2-2 2-6a6 6 0 0 1 6-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-phone" viewBox="0 0 24 24">
+    <path d="M5 3h4l2 5-3 2a14 14 0 0 0 7 7l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="ic-msg" viewBox="0 0 24 24">
+    <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4v-4H6a2 2 0 0 1-2-2V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    <line x1="8" y1="10" x2="16" y2="10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="8" y1="13" x2="13" y2="13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M7 12l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="ic-filter" viewBox="0 0 24 24">
+    <path d="M3 5h18l-7 9v6l-4-2v-4L3 5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<div class="screens-container">
+
+<!-- ===== SCREEN 1: ورود — Phone Login ===== -->
+<div>
+<div class="screen-label">۱ · ورود</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="body" style="padding-top:72px;">
+      <div style="text-align:center; margin-bottom:24px;">
+        <div class="logo-bg" style="width:56px; height:56px; margin:0 auto 12px;"></div>
+        <div style="font-size:1.5rem; font-weight:900; color:var(--accent-600);">بارو</div>
+        <div class="text-xs" style="margin-top:2px;">باربری پیاده</div>
+      </div>
+      <h2 style="font-size:1.15rem; font-weight:800; color:var(--ink-900); text-align:center; margin-bottom:6px;">ورود به بارو</h2>
+      <p class="text-sm text-center" style="margin-bottom:24px;">برای ادامه شماره موبایل خود را وارد کنید</p>
+      <div class="label first">شماره موبایل</div>
+      <input class="input focused" type="tel" placeholder="۰۹۱۲۳۴۵۶۷۸۹" value="۰۹۱۲۳۴۵۶۷۸۹" style="direction:ltr; text-align:left;">
+      <div style="margin-top:22px;"><button class="btn-primary">ارسال کد ←</button></div>
+      <div style="text-align:center; margin-top:24px;"><a class="btn-link">ورود به عنوان پیک ›</a></div>
+      <div class="text-xs text-center" style="margin-top:14px;">با ورود شما قوانین و شرایط بارو را می‌پذیرید</div>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 2: ورود — OTP Verification ===== -->
+<div>
+<div class="screen-label">۲ · تأیید کد</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="body" style="padding-top:40px;">
+      <div class="logo-bg" style="width:44px; height:44px; margin:0 auto 18px;"></div>
+      <h2 style="font-size:1.15rem; font-weight:800; text-align:center; margin-bottom:6px;">تأیید شماره موبایل</h2>
+      <p class="text-sm text-center" style="margin-bottom:18px;">کد ارسال‌شده به <b style="font-weight:800; color:var(--ink-900); direction:ltr; unicode-bidi:embed;">۰۹۱۲...۴۵۶۷</b> را وارد کنید</p>
+      <div class="otp-row">
+        <div class="otp-box filled">۳</div>
+        <div class="otp-box filled">۸</div>
+        <div class="otp-box filled">۲</div>
+        <div class="otp-box">⁠</div>
+        <div class="otp-box">⁠</div>
+        <div class="otp-box">⁠</div>
+      </div>
+      <div class="text-xs text-center" style="margin-bottom:18px;">ارسال مجدد کد تا <b style="font-weight:700;">۰۲:۰۰</b></div>
+      <button class="btn-primary">تأیید و ادامه ←</button>
+      <p class="text-xs text-center" style="margin-top:14px;">کد مجموعه اعداد ۶ رقمی است</p>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 3: تکمیل ثبت‌نام ===== -->
+<div>
+<div class="screen-label">۳ · تکمیل ثبت‌نام</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">تکمیل ثبت‌نام</span>
+    </div>
+    <div class="body">
+      <div style="text-align:center; margin-bottom:20px;">
+        <div class="avatar" style="width:72px; height:72px; font-size:1.6rem;">ع</div>
+        <div class="btn-link" style="FONT-SIZE:0.78rem; margin-top:6px;">افزودن عکس</div>
+      </div>
+      <div class="label first">نام و نام خانوادگی</div>
+      <input class="input" type="text" placeholder="مثال: علی رضایی" value="">
+      <div class="label">قوانین و شرایط</div>
+      <div class="card">
+        <div class="text-sm" style="margin-bottom:8px;"><b>قوانین مشتریان بارو — نسخه ۲.۰</b></div>
+        <p class="text-xs">۱.使用 خدمات بارو به معنی پذیرش کامل قوانین است.<br>۲. قیمت نهایی بر پایه وزن اعلامی و مسافت پیاده محاسبه می‌شود.<br>۳. در صورت اختلاف وزن، مشتری باید قیمت جدید را تأیید کند…</p>
+        <a class="btn-link" style="font-size:0.75rem;">متن کامل قوانین ›</a>
+      </div>
+      <div class="checkbox-row">
+        <div class="checkbox checked"></div>
+        <div class="text-sm">قوانین و شرایط بارو را می‌پذیرم</div>
+      </div>
+      <button class="btn-primary" style="margin-top:14px;">ثبت‌نام ←</button>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 4: سفارش جدید — نقشه (default opening) ===== -->
+<div>
+<div class="screen-label">۴ · سفارش جدید · نقشه</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <div class="logo-bg"></div>
+      <div class="hdr-brand">بارو</div>
+      <div class="hdr-title">سفارش جدید</div>
+      <div class="hdr-bell"><svg><use href="#ic-bell"/></svg></div>
+    </div>
+    <div class="map-bg" style="height:180px;">
+      <div class="map-pin origin" style="top:30%; left:15%;"></div>
+      <div class="map-route" style="top:calc(30% + 6px); left:15%; width:70%;"></div>
+      <div class="map-pin dest" style="top:30%; left:calc(85% - 12px);"></div>
+      <div class="map-chip" style="bottom:12px; right:16px;">۱.۲ کیلومتر</div>
+    </div>
+    <div class="search-rows">
+      <div class="search-row">
+        <div class="search-marker origin"></div>
+        <input class="search-input" type="text" placeholder="مبدأ" value="میدان آزادی، خیابان اصلی">
+      </div>
+      <div class="search-row">
+        <div class="search-marker dest"></div>
+        <input class="search-input" type="text" placeholder="مقصد" value="سهروردی، خیابان بهار">
+      </div>
+    </div>
+    <div class="body">
+      <div class="label first">نوع پیک</div>
+      <div class="tiers">
+        <div class="tier"><div class="tier-icon"><svg><use href="#ic-gari"/></svg></div><div class="tier-name">گاری</div></div>
+        <div class="tier selected"><div class="tier-icon"><svg><use href="#ic-dolly"/></svg></div><div class="tier-name">دوچرخ</div></div>
+        <div class="tier"><div class="tier-icon"><svg><use href="#ic-walk"/></svg></div><div class="tier-name">پیاده</div></div>
+      </div>
+      <div class="label">جزئیات قیمت</div>
+      <div class="breakdown">
+        <div class="br-row"><span>پایه</span><span>۳۰٬۰۰۰</span></div>
+        <div class="br-row"><span>مسافت (۱.۲ ک.م)</span><span>۱۵٬۰۰۰</span></div>
+        <div class="br-row"><span>وزن (۳ کگ)</span><span>۵٬۰۰۰</span></div>
+        <div class="br-row"><span>مجموع</span><span>۵۰٬۰۰۰ ت</span></div>
+      </div>
+      <button class="btn-primary">تأیید و ادامه ←</button>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab active"><div class="tab-icon"><svg><use href="#ic-locate"/></svg></div><span class="tab-label">سفارش</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-history"/></svg></div><span class="tab-label">سابقه</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-wallet"/></svg></div><span class="tab-label">کیف پول</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-user"/></svg></div><span class="tab-label">پروفایل</span></div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 5: جزئیات بسته ===== -->
+<div>
+<div class="screen-label">۵ · جزئیات بسته</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">جزئیات بسته</span>
+    </div>
+    <div class="body">
+      <div class="label first">توضیحات بسته</div>
+      <textarea class="input" placeholder="مثال: یک جعبه کوچک شامل کتاب">یک جعبه کوچک شامل کتاب</textarea>
+      <div class="label">وزن تقریبی (کیلوگرم)</div>
+      <input class="input" type="number" value="۳" inputmode="numeric">
+      <div class="label">عکس بسته (اختیاری)</div>
+      <div class="upload-area">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C8862E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:6px;"><path d="M4 7a2 2 0 0 1 2-2h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z"/><circle cx="12" cy="13" r="4"/></svg>
+        <div>افزودن عکس (اختیاری)</div>
+      </div>
+      <div class="hint-card">وزن بسته توسط پیک پس از دریافت بررسی می‌شود. در صورت اختلاف، از شما تأیید مجدد گرفته می‌شود.</div>
+      <div class="card accent">
+        <div class="card-row"><span class="lbl">مجموع تخمینی</span><span class="val text-mustard" style="font-size:1.1rem;">۵۰٬۰۰۰ ت</span></div>
+      </div>
+      <button class="btn-primary">ادامه ←</button>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 6: روش پرداخت ===== -->
+<div>
+<div class="screen-label">۶ · روش پرداخت</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">روش پرداخت</span>
+    </div>
+    <div class="body">
+      <div class="label first">انتخاب روش پرداخت</div>
+      <div class="card accent" style="margin-bottom:10px; display:flex; align-items:center; gap:12px;">
+        <div style="width:42px; height:42px; border-radius:8px; background:var(--cream-50); display:flex; align-items:center; justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8862E" stroke-width="1.8"><rect x="2" y="6" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        </div>
+        <div style="flex:1;">
+          <div style="font-weight:800; color:var(--ink-900);">پرداخت آنلاین</div>
+          <div class="text-xs">پرداخت از طریق درگاه زرین‌پال</div>
+        </div>
+        <div class="checkbox checked"></div>
+      </div>
+      <div class="card" style="margin-bottom:10px; display:flex; align-items:center; gap:12px;">
+        <div style="width:42px; height:42px; border-radius:8px; background:var(--cream-100); display:flex; align-items:center; justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A6E54" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+        <div style="flex:1;">
+          <div style="font-weight:700; color:var(--ink-900);">پرداخت در محل</div>
+          <div class="text-xs">پرداخت نقدی هنگام تحویل</div>
+        </div>
+        <div class="checkbox"></div>
+      </div>
+      <div class="card" style="margin-bottom:14px; display:flex; align-items:center; gap:12px;">
+        <div style="width:42px; height:42px; border-radius:8px; background:var(--cream-100); display:flex; align-items:center; justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A6E54" stroke-width="1.8"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><path d="M14 11h6v4h-6a2 2 0 0 1 0-4z"/></svg>
+        </div>
+        <div style="flex:1;">
+          <div style="font-weight:700; color:var(--ink-900);">کیف پول بارو</div>
+          <div class="text-xs">موجودی: ۲۵۰٬۰۰۰ ت</div>
+        </div>
+        <div class="checkbox"></div>
+      </div>
+      <div class="card">
+        <div class="card-row"><span class="lbl">مجموع سفارش</span><span class="val text-mustard" style="font-size:1.1rem;">۵۰٬۰۰۰ ت</span></div>
+      </div>
+      <button class="btn-primary" style="margin-top:12px;">ثبت سفارش ←</button>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 7: سفارش ثبت شد ===== -->
+<div>
+<div class="screen-label">۷ · سفارش ثبت شد</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">سفارش ثبت شد</span></div>
+    <div class="body">
+      <div class="confirm-circle" style="font-size:0; ">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#FDFCF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 7"/></svg>
+      </div>
+      <h2 style="font-size:1.1rem; font-weight:800; text-align:center;">سفارش شما ثبت شد</h2>
+      <p class="text-sm text-center" style="margin-top:6px;">در حال جستجوی پیک مناسب…</p>
+      <div class="card" style="text-align:center; margin-top:16px;">
+        <div class="text-xs">شماره سفارش</div>
+        <div style="font-size:1.5rem; font-weight:900; color:var(--accent-600); margin:4px 0;">PB-۱۰۲۴</div>
+        <span class="badge mustard">در جستجوی پیک</span>
+      </div>
+      <div class="card">
+        <div class="card-row"><span class="lbl">نوع پیک</span><span class="val">دوچرخ</span></div>
+        <div class="card-row"><span class="lbl">مسافت</span><span class="val">۱.۲ ک.م</span></div>
+        <div class="card-row"><span class="lbl">وزن</span><span class="val">۳ کگ</span></div>
+        <div class="card-row"><span class="lbl">مجموع</span><span class="val text-mustard">۵۰٬۰۰۰ ت</span></div>
+      </div>
+      <button class="btn-primary">پیگیری سفارش ←</button>
+      <div style="text-align:center; margin-top:12px;"><a class="btn-link">بازگشت به سفارش جدید</a></div>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 8: پیگیری زنده ===== -->
+<div>
+<div class="screen-label">۸ · پیگیری زنده</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">PB-۱۰۲۴</span><span class="badge mustard" style="margin-inline-start:auto;">در حال دریافت بار</span></div>
+    <div class="map-bg" style="height:240px;">
+      <div class="map-pin origin" style="top:40%; left:12%;"></div>
+      <div class="map-route" style="top:calc(40% + 6px); left:12%; width:76%; background:var(--accent-400);"></div>
+      <div class="map-pin courier" style="top:calc(40% - 8px); left:45%;"></div>
+      <div class="map-pin dest" style="top:40%; left:calc(88% - 12px);"></div>
+    </div>
+    <div class="body">
+      <div style="display:flex; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--cream-200); margin-bottom:14px;">
+        <div class="order-icon" style="background:var(--cream-200);"><svg><use href="#ic-gari"/></svg></div>
+        <div style="flex:1;">
+          <div style="font-weight:800; color:var(--ink-900);">محمد رضا کریمی</div>
+          <div class="text-xs">گاری · ★ ۴.۸ · ۱.۲ کیلومتر</div>
+        </div>
+        <div style="text-align:left;">
+          <div style="font-size:1.4rem; font-weight:900; color:var(--accent-600);">۱۵</div>
+          <div class="text-xs">دقیقه</div>
+        </div>
+      </div>
+      <div class="label">مراحل سفارش</div>
+      <div class="stepper">
+        <div class="step done"><div class="step-dot">✓</div><div class="step-label">ثبت<br>سفارش</div></div>
+        <div class="step done"><div class="step-dot">✓</div><div class="step-label">انتخاب<br>پیک</div></div>
+        <div class="step current"><div class="step-dot">●</div><div class="step-label">دریافت<br>بار</div></div>
+        <div class="step"><div class="step-dot"></div><div class="step-label">در حال<br>تحویل</div></div>
+        <div class="step"><div class="step-dot"></div><div class="step-label">تحویل<br>داده شد</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" style="padding:14px;">📞 تماس</button>
+        <button class="btn-outline" style="padding:14px;">💬 پیام</button>
+      </div>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 9: اختلاف وزن ===== -->
+<div>
+<div class="screen-label">۹ · اختلاف وزن</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">اختلاف وزن</span></div>
+    <div class="body">
+      <div class="alert-card">
+        <div style="font-weight:800; color:var(--ink-900); margin-bottom:6px;">⓵ پیک اعلام کرده است که وزن واقعی بسته با وزن اعلامی شما متفاوت است.</div>
+        <p class="text-sm">برای ادامه، باید قیمت اصلاح‌شده را تأیید کنید.</p>
+      </div>
+      <div class="compare">
+        <div class="compare-col"><div class="compare-col-label">وزن اعلامی</div><div class="compare-col-val">۳ کg</div></div>
+        <div class="compare-col" style="border-color:var(--accent-600); background:rgba(200,134,46,0.05);"><div class="compare-col-label">وزن واقعی</div><div class="compare-col-val text-mustard">۸ کg</div></div>
+      </div>
+      <div class="compare">
+        <div class="compare-col"><div class="compare-col-label">قیمت اولیه</div><div class="compare-col-val">۵۰٬۰۰۰ ت</div></div>
+        <div class="compare-col" style="border-color:var(--accent-600); background:rgba(200,134,46,0.05);"><div class="compare-col-label">قیمت اصلاح‌شده</div><div class="compare-col-val text-mustard">۶۵٬۰۰۰ ت</div></div>
+      </div>
+      <p class="text-sm text-center" style="margin:18px 0;">آیا با قیمت جدید موافق هستید؟</p>
+      <div class="btn-row">
+        <button class="btn-primary">تأیید و ادامه</button>
+        <button class="btn-outline danger">لغو سفارش</button>
+      </div>
+      <div class="text-xs text-center" style="margin-top:12px;">در صورت لغو، پیک به محل اولیه باز خواهد گشت.</div>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 10: سابقه ===== -->
+<div>
+<div class="screen-label">۱۰ · سابقه</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <div class="hdr-brand">بارو</div>
+      <div class="hdr-title">سابقه</div>
+      <div style="margin-inline-start:auto; color:var(--ink-500);"><svg width="20" height="20"><use href="#ic-filter"/></svg></div>
+    </div>
+    <div class="metric-row">
+      <div class="metric"><div class="metric-val accent">۲</div><div class="metric-label">فعال</div></div>
+      <div class="metric"><div class="metric-val">۱۵</div><div class="metric-label">تکمیل‌شده</div></div>
+      <div class="metric"><div class="metric-val">۲۵۰</div><div class="metric-label">هزار ت</div></div>
+    </div>
+    <div class="chips">
+      <div class="chip active">همه</div>
+      <div class="chip">فعال</div>
+      <div class="chip">تکمیل‌شده</div>
+      <div class="chip">لغو‌شده</div>
+    </div>
+    <div class="order-row">
+      <div class="order-icon"><svg><use href="#ic-gari"/></svg></div>
+      <div class="order-info"><div class="order-route">میدان آزادی → سهروردی</div><div class="order-meta">PB-۱۰۲۴ · امروز ۱۴:۰۰</div></div>
+      <span class="badge mustard">فعال</span>
+      <div class="order-price">۴۵٬۰۰۰</div>
+    </div>
+    <div class="order-row">
+      <div class="order-icon"><svg><use href="#ic-walk"/></svg></div>
+      <div class="order-info"><div class="order-route">بهار → ونک</div><div class="order-meta">PB-۱۰۲۳ · امروز ۱۲:۳۰</div></div>
+      <span class="badge success">تکمیل</span>
+      <div class="order-price">۲۵٬۰۰۰</div>
+    </div>
+    <div class="order-row">
+      <div class="order-icon"><svg><use href="#ic-dolly"/></svg></div>
+      <div class="order-info"><div class="order-route">جردن → شهرک غرب</div><div class="order-meta">PB-۱۰۲۲ · دیروز ۱۶:۴۵</div></div>
+      <span class="badge success">تکمیل</span>
+      <div class="order-price">۳۸٬۰۰۰</div>
+    </div>
+    <div class="order-row">
+      <div class="order-icon"><svg><use href="#ic-gari"/></svg></div>
+      <div class="order-info"><div class="order-route">انقلاب → ولیعصر</div><div class="order-meta">PB-۱۰۲۱ · دیروز ۱۱:۲۰</div></div>
+      <span class="badge danger">لغو</span>
+      <div class="order-price">۴۵٬۰۰۰</div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-locate"/></svg></div><span class="tab-label">سفارش</span></div>
+    <div class="tab active"><div class="tab-icon"><svg><use href="#ic-history"/></svg></div><span class="tab-label">سابقه</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-wallet"/></svg></div><span class="tab-label">کیف پول</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-user"/></svg></div><span class="tab-label">پروفایل</span></div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 11: جزئیات سفارش گذشته ===== -->
+<div>
+<div class="screen-label">۱۱ · جزئیات سفارش گذشته</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">PB-۱۰۲۳</span></div>
+    <div style="text-align:center; padding:14px 20px 4px;">
+      <span class="badge success" style="padding:5px 14px;">تکمیل شد</span>
+    </div>
+    <div class="map-bg" style="height:130px; margin:12px 20px; border-radius:8px;">
+      <div class="map-pin origin" style="top:40%; left:12%;"></div>
+      <div class="map-route" style="top:calc(40% + 6px); left:12%; width:76%;"></div>
+      <div class="map-pin dest" style="top:40%; left:calc(88% - 12px);"></div>
+    </div>
+    <div class="body">
+      <div class="v-timeline">
+        <div class="v-tl-item done"><div class="v-tl-item-title">ثبت سفارش</div><div class="v-tl-item-meta">۱۲:۳۰</div></div>
+        <div class="v-tl-item done"><div class="v-tl-item-title">انتخاب پیک</div><div class="v-tl-item-meta">۱۲:۳۵</div></div>
+        <div class="v-tl-item done"><div class="v-tl-item-title">دریافت بار</div><div class="v-tl-item-meta">۱۲:۵۰</div></div>
+        <div class="v-tl-item done"><div class="v-tl-item-title">تحویل بار</div><div class="v-tl-item-meta">۱۳:۱۰</div></div>
+      </div>
+      <div class="card">
+        <div class="card-row"><span class="lbl">نوع پیک</span><span class="val">پیاده</span></div>
+        <div class="card-row"><span class="lbl">مسافت</span><span class="val">۰.۸ ک.م</span></div>
+        <div class="card-row"><span class="lbl">وزن</span><span class="val">۳ کg (بدون اختلاف)</span></div>
+      </div>
+      <div class="card">
+        <div class="card-row"><span class="lbl">روش پرداخت</span><span class="val">آنلاین</span></div>
+        <div class="card-row"><span class="lbl">مرجع</span><span class="val" style="direction:ltr;">ZP-۱۲۳۴۵</span></div>
+        <div class="card-row"><span class="lbl">مبلغ</span><span class="val text-mustard">۲۵٬۰۰۰ ت</span></div>
+        <div class="card-row"><span class="lbl">وضعیت</span><span class="badge success">پرداخت شد</span></div>
+      </div>
+      <button class="btn-outline" style="margin-bottom:8px;">سفارش مجدد</button>
+      <div style="text-align:center;"><a class="btn-link" style="color:var(--danger);">گزارش مشکل</a></div>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 12: کیف پول ===== -->
+<div>
+<div class="screen-label">۱۲ · کیف پول</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">کیف پول</span></div>
+    <div class="body">
+      <div class="card accent" style="text-align:center; margin-bottom:14px;">
+        <div class="text-xs" style="margin-bottom:6px;">موجودی کیف پول</div>
+        <div style="font-size:2rem; font-weight:900; color:var(--accent-600); margin-bottom:12px;">۲۵۰٬۰۰۰ ت</div>
+        <button class="btn-sm-mustard">افزایش موجودی</button>
+      </div>
+      <div class="chips" style="padding-left:0; padding-right:0;">
+        <div class="chip active">تراکنش‌ها</div>
+        <div class="chip">شارژها</div>
+      </div>
+      <div class="tx-row">
+        <div class="tx-icon" style="background:rgba(74,124,89,0.15); color:var(--success);">↓</div>
+        <div class="tx-info"><div class="tx-desc">شارژ کیف پول</div><div class="tx-date">۲۴ تیر ۱۴۰۴</div></div>
+        <div class="tx-amount credit">+۱۰۰٬۰۰۰ ت</div>
+      </div>
+      <div class="tx-row">
+        <div class="tx-icon" style="background:var(--cream-100); color:var(--ink-700);">↑</div>
+        <div class="tx-info"><div class="tx-desc">پرداخت سفارش PB-۱۰۲۳</div><div class="tx-date">۲۴ تیر ۱۴۰۴</div></div>
+        <div class="tx-amount debit">−۲۵٬۰۰۰ ت</div>
+      </div>
+      <div class="tx-row">
+        <div class="tx-icon" style="background:rgba(74,124,89,0.15); color:var(--success);">↓</div>
+        <div class="tx-info"><div class="tx-desc">شارژ کیف پول</div><div class="tx-date">۲۰ تیر ۱۴۰۴</div></div>
+        <div class="tx-amount credit">+۲۰۰٬۰۰۰ ت</div>
+      </div>
+      <div class="tx-row">
+        <div class="tx-icon" style="background:var(--cream-100); color:var(--ink-700);">↑</div>
+        <div class="tx-info"><div class="tx-desc">پرداخت سفارش PB-۱۰۲۰</div><div class="tx-date">۱۸ تیر ۱۴۰۴</div></div>
+        <div class="tx-amount debit">−۲۵٬۰۰۰ ت</div>
+      </div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-locate"/></svg></div><span class="tab-label">سفارش</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-history"/></svg></div><span class="tab-label">سابقه</span></div>
+    <div class="tab active"><div class="tab-icon"><svg><use href="#ic-wallet"/></svg></div><span class="tab-label">کیف پول</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-user"/></svg></div><span class="tab-label">پروفایل</span></div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 13: اعلان‌ها ===== -->
+<div>
+<div class="screen-label">۱۳ · اعلان‌ها</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr">
+      <span class="back">›</span>
+      <span class="hdr-title">اعلان‌ها</span>
+      <a class="btn-link" style="margin-inline-start:auto; font-size:0.72rem;">خوانده‌شدن همه</a>
+    </div>
+    <div class="chips">
+      <div class="chip active">همه</div>
+      <div class="chip">عملیاتی</div>
+      <div class="chip">تبلیغاتی</div>
+    </div>
+    <div class="notif-row unread">
+      <div class="notif-dot"></div>
+      <div class="notif-body">
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">
+          <span class="badge mustard">عملیاتی</span>
+          <span class="notif-time">۲ دقیقه پیش</span>
+        </div>
+        <div class="notif-title">پیک شما در راه است</div>
+        <div class="notif-text">محمد رضا کریمی سفارش PB-۱۰۲۴ را پذیرفت. ETA: ۱۵ دقیقه.</div>
+      </div>
+    </div>
+    <div class="notif-row unread">
+      <div class="notif-dot"></div>
+      <div class="notif-body">
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">
+          <span class="badge mustard">عملیاتی</span>
+          <span class="notif-time">۱ ساعت پیش</span>
+        </div>
+        <div class="notif-title">اختلاف وزن در سفارش PB-۱۰۲۴</div>
+        <div class="notif-text">پیک اعلام کرد وزن واقعی با اعلامی شما متفاوت است. لطفاً بررسی کنید.</div>
+      </div>
+    </div>
+    <div class="notif-row read">
+      <div class="notif-dot"></div>
+      <div class="notif-body">
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">
+          <span class="badge muted">تبلیغاتی</span>
+          <span class="notif-time">۲ ساعت پیش</span>
+        </div>
+        <div class="notif-title">تخفیف ویژه آخر هفته</div>
+        <div class="notif-text">با کد بارو۱۰ از سفارش‌های گاری ۱۰٪ تخفیف بگیرید.</div>
+      </div>
+    </div>
+    <div class="notif-row read">
+      <div class="notif-dot"></div>
+      <div class="notif-body">
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">
+          <span class="badge mustard">عملیاتی</span>
+          <span class="notif-time">۳ ساعت پیش</span>
+        </div>
+        <div class="notif-title">سفارش PB-۱۰۲۳ تحویل داده شد</div>
+        <div class="notif-text">سفارش شما با موفقیت انجام شد. از امتیازدهی غافل نشوید.</div>
+      </div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-locate"/></svg></div><span class="tab-label">سفارش</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-history"/></svg></div><span class="tab-label">سابقه</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-wallet"/></svg></div><span class="tab-label">کیف پول</span></div>
+    <div class="tab active"><div class="tab-icon"><svg><use href="#ic-user"/></svg></div><span class="tab-label">پروفایل</span></div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 14: پشتیبانی — تیکت‌ها ===== -->
+<div>
+<div class="screen-label">۱۴ · پشتیبانی</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">پشتیبانی</span></div>
+    <div class="body">
+      <div class="card" style="background:var(--cream-200); border-color:var(--cream-300);">
+        <div class="text-xs">تلفن پشتیبانی</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px;">
+          <div style="font-weight:800; font-size:1.1rem; color:var(--ink-900); direction:ltr;">۰۲۱-XXXX-XXXX</div>
+          <button class="btn-sm-mustard" style="border-color:transparent; background:transparent; color:var(--accent-600); border:1px solid var(--accent-600); padding:6px 14px;">تماس</button>
+        </div>
+      </div>
+      <div class="label">تیکت‌های من</div>
+      <button class="btn-outline" style="margin-bottom:12px;">+ تیکت جدید</button>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div style="font-weight:800; color:var(--ink-900);">سفارش من دیر تحویل داده شد</div>
+          <span class="status-pill success">پاسخ داده شد</span>
+        </div>
+        <div class="text-xs">۲ ساعت پیش · ۳ پیام</div>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div style="font-weight:800; color:var(--ink-900);">درخواست بازگشت وجه PB-۱۰۱۰</div>
+          <span class="status-pill mustard">باز</span>
+        </div>
+        <div class="text-xs">دیروز · ۱ پیام</div>
+      </div>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 15: تیکت جدید ===== -->
+<div>
+<div class="screen-label">۱۵ · تیکت جدید</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">تیکت جدید</span></div>
+    <div class="body">
+      <div class="label first">موضوع</div>
+      <select class="input">
+        <option>انتخاب موضوع…</option>
+        <option>سفارش</option>
+        <option>پیک</option>
+        <option>پرداخت</option>
+        <option>سایر</option>
+      </select>
+      <div class="label">عنوان</div>
+      <input class="input" type="text" placeholder="مثال: سفارش من دیر تحویل داده شد">
+      <div class="label">شرح مسئله</div>
+      <textarea class="input" placeholder="مشکل خود را شرح دهید" style="min-height:120px;"></textarea>
+      <div class="label">پیوست</div>
+      <div class="upload-area">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8862E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:4px;"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        <div>افزودن تصویر یا فایل</div>
+      </div>
+      <button class="btn-primary" style="margin-top:18px;">ارسال تیکت ←</button>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 16: گفتگوی تیکت ===== -->
+<div>
+<div class="screen-label">۱۶ · گفتگوی تیکت</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content" style="padding-bottom:84px;">
+    <div class="hdr">
+      <span class="back">›</span>
+      <div style="flex:1;">
+        <div style="font-weight:800; font-size:0.85rem;">سفارش من دیر تحویل داده شد</div>
+        <div style="display:flex; gap:6px; align-items:center; margin-top:2px;">
+          <span class="status-pill success" style="font-size:0.6rem; padding:2px 8px;">پاسخ داده شد</span>
+          <span class="text-xs">۳ پیام</span>
+        </div>
+      </div>
+    </div>
+    <div class="body">
+      <div class="chat-bubble user">
+        سلام، سفارش PB-۱۰۲۳ من نصف ساعت دیرتر از زمان اعلام‌شده تحویل داده شد.
+        <div class="chat-meta">علی رضایی · ۱۳:۴۰</div>
+      </div>
+      <div class="chat-bubble admin">
+        با سلام، عذرخواهی می‌کنیم. علت تأخیر در ترافیک مسیر بوده. امتیاز سفارش اصلاح شد.
+        <div class="chat-meta" style="color:rgba(253,252,248,0.75);">پشتیبانی بارو · ۱۳:۵۰</div>
+      </div>
+      <div class="chat-bubble user">
+        ممنون از پیگیری‌تان. آیا امکان اعتبار به کیف پول هست؟
+        <div class="chat-meta">علی رضایی · ۱۴:۰۵</div>
+      </div>
+      <div class="chat-bubble admin">
+        بله، مبلغ ۵٬۰۰۰ ت به عنوان اعتبار به کیف پول شما افزوده شد.
+        <div class="chat-meta" style="color:rgba(253,252,248,0.75);">پشتیبانی بارو · ۱۴:۱۰</div>
+      </div>
+    </div>
+    <div style="position:absolute; bottom:0; left:0; right:0; padding:10px 16px; background:var(--cream-100); border-top:1px solid var(--cream-200); display:flex; gap:8px; align-items:center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8862E" stroke-width="1.8"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      <input class="input" type="text" placeholder="پیام خود را بنویسید…" style="background:var(--cream-50); flex:1; padding:10px 14px;">
+      <button class="btn-sm-mustard" style="padding:10px 14px;">ارسال</button>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 17: تنظیمات ===== -->
+<div>
+<div class="screen-label">۱۷ · تنظیمات</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">تنظیمات</span></div>
+    <div class="profile-hdr">
+      <div class="avatar ع">ع</div>
+      <div style="flex:1;">
+        <div style="font-weight:800; color:var(--ink-900);">علی رضایی</div>
+        <div class="text-xs" style="direction:ltr;">۰۹۱۲...۴۵۶۷</div>
+      </div>
+      <a class="btn-link" style="font-size:0.72rem;">ویرایش</a>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">حساب کاربری</div>
+      <div class="settings-row"><div class="settings-row-text">ویرایش پروفایل</div><div class="chev">‹</div></div>
+      <div class="settings-row"><div class="settings-row-text">تغییر شماره موبایل</div><div class="chev">‹</div></div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">اعلان‌ها</div>
+      <div class="toggle-row"><div class="toggle-label">اعلان‌های عملیاتی</div><div class="toggle on"></div></div>
+      <div class="toggle-row"><div class="toggle-label">اعلان‌های تبلیغاتی</div><div class="toggle"></div></div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">سایر</div>
+      <div class="settings-row"><div class="settings-row-text">قوانین و شرایط</div><div class="chev">‹</div></div>
+      <div class="settings-row"><div class="settings-row-text">درباره بارو</div><div class="chev">‹</div></div>
+      <div class="settings-row"><div class="settings-row-text danger">خروج از حساب</div><div class="chev">‹</div></div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-locate"/></svg></div><span class="tab-label">سفارش</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-history"/></svg></div><span class="tab-label">سابقه</span></div>
+    <div class="tab"><div class="tab-icon"><svg><use href="#ic-wallet"/></svg></div><span class="tab-label">کیف پول</span></div>
+    <div class="tab active"><div class="tab-icon"><svg><use href="#ic-user"/></svg></div><span class="tab-label">پروفایل</span></div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+<!-- ===== SCREEN 18: پذیرش قوانین ===== -->
+<div>
+<div class="screen-label">۱۸ · پذیرش قوانین</div>
+<div class="phone"><div class="notch"></div><div class="phone-screen">
+  <div class="status-bar"><span class="time">۱۴:۳۰</span><div><span>📶</span> <span>🔋</span></div></div>
+  <div class="screen-content no-tab">
+    <div class="hdr"><span class="back">›</span><span class="hdr-title">قوانین و شرایط</span></div>
+    <div class="body">
+      <h2 style="font-size:1.05rem; font-weight:800; margin-bottom:6px;">قوانین و شرایط مشتریان بارو</h2>
+      <div class="text-xs" style="margin-bottom:14px;">نسخه ۲.۰ · تیر ۱۴۰۴</div>
+      <div class="card" style="height:240px; overflow-y:auto; margin-bottom:14px;">
+        <p class="text-xs" style="line-height:1.7; margin-bottom:10px;"><b>۱. مقدمه</b><br>استفاده از خدمات بارو به معنی پذیرش کامل این قوانین است. بارو یک پلتفرم برخط برای باربری پیاده است و خود را مقابل بار فیزیکی مسئول نمی‌داند.</p>
+        <p class="text-xs" style="line-height:1.7; margin-bottom:10px;"><b>۲. قیمت‌گذاری</b><br>قیمت نهایی بر پایه وزن اعلامی و مسافت پیاده محاسبه می‌شود. در صورت اختلاف وزن، مشتری باید قیمت اصلاح‌شده را تأیید کند؛ در غیر این صورت سفارش لغو می‌شود.</p>
+        <p class="text-xs" style="line-height:1.7; margin-bottom:10px;"><b>۳. پرداخت</b><br>پرداخت می‌تواند آنلاین (درگاه زرین‌پال) یا نقدی در محل باشد. در پرداخت نقدی، پیک در زمان تحویل وجه را دریافت می‌کند و رکورد پرداخت نزد مدیریت ثبت می‌شود.</p>
+        <p class="text-xs" style="line-height:1.7; margin-bottom:10px;"><b>۴. اختلافات</b><br>در صورت بروز هرگونه اختلاف، مشتری می‌تواند تیکت پشتیبانی ثبت کند. تیم پشتیبانی حداکثر ظرف ۴۸ ساعت پاسخ خواهد داد.</p>
+      </div>
+      <p class="text-xs text-center" style="margin-bottom:14px;">برای استفاده از خدمات بارو لازم است قوانین را بپذیرید.</p>
+      <div class="btn-row">
+        <button class="btn-primary">می‌پذیرم</button>
+        <button class="btn-outline danger">رد می‌کنم</button>
+      </div>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+</div></div>
+</div>
+
+</div>
+</body>
+</html>

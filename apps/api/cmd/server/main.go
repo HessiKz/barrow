@@ -1,0 +1,84 @@
+package main
+
+import (
+	"log"
+	"net/http"
+	"os"
+
+	"github.com/barrow/api/internal/db"
+	"github.com/barrow/api/internal/handlers"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
+)
+
+func main() {
+	r := chi.NewRouter()
+
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   []string{"http://localhost:3000"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Content-Type", "Authorization"},
+		AllowCredentials: true,
+	}))
+
+	r.Get("/ping", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"message":"pong"}`))
+	})
+	r.Get("/api/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"status":"ok"}`))
+	})
+	r.Get("/api/auth/me", handlers.GetProfile)
+	r.Put("/api/auth/profile", handlers.UpdateProfile)
+	r.Post("/api/otp/request", handlers.RequestOTP)
+	r.Post("/api/otp/verify", handlers.VerifyOTP)
+	r.Get("/api/maps/search", handlers.SearchAddress)
+	r.Get("/api/maps/direction", handlers.WalkingRoute)
+
+	r.Route("/api/orders", func(r chi.Router) {
+		r.Post("/", handlers.CreateOrder)
+		r.Get("/", handlers.ListOrders)
+		r.Get("/available", handlers.ListAvailableOrders)
+		r.Get("/pricing", handlers.GetPricing)
+		r.Get("/{id}", handlers.GetOrder)
+		r.Post("/{id}/accept", handlers.AcceptOrder)
+		r.Post("/{id}/status", handlers.UpdateOrderStatus)
+		r.Post("/{id}/dispute", handlers.CreateDispute)
+		r.Post("/{id}/dispute/decision", handlers.ResolveDispute)
+	})
+
+	r.Get("/api/wallet", handlers.GetWallet)
+	r.Get("/api/transactions", handlers.ListTransactions)
+	r.Get("/api/courier/orders", handlers.ListCourierOrders)
+	r.Get("/api/courier/stats", handlers.GetCourierStats)
+	r.Get("/api/notifications", handlers.ListNotifications)
+	r.Get("/api/tickets", handlers.ListTickets)
+	r.Post("/api/tickets", handlers.CreateTicket)
+	r.Get("/api/tickets/{id}/messages", handlers.TicketMessages)
+	r.Post("/api/tickets/{id}/messages", handlers.TicketMessages)
+	r.Get("/api/terms", handlers.GetTerms)
+	r.Post("/api/terms/accept", handlers.AcceptTerms)
+
+	r.Post("/api/payments/zarinpal/request", handlers.ZarinpalRequest)
+	r.Get("/api/payments/zarinpal/verify", handlers.ZarinpalVerify)
+
+	r.Get("/api/sse/orders/{id}/location", handlers.OrderLocationSSE)
+	r.Post("/api/push/subscribe", handlers.PushSubscribe)
+	r.Post("/api/push/send", handlers.PushSend)
+
+	db.Init()
+
+	// Loopback by default: the API is only ever reached through the Next.js
+	// server on the same host, so there is no reason to expose it publicly.
+	// Override with LISTEN_ADDR if that ever changes.
+	addr := os.Getenv("LISTEN_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:8080"
+	}
+
+	log.Printf("barrow api listening on %s", addr)
+	if err := http.ListenAndServe(addr, r); err != nil {
+		log.Fatalf("server error: %v", err)
+	}
+}

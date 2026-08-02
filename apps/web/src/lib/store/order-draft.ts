@@ -1,0 +1,49 @@
+'use client';
+
+import { create } from 'zustand';
+import type { SearchResult } from '@/lib/maps/search';
+
+export type Tier = 'four_wheel' | 'two_wheel' | 'on_foot';
+
+interface Draft {
+  origin?: SearchResult;
+  destination?: SearchResult;
+  tier?: Tier;
+  parcelDescription: string;
+  declaredWeightKg: number;
+  paymentMethod: 'online' | 'cash' | 'wallet';
+  orderId?: string;
+  walkingDistanceM?: number;
+  setOrigin: (r: SearchResult) => void;
+  setDestination: (r: SearchResult) => void;
+  setTier: (t: Tier) => void;
+  setParcel: (desc: string, weight: number) => void;
+  setPayment: (m: 'online' | 'cash' | 'wallet') => void;
+  setOrderId: (id: string) => void;
+  setWalkingDistanceM: (m: number) => void;
+  reset: () => void;
+}
+
+export const useOrderDraft = create<Draft>((set) => ({
+  parcelDescription: '',
+  declaredWeightKg: 1,
+  paymentMethod: 'wallet',
+  setOrigin: (origin) => set({ origin }),
+  setDestination: (destination) => set({ destination }),
+  setTier: (tier) => set({ tier }),
+  setParcel: (parcelDescription, declaredWeightKg) => set({ parcelDescription, declaredWeightKg }),
+  setPayment: (paymentMethod) => set({ paymentMethod }),
+  setOrderId: (orderId) => set({ orderId }),
+  setWalkingDistanceM: (walkingDistanceM) => set({ walkingDistanceM }),
+  reset: () =>
+    set({
+      origin: undefined,
+      destination: undefined,
+      tier: undefined,
+      parcelDescription: '',
+      declaredWeightKg: 1,
+      paymentMethod: 'wallet',
+      orderId: undefined,
+      walkingDistanceM: undefined,
+    }),
+}));

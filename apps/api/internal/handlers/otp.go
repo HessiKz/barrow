@@ -1,0 +1,143 @@
+package handlers
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"net/http"
+	"os"
+	"regexp"
+	"time"
+
+	"github.com/barrow/api/internal/db"
+	"github.com/barrow/api/internal/services/kavenegar"
+	"github.com/barrow/api/internal/services/otp"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+var phoneRE = regexp.MustCompile(`^09\d{9}$`)
+
+type otpRequest struct {
+	Phone   string `json:"phone"`
+	Purpose string `json:"purpose"`
+}
+
+type otpVerify struct {
+	Phone   string `json:"phone"`
+	Code    string `json:"code"`
+	Purpose string `json:"purpose"`
+	Role    string `json:"role"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(v)
+}
+
+func writeErr(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+func RequestOTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, 405, "method not allowed")
+		return
+	}
+
+	var body otpRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, 400, "invalid request")
+		return
+	}
+
+	if !phoneRE.MatchString(body.Phone) {
+		writeErr(w, 400, "invalid phone number")
+		return
+	}
+
+	if body.Purpose != "registration" && body.Purpose != "login" {
+		writeErr(w, 400, "purpose must be registration or login")
+		return
+	}
+
+	count := otp.DefaultStore.GetRecentCount(body.Phone, time.Now().Add(-1*time.Hour))
+	if os.Getenv("OTP_DISABLE_RATE") != "1" && count >= 3 {
+		writeErr(w, 429, "too many requests")
+		return
+	}
+
+	code := otp.GenerateOTP()
+	otp.DefaultStore.Insert(body.Phone, code, body.Purpose, time.Now().Add(2*time.Minute))
+
+	if err := kavenegar.SendOTP(body.Phone, code); err != nil {
+		log.Printf("kavenegar send failed (dev continues): %v", err)
+	}
+
+	writeJSON(w, 200, map[string]any{"success": true})
+}
+
+func VerifyOTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, 405, "method not allowed")
+		return
+	}
+
+	var body otpVerify
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, 400, "invalid request")
+		return
+	}
+
+	role := body.Role
+	if role == "" { role = "customer" }
+
+	if devCode := os.Getenv("OTP_DEV_CODE"); devCode != "" && devCode == body.Code {
+		userID, err := db.GetOrCreateUserByPhone(context.Background(), db.Pool, body.Phone)
+		if err != nil {
+			writeErr(w, 500, "user creation failed")
+			return
+		}
+		issueToken(w, userID, body.Phone, role)
+		return
+	}
+
+	if _, err := otp.DefaultStore.Verify(body.Phone, body.Code, body.Purpose); err != nil {
+		writeErr(w, 400, err.Error())
+		return
+	}
+
+	userID, err := db.GetOrCreateUserByPhone(context.Background(), db.Pool, body.Phone)
+	if err != nil {
+		writeErr(w, 500, "user creation failed")
+		return
+	}
+
+	issueToken(w, userID, body.Phone, role)
+}
+
+func issueToken(w http.ResponseWriter, userID, phone, role string) {
+	secret := os.Getenv("JWT_SECRET")
+	if secret == "" {
+		secret = "dev-secret-do-not-use-in-production"
+	}
+
+	now := time.Now()
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub":   userID,
+		"phone": phone,
+		"role":  role,
+		"iat":   now.Unix(),
+		"exp":   now.Add(8 * time.Hour).Unix(),
+	})
+	tokenString, err := token.SignedString([]byte(secret))
+	if err != nil {
+		writeErr(w, 500, "token generation failed")
+		return
+	}
+
+	writeJSON(w, 200, map[string]any{
+		"token": tokenString,
+		"user":  map[string]any{"phone": phone, "id": userID, "role": role},
+	})
+}

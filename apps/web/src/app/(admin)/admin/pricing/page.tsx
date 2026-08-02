@@ -1,0 +1,12 @@
+export default function Pricing(){return(<>
+<div className="sec"><div className="sec-num">۱۰</div><div className="sec-name">قیمت‌گذاری</div><div className="sec-desc">تنظیم کرایه پایه و نرخ‌ها</div></div>
+<div className="grid-2">
+{[['گاری','four_wheel',50000,12000,50000,20,5000],['دوچرخ','two_wheel',35000,9000,35000,15,4000],['پیاده','on_foot',20000,6000,20000,10,3000]].map((r,i)=>(<div key={i} className="card"><div className="card-title">{r[0]}</div>
+<div className="form-grid"><div className="label">کرایه پایه (تومان)</div><input className="input" type="number" defaultValue={r[2]} />
+<div className="label">نرخ هر کیلومتر (تومان)</div><input className="input" type="number" defaultValue={r[3]} />
+<div className="label">حداقل کرایه (تومان)</div><input className="input" type="number" defaultValue={r[4]} />
+<div className="label">آستانه وزن (kg)</div><input className="input" type="number" defaultValue={r[5]} />
+<div className="label">مازاد هر کیلو (تومان)</div><input className="input" type="number" defaultValue={r[6]} />
+<div style={{marginTop:12}}><button className="btn btn-primary">ذخیره تغییرات</button></div></div></div>))}
+</div>
+<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.grid-2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}.card{background:var(--cream-50);border:1px solid var(--cream-300);border-radius:8px;padding:20px}.card-title{font-size:.85rem;font-weight:700;color:var(--ink-900);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--cream-200)}.form-grid{display:flex;flex-direction:column;gap:8px}.label{font-size:.72rem;font-weight:700;color:var(--ink-500);letter-spacing:.05em}.input{padding:10px 14px;background:var(--cream-100);border:1px solid var(--cream-300);border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.85rem;color:var(--ink-900);outline:none}.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border:none;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer}.btn-primary{background:var(--accent-600);color:var(--cream-50)}`}</style></>);}

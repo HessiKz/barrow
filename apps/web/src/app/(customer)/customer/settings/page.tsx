@@ -1,0 +1,78 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+
+function formatPhone(p: string) {
+  if (p?.length === 11) return p.slice(0, 4) + '...' + p.slice(-4);
+  return p;
+}
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const { data: user } = useQuery({
+    queryKey: ['auth-me'],
+    queryFn: async () => (await fetch('/api/auth/me')).json(),
+  });
+  const initial = user?.phone?.[0] || 'ع';
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    router.push('/login');
+  };
+
+  return (
+    <>
+      <div className="hdr"><button className="back" type="button" onClick={() => window.history.back()}>‹</button><span className="hdr-title">تنظیمات</span></div>
+
+      <div className="profile-hdr">
+        <div className="avatar">{initial}</div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 800, color: 'var(--ink-900)' }}>{user?.phone || '—'}</div>
+          <div className="text-xs">{user?.role === 'courier' ? 'پیک' : 'کاربر'}</div>
+        </div>
+      </div>
+
+      <div className="settings-section">
+        <div className="settings-section-title">حساب کاربری</div>
+        <div className="settings-row"><span className="settings-row-text">ویرایش پروفایل</span><span className="chev">‹</span></div>
+        <div className="settings-row"><span className="settings-row-text">تغییر شماره موبایل</span><span className="chev">‹</span></div>
+      </div>
+      <div className="settings-section">
+        <div className="settings-section-title">اعلان‌ها</div>
+        <div className="toggle-row"><span className="toggle-label">اعلان‌های عملیاتی</span><div className="toggle on"></div></div>
+        <div className="toggle-row"><span className="toggle-label">اعلان‌های تبلیغاتی</span><div className="toggle"></div></div>
+      </div>
+      <div className="settings-section">
+        <div className="settings-section-title">سایر</div>
+        <div className="settings-row"><span className="settings-row-text">قوانین و شرایط</span><span className="chev">‹</span></div>
+        <div className="settings-row"><span className="settings-row-text">درباره بارو</span><span className="chev">‹</span></div>
+        <div className="settings-row" onClick={handleLogout}><span className="settings-row-text danger">خروج از حساب</span><span className="chev">‹</span></div>
+      </div>
+
+      <style>{`
+        .hdr { display: flex; align-items: center; padding: 8px 20px 12px; border-bottom: 1px solid var(--cream-200); gap: 8px; }
+        .back { font-size: 1.8rem; font-weight: 600; color: var(--accent-600); cursor: pointer; line-height: 1; }
+        .hdr-title { font-size: 1rem; font-weight: 800; color: var(--ink-900); flex: 1; }
+        .profile-hdr { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-bottom: 1px solid var(--cream-200); }
+        .avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--cream-200); display: flex; align-items: center; justify-content: center; color: var(--ink-500); font-size: 1.1rem; font-weight: 700; flex-shrink: 0; }
+        .text-xs { font-size: 0.72rem; color: var(--ink-500); }
+        .btn-link { background: none; border: none; color: var(--accent-600); font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: 'Vazirmatn', sans-serif; }
+        .settings-section { padding: 8px 20px 16px; }
+        .settings-section-title { font-size: 0.7rem; font-weight: 700; color: var(--ink-500); letter-spacing: 0.08em; margin: 12px 0 4px; }
+        .settings-row { display: flex; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--cream-200); gap: 10px; cursor: pointer; }
+        .settings-row:last-child { border-bottom: none; }
+        .settings-row-text { flex: 1; font-size: 0.85rem; font-weight: 600; color: var(--ink-900); }
+        .settings-row-text.danger { color: var(--danger); }
+        .chev { color: var(--ink-300); font-size: 1.2rem; }
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--cream-200); }
+        .toggle-row:last-child { border-bottom: none; }
+        .toggle-label { font-size: 0.85rem; font-weight: 600; color: var(--ink-900); }
+        .toggle { width: 44px; height: 24px; background: var(--cream-300); border-radius: 999px; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+        .toggle.on { background: var(--accent-600); }
+        .toggle::after { content: ''; position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; background: var(--cream-50); border-radius: 50%; transition: all 0.2s; }
+        .toggle.on::after { right: 22px; }
+      `}</style>
+    </>
+  );
+}

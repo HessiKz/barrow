@@ -1,0 +1,31 @@
+DROP TABLE IF EXISTS wallet_transactions CASCADE;
+DROP TABLE IF EXISTS wallets CASCADE;
+DROP TABLE IF EXISTS otp_codes CASCADE;
+DROP TABLE IF EXISTS terms_acceptances CASCADE;
+DROP TABLE IF EXISTS terms_versions CASCADE;
+DROP TABLE IF EXISTS ticket_messages CASCADE;
+DROP TABLE IF EXISTS support_tickets CASCADE;
+DROP TABLE IF EXISTS user_notifications CASCADE;
+DROP TABLE IF EXISTS notifications CASCADE;
+DROP TABLE IF EXISTS courier_locations CASCADE;
+DROP TABLE IF EXISTS weight_disputes CASCADE;
+DROP TABLE IF EXISTS orders CASCADE;
+DROP TABLE IF EXISTS commission_rules CASCADE;
+DROP TABLE IF EXISTS pricing_rules CASCADE;
+DROP TABLE IF EXISTS courier_profiles CASCADE;
+DROP TABLE IF EXISTS users CASCADE;
+
+DROP TYPE IF EXISTS otp_purpose;
+DROP TYPE IF EXISTS commission_type;
+DROP TYPE IF EXISTS ticket_status;
+DROP TYPE IF EXISTS target_audience;
+DROP TYPE IF EXISTS notification_category;
+DROP TYPE IF EXISTS payment_status;
+DROP TYPE IF EXISTS payment_method;
+DROP TYPE IF EXISTS order_status;
+DROP TYPE IF EXISTS kyc_status;
+DROP TYPE IF EXISTS courier_tier;
+DROP TYPE IF EXISTS user_role;
+
+DROP EXTENSION IF EXISTS postgis;
+DROP EXTENSION IF EXISTS pgcrypto;

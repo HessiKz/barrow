@@ -1,0 +1,267 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQueries } from '@tanstack/react-query';
+import { Logo } from '@/components/brand/Logo';
+import { AddressSearch } from '@/components/shared/AddressSearch';
+import Map from '@/components/shared/Map';
+import { BottomSheet } from '@/components/order/BottomSheet';
+import { MapCenterPin } from '@/components/order/MapCenterPin';
+import { ServicePicker } from '@/components/order/ServicePicker';
+import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
+import type { SearchResult } from '@/lib/maps/search';
+import { formatToman } from '@barrow/types';
+
+type Step = 'origin' | 'dest' | 'service';
+
+function quoteFromRule(
+  rule: { baseFee?: number; perKmRate?: number; minFee?: number | null } | null | undefined,
+  distanceM: number,
+) {
+  if (!rule?.baseFee && rule?.baseFee !== 0) return null;
+  const km = distanceM / 1000;
+  let p = (rule.baseFee ?? 0) + Math.round(km * (rule.perKmRate ?? 0));
+  if (rule.minFee != null && p < rule.minFee) p = rule.minFee;
+  return p;
+}
+
+export default function NewOrderPage() {
+  const router = useRouter();
+  const {
+    origin,
+    destination,
+    tier,
+    setOrigin,
+    setDestination,
+    setTier,
+    setWalkingDistanceM,
+  } = useOrderDraft();
+
+  const [step, setStep] = useState<Step>(() => {
+    if (origin && destination) return 'service';
+    if (origin) return 'dest';
+    return 'origin';
+  });
+  const [mapCenter, setMapCenter] = useState<[number, number]>([35.6892, 51.3890]);
+  const [liveCenter, setLiveCenter] = useState<{ lat: number; lng: number }>({
+    lat: 35.6892,
+    lng: 51.3890,
+  });
+  const [routeCoords, setRouteCoords] = useState<[number, number][]>([]);
+  const [distanceMeters, setDistanceMeters] = useState(0);
+
+  const picking = step === 'origin' || step === 'dest';
+
+  useEffect(() => {
+    if (!origin || !destination) {
+      setRouteCoords([]);
+      setDistanceMeters(0);
+      setWalkingDistanceM(0);
+      return;
+    }
+    let cancelled = false;
+    fetch(
+      `/api/maps/direction?originLat=${origin.lat}&originLng=${origin.lng}&destLat=${destination.lat}&destLng=${destination.lng}`,
+    )
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data.coords?.length) {
+          setRouteCoords(data.coords.map((c: number[]) => [c[0], c[1]] as [number, number]));
+          const d = data.distanceMeters || 0;
+          setDistanceMeters(d);
+          setWalkingDistanceM(d);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [origin, destination, setWalkingDistanceM]);
+
+  const pricingQueries = useQueries({
+    queries: (['four_wheel', 'two_wheel', 'on_foot'] as Tier[]).map((t) => ({
+      queryKey: ['pricing', t],
+      queryFn: async () => {
+        const r = await fetch(`/api/orders/pricing?tier=${t}`);
+        if (!r.ok) return null;
+        return r.json();
+      },
+      enabled: step === 'service',
+      staleTime: 60_000,
+    })),
+  });
+
+  const prices = useMemo(() => {
+    const out: Partial<Record<Tier, number | null>> = {};
+    (['four_wheel', 'two_wheel', 'on_foot'] as Tier[]).forEach((t, i) => {
+      out[t] = quoteFromRule(pricingQueries[i]?.data, distanceMeters);
+    });
+    return out;
+  }, [pricingQueries, distanceMeters]);
+
+  const markers = useMemo(() => {
+    const list: Array<{ lat: number; lng: number; icon: 'start' | 'end' }> = [];
+    if (origin && step !== 'origin') list.push({ lat: origin.lat, lng: origin.lng, icon: 'start' });
+    if (destination && step !== 'dest') list.push({ lat: destination.lat, lng: destination.lng, icon: 'end' });
+    return list;
+  }, [origin, destination, step]);
+
+  const onMoveEnd = useCallback((lat: number, lng: number) => {
+    setLiveCenter({ lat, lng });
+  }, []);
+
+  const confirmMapPoint = () => {
+    const pick: SearchResult = {
+      lat: liveCenter.lat,
+      lng: liveCenter.lng,
+      label: step === 'origin' ? 'مبدأ روی نقشه' : 'مقصد روی نقشه',
+      address: '',
+    };
+    if (step === 'origin') {
+      setOrigin(pick);
+      setStep('dest');
+      setMapCenter([liveCenter.lat, liveCenter.lng]);
+    } else if (step === 'dest') {
+      setDestination(pick);
+      setStep('service');
+    }
+  };
+
+  const onSelectOrigin = (r: SearchResult) => {
+    setOrigin(r);
+    setMapCenter([r.lat, r.lng]);
+    setStep('dest');
+  };
+
+  const onSelectDest = (r: SearchResult) => {
+    setDestination(r);
+    setMapCenter([r.lat, r.lng]);
+    setStep('service');
+  };
+
+  const goBack = () => {
+    if (step === 'dest') setStep('origin');
+    else if (step === 'service') setStep('dest');
+    else router.push('/dashboard');
+  };
+
+  const selectedPrice = tier ? prices[tier] : null;
+  const canContinue = !!origin && !!destination && !!tier;
+
+  const sheetTitle =
+    step === 'origin' ? 'مبدأ را مشخص کنید' : step === 'dest' ? 'مقصد را مشخص کنید' : 'انتخاب سرویس';
+
+  const pinLabel = step === 'origin' ? 'مبدأ اینجا' : step === 'dest' ? 'مقصد اینجا' : '';
+
+  return (
+    <div className="order-map-shell">
+      <div className="order-map-plane">
+        <Map
+          center={mapCenter}
+          markers={markers}
+          polyline={step === 'service' ? routeCoords : []}
+          distanceMeters={step === 'service' ? distanceMeters : undefined}
+          onMoveEnd={onMoveEnd}
+          picking={picking}
+          fitPaddingBottom={320}
+          zoom={14}
+        />
+        {picking ? <MapCenterPin label={pinLabel} /> : null}
+      </div>
+
+      <header className="order-topbar">
+        <button type="button" className="order-topbar-back" onClick={goBack} aria-label="بازگشت">
+          ‹
+        </button>
+        <div className="order-topbar-brand">
+          <Logo size={28} />
+          <span>بارو</span>
+        </div>
+        <span className="order-topbar-step">
+          {step === 'origin' ? '۱ از ۳' : step === 'dest' ? '۲ از ۳' : '۳ از ۳'}
+        </span>
+      </header>
+
+      <BottomSheet
+        size={step === 'service' ? 'tall' : 'medium'}
+        title={sheetTitle}
+        footer={
+          step === 'service' ? (
+            <button
+              type="button"
+              className="order-cta"
+              disabled={!canContinue}
+              onClick={() => router.push('/order/details')}
+            >
+              <span>تأیید و ادامه</span>
+              <span className="order-cta-price">
+                {selectedPrice != null ? formatToman(selectedPrice) : 'انتخاب سرویس'}
+              </span>
+            </button>
+          ) : (
+            <button type="button" className="order-cta" onClick={confirmMapPoint}>
+              {step === 'origin' ? 'تأیید مبدأ' : 'تأیید مقصد'}
+            </button>
+          )
+        }
+      >
+        {step === 'origin' && (
+          <div className="order-sheet-stack animate-sheet-in">
+            <div className="addr-row">
+              <span className="addr-dot addr-dot-origin" />
+              <AddressSearch
+                placeholder="جستجوی مبدأ یا جابه‌جایی نقشه"
+                value={origin?.label}
+                onSelect={onSelectOrigin}
+                autoFocus
+              />
+            </div>
+            <p className="order-hint">نقشه را بکشید تا پین روی مبدأ قرار بگیرد، یا آدرس را جستجو کنید.</p>
+          </div>
+        )}
+
+        {step === 'dest' && (
+          <div className="order-sheet-stack animate-sheet-in">
+            <button type="button" className="addr-row is-filled" onClick={() => setStep('origin')}>
+              <span className="addr-dot addr-dot-origin" />
+              <span className="addr-row-text">{origin?.label || 'مبدأ'}</span>
+            </button>
+            <div className="addr-row">
+              <span className="addr-dot addr-dot-dest" />
+              <AddressSearch
+                placeholder="جستجوی مقصد یا جابه‌جایی نقشه"
+                value={destination?.label}
+                onSelect={onSelectDest}
+                autoFocus
+              />
+            </div>
+            <p className="order-hint">پین را روی مقصد بگذارید و تأیید کنید.</p>
+          </div>
+        )}
+
+        {step === 'service' && (
+          <div className="order-sheet-stack animate-sheet-in">
+            <div className="addr-summary">
+              <button type="button" className="addr-row is-filled" onClick={() => setStep('origin')}>
+                <span className="addr-dot addr-dot-origin" />
+                <span className="addr-row-text">{origin?.label}</span>
+              </button>
+              <button type="button" className="addr-row is-filled" onClick={() => setStep('dest')}>
+                <span className="addr-dot addr-dot-dest" />
+                <span className="addr-row-text">{destination?.label}</span>
+              </button>
+            </div>
+            <ServicePicker value={tier} onChange={setTier} prices={prices} />
+            {distanceMeters > 0 && (
+              <p className="order-hint">
+                مسافت پیاده حدود {(distanceMeters / 1000).toFixed(1)} کیلومتر
+              </p>
+            )}
+          </div>
+        )}
+      </BottomSheet>
+    </div>
+  );
+}
