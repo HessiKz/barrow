@@ -51,6 +51,8 @@ export default function NewOrderPage() {
   const [routeCoords, setRouteCoords] = useState<[number, number][]>([]);
   const [distanceMeters, setDistanceMeters] = useState(0);
 
+  const picking = step === 'origin' || step === 'dest';
+
   useEffect(() => {
     if (step !== 'service' || !origin || !destination) return;
     // وقتی مسیر هنوز نیامده، حداقل بین مبدأ و مقصد فیت کن تا نقشه خالی نماند
@@ -60,6 +62,9 @@ export default function NewOrderPage() {
       (origin.lng + destination.lng) / 2,
     ]);
   }, [step, origin, destination, routeCoords.length]);
+
+  useEffect(() => {
+    if (!origin || !destination) {
       setRouteCoords([]);
       setDistanceMeters(0);
       setWalkingDistanceM(0);
