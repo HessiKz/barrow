@@ -166,7 +166,7 @@ export default function NewOrderPage() {
   const sheetTitle =
     step === 'origin' ? 'مبدأ را مشخص کنید' : step === 'dest' ? 'مقصد را مشخص کنید' : 'انتخاب سرویس';
 
-  const pinLabel = step === 'origin' ? 'مبدأ اینجا' : step === 'dest' ? 'مقصد اینجا' : '';
+  const pinLabel = step === 'origin' ? 'مبدأ اینجاست؟' : step === 'dest' ? 'مقصد اینجاست؟' : '';
 
   return (
     <div className="order-map-shell">
