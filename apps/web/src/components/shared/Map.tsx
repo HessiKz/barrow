@@ -16,6 +16,8 @@ interface MapProps {
   picking?: boolean;
   /** Extra bottom padding so route fits above the sheet */
   fitPaddingBottom?: number;
+  /** Decorative / backdrop maps (no drag, zoom, or click) */
+  interactive?: boolean;
 }
 
 const NESHAN_KEY = process.env.NEXT_PUBLIC_NESHAN_API_KEY ?? '';
@@ -95,6 +97,7 @@ export function Map({
   onMoveEnd,
   picking = false,
   fitPaddingBottom = 40,
+  interactive = true,
 }: MapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<import('leaflet').Map | null>(null);
@@ -117,6 +120,17 @@ export function Map({
       if (cancelled || !mapRef.current) return;
       LRef.current = L;
 
+      const interaction = interactive
+        ? {}
+        : {
+            dragging: false,
+            touchZoom: false,
+            scrollWheelZoom: false,
+            doubleClickZoom: false,
+            boxZoom: false,
+            keyboard: false,
+          };
+
       let map: import('leaflet').Map;
       if (neshan && NESHAN_KEY) {
         map = new (L as unknown as {
@@ -130,6 +144,7 @@ export function Map({
           zoom,
           attributionControl: false,
           zoomControl: false,
+          ...interaction,
         });
       } else {
         map = L.map(mapRef.current, {
@@ -137,6 +152,7 @@ export function Map({
           zoom,
           attributionControl: false,
           zoomControl: false,
+          ...interaction,
         });
         L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
           maxZoom: 20,
@@ -145,21 +161,25 @@ export function Map({
         map.getContainer().classList.add('bx-map-cream');
       }
 
-      map.on('click', (e: import('leaflet').LeafletMouseEvent) => {
-        onClickRef.current?.(e.latlng.lat, e.latlng.lng);
-      });
-      map.on('moveend', () => {
-        const c = map.getCenter();
-        onMoveEndRef.current?.(c.lat, c.lng);
-      });
+      if (interactive) {
+        map.on('click', (e: import('leaflet').LeafletMouseEvent) => {
+          onClickRef.current?.(e.latlng.lat, e.latlng.lng);
+        });
+        map.on('moveend', () => {
+          const c = map.getCenter();
+          onMoveEndRef.current?.(c.lat, c.lng);
+        });
+      }
 
       mapInstance.current = map;
       markersLayer.current = L.layerGroup().addTo(map);
       routeLayer.current = L.layerGroup().addTo(map);
       setReady(true);
 
-      const c = map.getCenter();
-      onMoveEndRef.current?.(c.lat, c.lng);
+      if (interactive) {
+        const c = map.getCenter();
+        onMoveEndRef.current?.(c.lat, c.lng);
+      }
 
       requestAnimationFrame(() => map.invalidateSize());
       setTimeout(() => map.invalidateSize(), 200);

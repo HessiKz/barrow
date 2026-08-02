@@ -126,61 +126,63 @@ export default function CourierLoginPage() {
   }, [step]);
 
   return (
-    <div style={{ textAlign: 'center' }}>
-      {error && <div className="error-banner">{error}</div>}
-      {step === 'phone' && (
+    <div className="bx-auth-form">
+      {error ? <div className="bx-auth-error">{error}</div> : null}
+
+      {step === 'phone' ? (
         <>
-          <div style={{ margin: '0 auto 12px', display: 'flex', justifyContent: 'center' }}>
-            <Logo size={56} />
+          <div className="bx-auth-brand">
+            <Logo size={58} />
+            <div className="bx-auth-brand-name">بارو</div>
+            <div className="bx-auth-brand-tag">ورود پیک</div>
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--accent-600)' }}>بارو</div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--ink-500)' }}>پلتفرم پیکان باربری</div>
-          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, margin: '24px 0 6px' }}>ورود به پیکان بارو</h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--ink-700)', marginBottom: 24, lineHeight: 1.5 }}>
-            برای ادامه شماره موبایل خود را وارد کنید
-          </p>
-          <div className="label" style={{ textAlign: 'right', marginBottom: 10 }}>
+          <h1 className="bx-auth-title">ورود پیکان بارو</h1>
+          <p className="bx-auth-sub">شماره موبایل خود را وارد کنید تا کد تأیید برایتان ارسال شود.</p>
+          <label className="bx-auth-label" htmlFor="courier-phone">
             شماره موبایل
-          </div>
+          </label>
           <input
-            className="input"
+            id="courier-phone"
+            className="bx-auth-input"
             type="tel"
             inputMode="numeric"
+            autoComplete="tel"
             placeholder="۰۹۱۲۳۴۵۶۷۸۹"
             value={toPersianDigits(phone)}
             onChange={(e) => setPhone(onlyDigits(e.target.value).slice(0, 11))}
             style={{ direction: 'ltr', textAlign: 'left' }}
           />
-          <button className="btn-primary" style={{ marginTop: 22 }} onClick={handlePhoneSubmit} disabled={loading}>
-            {loading ? 'در حال ارسال…' : 'ارسال کد ←'}
+          <button type="button" className="bx-auth-cta" onClick={handlePhoneSubmit} disabled={loading}>
+            {loading ? 'در حال ارسال…' : 'ارسال کد تأیید'}
           </button>
-          <div style={{ marginTop: 24 }}>
-            <button className="btn-link" onClick={() => router.push('/login')}>
-              ورود به عنوان مشتری ›
+          <div style={{ textAlign: 'center' }}>
+            <button type="button" className="bx-auth-link" onClick={() => router.push('/login')}>
+              ورود به عنوان مشتری
             </button>
           </div>
         </>
-      )}
-      {step === 'otp' && (
+      ) : (
         <>
-          <div style={{ margin: '0 auto 18px', display: 'flex', justifyContent: 'center' }}>
-            <Logo size={44} />
+          <div className="bx-auth-brand">
+            <Logo size={48} />
+            <div className="bx-auth-brand-name">بارو</div>
           </div>
-          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: 6 }}>تأیید شماره موبایل</h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--ink-700)', marginBottom: 18, lineHeight: 1.5 }}>
+          <h1 className="bx-auth-title">کد تأیید را وارد کنید</h1>
+          <p className="bx-auth-sub">
             کد ارسال‌شده به{' '}
             <b style={{ fontWeight: 800, direction: 'ltr', unicodeBidi: 'embed' }}>
-              {phone.slice(0, 4)}...{phone.slice(7)}
+              {toPersianDigits(phone.slice(0, 4))}…{toPersianDigits(phone.slice(7))}
             </b>{' '}
-            را وارد کنید
+            را وارد کنید.
           </p>
-          <div className="otp-row" dir="ltr" style={{ display: 'flex', gap: 8, justifyContent: 'center', margin: '20px 0' }}>
+          <div className="bx-auth-otp">
             {Array.from({ length: DIGITS }).map((_, i) => (
               <input
                 key={i}
                 ref={(el) => {
                   inputRefs.current[i] = el;
                 }}
+                className={`bx-auth-otp-cell${code[i] ? ' is-filled' : ''}`}
                 type="tel"
                 inputMode="numeric"
                 autoComplete={i === 0 ? 'one-time-code' : 'off'}
@@ -189,34 +191,20 @@ export default function CourierLoginPage() {
                 onKeyDown={(e) => handleOtpKey(i, e)}
                 onFocus={(e) => e.target.select()}
                 onPaste={handlePaste}
-                style={{
-                  width: 42,
-                  height: 56,
-                  border: `1.5px solid ${code[i] ? 'var(--accent-600)' : 'var(--cream-300)'}`,
-                  borderRadius: 8,
-                  background: 'var(--cream-50)',
-                  fontSize: '1.4rem',
-                  fontWeight: 800,
-                  color: 'var(--ink-900)',
-                  textAlign: 'center',
-                  outline: 'none',
-                }}
+                aria-label={`رقم ${i + 1}`}
               />
             ))}
           </div>
-          <button className="btn-primary" onClick={() => handleOtpSubmit()} disabled={code.length < DIGITS || loading}>
-            {loading ? 'در حال تأیید…' : 'تأیید و ادامه ←'}
+          <button
+            type="button"
+            className="bx-auth-cta"
+            onClick={() => handleOtpSubmit()}
+            disabled={code.length < DIGITS || loading}
+          >
+            {loading ? 'در حال تأیید…' : 'تأیید و ورود'}
           </button>
         </>
       )}
-      <style>{`
-        .label{font-size:.72rem;font-weight:700;color:var(--ink-500);letter-spacing:.08em}
-        .input{width:100%;padding:14px 16px;background:var(--cream-100);border:1px solid var(--cream-300);border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.95rem;font-weight:500;color:var(--ink-900);outline:none}
-        .btn-primary{width:100%;padding:16px;background:var(--accent-600);color:var(--cream-50);font-family:'Vazirmatn',sans-serif;font-size:.95rem;font-weight:700;border:none;border-radius:8px;cursor:pointer}
-        .btn-primary:disabled{background:var(--cream-300);color:var(--ink-500);cursor:not-allowed}
-        .btn-link{background:none;border:none;color:var(--accent-600);font-size:.85rem;font-weight:600;cursor:pointer;font-family:'Vazirmatn',sans-serif}
-        .error-banner{margin-bottom:12px;padding:10px 16px;border-radius:8px;background:rgba(160,69,69,0.1);color:var(--danger);font-size:.82rem;font-weight:600}
-      `}</style>
     </div>
   );
 }

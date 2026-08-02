@@ -1110,104 +1110,215 @@ body {
 .bx-auth-shell {
   position: relative;
   min-height: 100dvh;
-  max-width: 420px;
+  max-width: 430px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   overflow: hidden;
-  background: #EDE4C8;
+  background: #E8DFC4;
+  font-family: var(--font-sans);
 }
 .bx-auth-map {
   position: absolute;
-  inset: 0 0 42% 0;
+  inset: 0;
   z-index: 0;
-  overflow: hidden;
+}
+.bx-auth-map-canvas,
+.bx-auth-map .map-root,
+.bx-auth-map .leaflet-container {
+  position: absolute !important;
+  inset: 0 !important;
+  height: 100% !important;
+  width: 100% !important;
+}
+.bx-auth-map-fallback {
+  position: absolute;
+  inset: 0;
   background:
-    radial-gradient(ellipse 70% 50% at 30% 40%, rgba(200,134,46,0.22), transparent 55%),
-    radial-gradient(ellipse 50% 40% at 75% 25%, rgba(255,255,255,0.35), transparent 50%),
-    repeating-linear-gradient(
-      0deg,
-      transparent 0,
-      transparent 31px,
-      rgba(180, 160, 110, 0.55) 31px,
-      rgba(180, 160, 110, 0.55) 32px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0,
-      transparent 31px,
-      rgba(180, 160, 110, 0.55) 31px,
-      rgba(180, 160, 110, 0.55) 32px
-    ),
-    linear-gradient(165deg, #F7F0DC 0%, #E8DDB8 48%, #E2D4A8 100%);
+    radial-gradient(ellipse at 40% 30%, #f3e7c8 0%, transparent 55%),
+    linear-gradient(165deg, #efe4c2, #ddd0a8);
 }
-.bx-auth-map::after {
-  content: '';
+.bx-auth-map-fade {
   position: absolute;
-  inset: auto 0 0 0;
-  height: 28%;
-  background: linear-gradient(180deg, transparent, rgba(44, 36, 24, 0.08));
-  pointer-events: none;
-}
-.bx-auth-map-roads {
-  position: absolute;
-  inset: 12% 8% 18% 6%;
-  background:
-    linear-gradient(112deg, transparent 0 44%, rgba(253,252,248,0.75) 44% 56%, transparent 56%),
-    linear-gradient(22deg, transparent 0 46%, rgba(200,134,46,0.28) 46% 54%, transparent 54%),
-    linear-gradient(-38deg, transparent 0 47%, rgba(122,110,84,0.16) 47% 53%, transparent 53%);
-  border-radius: 28px;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
-}
-.bx-auth-map-pin {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  background: var(--accent-600);
-  border: 3px solid #FDFCF8;
-  box-shadow: 0 8px 18px rgba(200,134,46,0.4);
-  z-index: 2;
-  animation: authPinBob 2.4s ease-in-out infinite;
-}
-.bx-auth-map-pin-a { top: 32%; right: 36%; }
-.bx-auth-map-pin-b {
-  top: 50%;
-  right: 56%;
-  background: #16A34A;
-  animation-delay: 0.4s;
-}
-.bx-auth-map-route {
-  position: absolute;
-  top: 36%;
-  right: 40%;
-  width: 96px;
-  height: 58px;
-  border: 3px dashed rgba(200,134,46,0.65);
-  border-radius: 44px 0 44px 0;
-  border-left: none;
-  border-bottom: none;
-  transform: rotate(16deg);
-  opacity: 0.95;
+  inset: 0;
   z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(44, 36, 24, 0.08) 0%, transparent 18%),
+    linear-gradient(180deg, transparent 42%, rgba(253, 252, 248, 0.55) 68%, var(--cream-50) 92%);
 }
-@keyframes authPinBob {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -4px; }
-}
-.bx-auth-card {
+.bx-auth-sheet {
   position: relative;
   z-index: 2;
-  margin: 0 auto;
   width: 100%;
-  max-width: 420px;
+  margin-top: auto;
   border-radius: 28px 28px 0 0;
   background: var(--cream-50);
-  box-shadow: 0 -16px 40px rgba(44, 36, 24, 0.16);
-  padding: 28px 20px calc(28px + env(safe-area-inset-bottom, 0px));
-  animation: sheetRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: 0 -18px 48px rgba(44, 36, 24, 0.18);
+  padding: 10px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  animation: sheetRise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bx-auth-sheet::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cream-300);
+  margin: 4px auto 18px;
+}
+.bx-auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 22px;
+}
+.bx-auth-brand-name {
+  font-size: 1.85rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--accent-600);
+  line-height: 1;
+}
+.bx-auth-brand-tag {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-500);
+}
+.bx-auth-title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink-900);
+  text-align: center;
+}
+.bx-auth-sub {
+  margin: 0 0 22px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink-500);
+  line-height: 1.6;
+  text-align: center;
+}
+.bx-auth-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-500);
+  text-align: right;
+}
+.bx-auth-input {
+  width: 100%;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--cream-300);
+  background: var(--cream-100);
+  color: var(--ink-900);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.bx-auth-input:focus {
+  border-color: var(--accent-600);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-600) 18%, transparent);
+  background: var(--cream-50);
+}
+.bx-auth-cta {
+  width: 100%;
+  margin-top: 16px;
+  padding: 15px 16px;
+  border: none;
+  border-radius: 14px;
+  background: var(--accent-600);
+  color: var(--cream-50);
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+}
+.bx-auth-cta:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-600) 92%, #000);
+}
+.bx-auth-cta:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.bx-auth-cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.bx-auth-link {
+  display: inline-flex;
+  margin-top: 18px;
+  background: none;
+  border: none;
+  color: var(--accent-600);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+.bx-auth-muted {
+  margin-top: 14px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-500);
+  line-height: 1.5;
+  text-align: center;
+}
+.bx-auth-error {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 10%, var(--cream-50));
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+.bx-auth-otp {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 8px 0 4px;
+  direction: ltr;
+}
+.bx-auth-otp-cell {
+  width: 44px;
+  height: 54px;
+  border-radius: 12px;
+  border: 1.5px solid var(--cream-300);
+  background: var(--cream-50);
+  color: var(--ink-900);
+  font-family: inherit;
+  font-size: 1.35rem;
+  font-weight: 800;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.bx-auth-otp-cell.is-filled,
+.bx-auth-otp-cell:focus {
+  border-color: var(--accent-600);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-600) 16%, transparent);
+}
+.bx-auth-ghost {
+  display: inline-flex;
+  margin-top: 14px;
+  background: none;
+  border: none;
+  color: var(--ink-500);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
 }
 
 .bx-track-shell {

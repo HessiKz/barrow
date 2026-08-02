@@ -69,7 +69,6 @@ export default function LoginPage() {
         submitting.current = false;
         return;
       }
-      // Full navigation so middleware sees the new session cookie reliably.
       window.location.assign('/dashboard');
     } catch {
       setError('ارتباط با سرور برقرار نشد');
@@ -127,131 +126,64 @@ export default function LoginPage() {
   }, [step]);
 
   return (
-    <div style={{ textAlign: 'center' }}>
-      {error && (
-        <div
-          style={{
-            marginBottom: 12,
-            padding: '10px 16px',
-            borderRadius: 8,
-            background: 'rgba(160,69,69,0.1)',
-            color: 'var(--danger)',
-            fontSize: '0.82rem',
-            fontWeight: 600,
-          }}
-        >
-          {error}
-        </div>
-      )}
-      {step === 'phone' && (
+    <div className="bx-auth-form">
+      {error ? <div className="bx-auth-error">{error}</div> : null}
+
+      {step === 'phone' ? (
         <>
-          <div style={{ margin: '0 auto 12px', display: 'flex', justifyContent: 'center' }}>
-            <Logo size={56} />
+          <div className="bx-auth-brand">
+            <Logo size={58} />
+            <div className="bx-auth-brand-name">بارو</div>
+            <div className="bx-auth-brand-tag">باربری پیاده</div>
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--accent-600)' }}>بارو</div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--ink-500)' }}>باربری پیاده</div>
-          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, margin: '24px 0 6px' }}>ورود به بارو</h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--ink-700)', marginBottom: 24, lineHeight: 1.5 }}>
-            برای ادامه شماره موبایل خود را وارد کنید
-          </p>
-          <div
-            style={{
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              color: 'var(--ink-500)',
-              letterSpacing: '0.08em',
-              textAlign: 'right',
-              marginBottom: 10,
-            }}
-          >
+          <h1 className="bx-auth-title">ورود به بارو</h1>
+          <p className="bx-auth-sub">شماره موبایل خود را وارد کنید تا کد تأیید برایتان ارسال شود.</p>
+          <label className="bx-auth-label" htmlFor="login-phone">
             شماره موبایل
-          </div>
+          </label>
           <input
-            className="input"
+            id="login-phone"
+            className="bx-auth-input"
             type="tel"
             inputMode="numeric"
+            autoComplete="tel"
             placeholder="۰۹۱۲۳۴۵۶۷۸۹"
             value={toPersianDigits(phone)}
             onChange={(e) => setPhone(onlyDigits(e.target.value).slice(0, 11))}
-            style={{
-              direction: 'ltr',
-              textAlign: 'left',
-              width: '100%',
-              padding: '14px 16px',
-              background: 'var(--cream-100)',
-              border: '1px solid var(--cream-300)',
-              borderRadius: 8,
-              fontFamily: 'Vazirmatn,sans-serif',
-              fontSize: '0.95rem',
-              fontWeight: 500,
-              color: 'var(--ink-900)',
-              outline: 'none',
-            }}
+            style={{ direction: 'ltr', textAlign: 'left' }}
           />
-          <button
-            onClick={handlePhoneSubmit}
-            disabled={loading}
-            style={{
-              width: '100%',
-              padding: 16,
-              marginTop: 22,
-              background: 'var(--accent-600)',
-              color: 'var(--cream-50)',
-              fontFamily: 'Vazirmatn,sans-serif',
-              fontSize: '0.95rem',
-              fontWeight: 700,
-              border: 'none',
-              borderRadius: 8,
-              cursor: 'pointer',
-            }}
-          >
-            {loading ? 'در حال ارسال…' : 'ارسال کد ←'}
+          <button type="button" className="bx-auth-cta" onClick={handlePhoneSubmit} disabled={loading}>
+            {loading ? 'در حال ارسال…' : 'ارسال کد تأیید'}
           </button>
-          <div style={{ marginTop: 24 }}>
-            <button
-              onClick={() => router.push('/courier-login')}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--accent-600)',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                fontFamily: 'Vazirmatn,sans-serif',
-              }}
-            >
-              ورود به عنوان پیک ›
+          <div style={{ textAlign: 'center' }}>
+            <button type="button" className="bx-auth-link" onClick={() => router.push('/courier-login')}>
+              ورود به عنوان پیک
             </button>
           </div>
-          <div style={{ marginTop: 14, fontSize: '0.72rem', color: 'var(--ink-500)' }}>
-            با ورود شما قوانین و شرایط بارو را می‌پذیرید
-          </div>
+          <p className="bx-auth-muted">با ورود، قوانین و شرایط بارو را می‌پذیرید.</p>
         </>
-      )}
-      {step === 'otp' && (
+      ) : (
         <>
-          <div style={{ margin: '0 auto 18px', display: 'flex', justifyContent: 'center' }}>
-            <Logo size={44} />
+          <div className="bx-auth-brand">
+            <Logo size={48} />
+            <div className="bx-auth-brand-name">بارو</div>
           </div>
-          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: 6 }}>تأیید شماره موبایل</h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--ink-700)', marginBottom: 18, lineHeight: 1.5 }}>
+          <h1 className="bx-auth-title">کد تأیید را وارد کنید</h1>
+          <p className="bx-auth-sub">
             کد ارسال‌شده به{' '}
             <b style={{ fontWeight: 800, direction: 'ltr', unicodeBidi: 'embed' }}>
-              {phone.slice(0, 4)}...{phone.slice(7)}
+              {toPersianDigits(phone.slice(0, 4))}…{toPersianDigits(phone.slice(7))}
             </b>{' '}
-            را وارد کنید
+            را وارد کنید.
           </p>
-          <div
-            className="otp-row"
-            dir="ltr"
-            style={{ display: 'flex', gap: 8, justifyContent: 'center', margin: '20px 0' }}
-          >
+          <div className="bx-auth-otp">
             {Array.from({ length: DIGITS }).map((_, i) => (
               <input
                 key={i}
                 ref={(el) => {
                   inputRefs.current[i] = el;
                 }}
+                className={`bx-auth-otp-cell${code[i] ? ' is-filled' : ''}`}
                 type="tel"
                 inputMode="numeric"
                 autoComplete={i === 0 ? 'one-time-code' : 'off'}
@@ -260,60 +192,32 @@ export default function LoginPage() {
                 onKeyDown={(e) => handleOtpKey(i, e)}
                 onFocus={(e) => e.target.select()}
                 onPaste={handlePaste}
-                style={{
-                  width: 42,
-                  height: 56,
-                  border: `1.5px solid ${code[i] ? 'var(--accent-600)' : 'var(--cream-300)'}`,
-                  borderRadius: 8,
-                  background: 'var(--cream-50)',
-                  fontSize: '1.4rem',
-                  fontWeight: 800,
-                  color: 'var(--ink-900)',
-                  textAlign: 'center',
-                  outline: 'none',
-                }}
+                aria-label={`رقم ${i + 1}`}
               />
             ))}
           </div>
           <button
+            type="button"
+            className="bx-auth-cta"
             onClick={() => handleOtpSubmit()}
             disabled={code.length < DIGITS || loading}
-            style={{
-              width: '100%',
-              padding: 16,
-              background: code.length < DIGITS || loading ? 'var(--cream-300)' : 'var(--accent-600)',
-              color: 'var(--cream-50)',
-              fontFamily: 'Vazirmatn,sans-serif',
-              fontSize: '0.95rem',
-              fontWeight: 700,
-              border: 'none',
-              borderRadius: 8,
-              cursor: code.length < DIGITS || loading ? 'not-allowed' : 'pointer',
-            }}
           >
-            {loading ? 'در حال تأیید…' : 'تأیید و ادامه ←'}
+            {loading ? 'در حال تأیید…' : 'تأیید و ورود'}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setStep('phone');
-              setCode('');
-              setError('');
-              submitting.current = false;
-            }}
-            style={{
-              marginTop: 14,
-              background: 'none',
-              border: 'none',
-              color: 'var(--ink-500)',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontFamily: 'Vazirmatn,sans-serif',
-            }}
-          >
-            تغییر شماره موبایل
-          </button>
+          <div style={{ textAlign: 'center' }}>
+            <button
+              type="button"
+              className="bx-auth-ghost"
+              onClick={() => {
+                setStep('phone');
+                setCode('');
+                setError('');
+                submitting.current = false;
+              }}
+            >
+              تغییر شماره موبایل
+            </button>
+          </div>
         </>
       )}
     </div>
