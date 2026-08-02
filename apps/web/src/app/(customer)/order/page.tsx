@@ -112,47 +112,45 @@ export default function NewOrderPage() {
     setLiveCenter({ lat, lng });
   }, []);
 
-  const placePoint = useCallback(
-    (lat: number, lng: number, via: 'click' | 'confirm') => {
-      const pick: SearchResult = {
-        lat,
-        lng,
-        label: step === 'origin' ? 'مبدأ روی نقشه' : 'مقصد روی نقشه',
-        address: '',
-      };
-      setLiveCenter({ lat, lng });
-      setMapCenter([lat, lng]);
-      if (step === 'origin') {
-        setOrigin(pick);
-        setStep('dest');
-      } else if (step === 'dest') {
-        setDestination(pick);
-        setStep('service');
-      }
-    },
-    [step, setOrigin, setDestination],
-  );
-
+  /** کلیک فقط نقطهٔ پیشنهادی را جابه‌جا می‌کند؛ ثبت نهایی با دکمهٔ تأیید */
   const onMapClick = useCallback(
     (lat: number, lng: number) => {
-      if (step === 'origin' || step === 'dest') placePoint(lat, lng, 'click');
+      if (step !== 'origin' && step !== 'dest') return;
+      setLiveCenter({ lat, lng });
+      setMapCenter([lat, lng]);
     },
-    [step, placePoint],
+    [step],
   );
 
   const confirmMapPoint = () => {
-    placePoint(liveCenter.lat, liveCenter.lng, 'confirm');
+    if (step !== 'origin' && step !== 'dest') return;
+    const pick: SearchResult = {
+      lat: liveCenter.lat,
+      lng: liveCenter.lng,
+      label: step === 'origin' ? 'مبدأ روی نقشه' : 'مقصد روی نقشه',
+      address: '',
+    };
+    setMapCenter([liveCenter.lat, liveCenter.lng]);
+    if (step === 'origin') {
+      setOrigin(pick);
+      setStep('dest');
+    } else {
+      setDestination(pick);
+      setStep('service');
+    }
   };
 
   const onSelectOrigin = (r: SearchResult) => {
     setOrigin(r);
     setMapCenter([r.lat, r.lng]);
+    setLiveCenter({ lat: r.lat, lng: r.lng });
     setStep('dest');
   };
 
   const onSelectDest = (r: SearchResult) => {
     setDestination(r);
     setMapCenter([r.lat, r.lng]);
+    setLiveCenter({ lat: r.lat, lng: r.lng });
     setStep('service');
   };
 
@@ -218,7 +216,7 @@ export default function NewOrderPage() {
             </button>
           ) : (
             <button type="button" className="order-cta" onClick={confirmMapPoint}>
-              {step === 'origin' ? 'تأیید مبدأ' : 'تأیید مقصد'}
+              {step === 'origin' ? 'تأیید مبدأ همین‌جا' : 'تأیید مقصد همین‌جا'}
             </button>
           )
         }
@@ -234,7 +232,9 @@ export default function NewOrderPage() {
                 autoFocus
               />
             </div>
-            <p className="order-hint">روی نقشه بزنید، یا نقشه را بکشید و «تأیید مبدأ» را بزنید.</p>
+            <p className="order-hint">
+              روی نقشه بزنید یا بکشید تا پین روی مبدأ بنشیند، بعد «تأیید مبدأ همین‌جا» را بزنید.
+            </p>
           </div>
         )}
 
@@ -253,7 +253,9 @@ export default function NewOrderPage() {
                 autoFocus
               />
             </div>
-            <p className="order-hint">روی نقشه بزنید تا مقصد مشخص شود، یا پین را جا‌به‌جا کنید.</p>
+            <p className="order-hint">
+              روی نقشه بزنید یا بکشید تا پین روی مقصد بنشیند، بعد «تأیید مقصد همین‌جا» را بزنید.
+            </p>
           </div>
         )}
 
