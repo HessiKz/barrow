@@ -1,10 +1,18 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
 import { QueryProvider } from '@/components/providers/QueryProvider';
+import { CourierBottomNav } from '@/components/layouts/CourierBottomNav';
 
 export default function CourierLayout({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const hideNav = path.startsWith('/courier/register') || path.startsWith('/courier/kyc');
+
   return (
     <QueryProvider>
-      <main className="mx-auto min-h-screen bg-cream-50" dir="rtl" style={{ maxWidth: 420, fontFamily: 'Vazirmatn, sans-serif' }}>
+      <main className="courier-shell" dir="rtl">
         {children}
+        {!hideNav ? <CourierBottomNav /> : null}
       </main>
     </QueryProvider>
   );

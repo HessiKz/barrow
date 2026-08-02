@@ -1,19 +1,73 @@
-'use client';import Link from'next/link';import{useQuery}from'@tanstack/react-query';import{formatToman}from'@barrow/types';
-export default function Earnings(){
-const{data:stats}=useQuery({queryKey:['courier-stats'],queryFn:async()=>(await fetch('/api/courier/stats')).json()});
-const totalEarnings=stats?.totalEarnings??0;
-return(<>
-<div className="hdr"><button className="back" type="button" onClick={()=>window.history.back()}>‹</button><span className="hdr-title">درآمد پیک</span></div>
-<div className="body">
-<div className="label first">دوره</div>
-<div className="period-tabs"><div className="period-tab">امروز</div><div className="period-tab active">هفته</div><div className="period-tab">ماه</div><div className="period-tab">کل</div></div>
-{!stats?<div style={{textAlign:'center',padding:'40px 20px',color:'var(--ink-500)',fontSize:'.85rem',fontWeight:600}}>در حال بارگذاری...</div>:<>
-<div className="card accent">
-<div className="card-row"><span className="card-row-label">درآمد ناخالص</span><span className="card-row-val">{formatToman(totalEarnings)}</span></div>
-<div className="card-row"><span className="card-row-label">کسر کارمزد (۳٪)</span><span className="card-row-val" style={{color:'var(--danger)'}}>−{formatToman(Math.round(totalEarnings*0.03))}</span></div>
-<div className="card-row"><span className="card-row-label">درآمد خالص</span><span className="card-row-val" style={{color:'var(--accent-600)'}}>{formatToman(Math.round(totalEarnings*0.97))}</span></div>
-</div>
-</>}
-</div>
-<div className="tab-bar"><Link href="/courier/orders"><div className="tab"><div className="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg></div><span className="tab-label">سفارش‌ها</span></div></Link><Link href="/courier/history"><div className="tab"><div className="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="7" cy="10" r="1.2" fill="currentColor"/><line x1="11" y1="10" x2="17" y2="10"/><circle cx="7" cy="15" r="1.2" fill="currentColor"/><line x1="11" y1="15" x2="15" y2="15"/></svg></div><span className="tab-label">سابقه</span></div></Link><Link href="/courier"><div className="tab"><div className="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><path d="M14 11h6v4h-6a2 2 0 0 1 0-4z"/><circle cx="16.5" cy="13" r="1" fill="currentColor"/></svg></div><span className="tab-label">خانه</span></div></Link><Link href="/courier/profile"><div className="tab"><div className="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 22 C4 16 8 14 12 14 C16 14 20 16 20 22"/></svg></div><span className="tab-label">پروفایل</span></div></Link></div>
-<style>{`.hdr{display:flex;align-items:center;padding:8px 20px 12px;border-bottom:1px solid var(--cream-200);gap:8px}.back{font-size:1.8rem;font-weight:600;color:var(--accent-600);cursor:pointer;line-height:1}.hdr-title{font-size:1rem;font-weight:800;color:var(--ink-900);flex:1}.body{padding:20px}.label{font-size:.72rem;font-weight:700;color:var(--ink-500);letter-spacing:.08em;margin:16px 0 10px}.label.first{margin-top:0}.period-tabs{display:flex;gap:4px;margin-bottom:16px}.period-tab{padding:8px 0;flex:1;text-align:center;font-size:.8rem;font-weight:700;color:var(--ink-500);background:var(--cream-100);border-radius:8px;cursor:pointer}.period-tab.active{background:var(--accent-600);color:var(--cream-50)}.card{background:var(--cream-100);border:1px solid var(--cream-200);border-radius:8px;padding:16px;margin-bottom:16px}.card.accent{border-color:var(--accent-600);background:rgba(200,134,46,0.04)}.card-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0}.card-row+.card-row{border-top:1px solid var(--cream-200)}.card-row-label{font-size:.78rem;font-weight:600;color:var(--ink-500)}.card-row-val{font-size:.9rem;font-weight:800;color:var(--ink-900);font-variant-numeric:tabular-nums}.tab-bar{position:sticky;bottom:0;left:0;right:0;height:64px;background:var(--cream-50);border-top:1px solid var(--cream-200);display:flex;z-index:10}.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;position:relative}.tab-icon svg{width:22px;height:22px;stroke:var(--ink-300);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}.tab-label{font-size:.62rem;font-weight:600;color:var(--ink-300)}.tab.active .tab-icon svg{stroke:var(--accent-600)}.tab.active .tab-label{color:var(--accent-600)}.tab.active::before{content:'';position:absolute;top:0;left:30%;right:30%;height:3px;background:var(--accent-600)}`}</style></>);}
+'use client';
+
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { AppHeader } from '@/components/snapp/AppHeader';
+import { formatToman } from '@barrow/types';
+
+type Period = 'today' | 'week' | 'month' | 'all';
+
+export default function Earnings() {
+  const [period, setPeriod] = useState<Period>('week');
+  const { data: stats } = useQuery({
+    queryKey: ['courier-stats'],
+    queryFn: async () => (await fetch('/api/courier/stats')).json(),
+  });
+
+  const gross =
+    period === 'today'
+      ? stats?.todayEarnings ?? 0
+      : period === 'week'
+        ? stats?.weekEarnings ?? stats?.totalEarnings ?? 0
+        : period === 'month'
+          ? stats?.monthEarnings ?? stats?.totalEarnings ?? 0
+          : stats?.totalEarnings ?? 0;
+  const fee = Math.round(gross * 0.03);
+  const net = Math.max(0, gross - fee);
+
+  return (
+    <>
+      <AppHeader title="درآمد" brand={false} backHref="/courier" />
+      <div className="bx-page">
+        <div className="bx-chip-row" style={{ marginBottom: 14 }}>
+          {(
+            [
+              ['today', 'امروز'],
+              ['week', 'هفته'],
+              ['month', 'ماه'],
+              ['all', 'کل'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`bx-chip${period === key ? ' is-active' : ''}`}
+              onClick={() => setPeriod(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {!stats ? (
+          <div className="bx-empty">در حال بارگذاری…</div>
+        ) : (
+          <div className="bx-panel">
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--cream-200)' }}>
+              <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>درآمد ناخالص</span>
+              <strong>{formatToman(gross)}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--cream-200)' }}>
+              <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>کسر کارمزد</span>
+              <strong style={{ color: 'var(--danger)' }}>−{formatToman(fee)}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0 4px' }}>
+              <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>خالص دریافتی</span>
+              <strong className="bx-price" style={{ fontSize: '1.05rem' }}>{formatToman(net)}</strong>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

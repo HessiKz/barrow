@@ -3,138 +3,96 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Logo } from '@/components/brand/Logo';
+import { GariIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
 
 export default function LandingPage() {
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => { setLoaded(true); }, []);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: '#FAF6EC',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '24px',
-      fontFamily: 'Vazirmatn, sans-serif',
-      overflow: 'hidden',
-    }}>
-      {/* Animated logo */}
-      <div style={{
-        opacity: loaded ? 1 : 0,
-        transform: loaded ? 'translateY(0)' : 'translateY(20px)',
-        transition: 'all 0.8s cubic-bezier(0.16, 1, 0.3, 1)',
-        marginBottom: 16,
-      }}>
-        <Logo size={72} />
-      </div>
+    <div className={`bx-landing${ready ? ' is-ready' : ''}`} dir="rtl">
+      <div className="bx-landing-map" aria-hidden />
+      <div className="bx-landing-sheet">
+        <div className="bx-landing-handle" />
+        <div className="bx-landing-brand">
+          <Logo size={56} />
+          <h1>بارو</h1>
+          <p>ارسال بار با پیک پیاده، دوچرخ و گاری</p>
+        </div>
 
-      {/* Brand name */}
-      <div style={{
-        opacity: loaded ? 1 : 0,
-        transform: loaded ? 'translateY(0)' : 'translateY(20px)',
-        transition: 'all 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s',
-      }}>
-        <h1 style={{
-          fontSize: '2.8rem',
-          fontWeight: 900,
-          color: '#C8862E',
-          letterSpacing: '-0.03em',
-          margin: 0,
-        }}>بارو</h1>
-        <p style={{
-          fontSize: '0.9rem',
-          color: '#7A6E54',
-          textAlign: 'center',
-          marginTop: 4,
-          fontWeight: 600,
-        }}>باربری پیاده — تهران</p>
-      </div>
+        <div className="bx-service-grid" style={{ marginBottom: 18 }}>
+          <div className="bx-service">
+            <span className="bx-service-icon"><GariIcon size={26} /></span>
+            گاری
+          </div>
+          <div className="bx-service">
+            <span className="bx-service-icon"><DollyIcon size={26} /></span>
+            دوچرخ
+          </div>
+          <div className="bx-service">
+            <span className="bx-service-icon"><WalkIcon size={26} /></span>
+            پیاده
+          </div>
+        </div>
 
-      {/* Tagline */}
-      <div style={{
-        opacity: loaded ? 1 : 0,
-        transform: loaded ? 'translateY(0)' : 'translateY(20px)',
-        transition: 'all 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.4s',
-        textAlign: 'center',
-        maxWidth: 280,
-        margin: '32px 0 48px',
-        lineHeight: 1.6,
-        fontSize: '0.95rem',
-        color: '#4A3F2E',
-      }}>
-        سفارش باربری با پیک‌های پیاده، دوچرخ و گاری در تهران
-      </div>
-
-      {/* CTA buttons */}
-      <div style={{
-        opacity: loaded ? 1 : 0,
-        transform: loaded ? 'translateY(0)' : 'translateY(20px)',
-        transition: 'all 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.6s',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        width: '100%',
-        maxWidth: 280,
-      }}>
-        <Link href="/login" style={{
-          display: 'block',
-          width: '100%',
-          padding: '16px 24px',
-          background: '#C8862E',
-          color: '#FDFCF8',
-          fontSize: '1rem',
-          fontWeight: 700,
-          border: 'none',
-          borderRadius: 8,
-          textAlign: 'center',
-          textDecoration: 'none',
-        }}>
-          ورود مشتریان
+        <Link href="/login" className="bx-btn">
+          ورود و ارسال بار
         </Link>
-        <Link href="/courier-login" style={{
-          display: 'block',
-          width: '100%',
-          padding: '14px 24px',
-          background: '#FDFCF8',
-          color: '#2C2418',
-          fontSize: '0.95rem',
-          fontWeight: 700,
-          border: '1px solid #C8862E',
-          borderRadius: 8,
-          textAlign: 'center',
-          textDecoration: 'none',
-        }}>
+        <Link href="/courier-login" className="bx-btn bx-btn-ghost" style={{ marginTop: 10 }}>
           ورود پیکان
         </Link>
       </div>
 
-      {/* Animated background shapes */}
-      <div style={{
-        position: 'fixed',
-        bottom: -60,
-        right: -60,
-        width: 200,
-        height: 200,
-        borderRadius: '50%',
-        background: '#EDE3C4',
-        opacity: loaded ? 0.6 : 0,
-        transform: loaded ? 'scale(1)' : 'scale(0.5)',
-        transition: 'all 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.3s',
-      }} />
-      <div style={{
-        position: 'fixed',
-        top: -80,
-        left: -80,
-        width: 280,
-        height: 280,
-        borderRadius: '50%',
-        background: '#EFE8D4',
-        opacity: loaded ? 0.4 : 0,
-        transform: loaded ? 'scale(1)' : 'scale(0.5)',
-        transition: 'all 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.5s',
-      }} />
+      <style>{`
+        .bx-landing {
+          position: relative;
+          min-height: 100dvh;
+          max-width: 420px;
+          margin: 0 auto;
+          overflow: hidden;
+          font-family: 'Vazirmatn', sans-serif;
+          background: var(--cream-100);
+        }
+        .bx-landing-map {
+          position: absolute;
+          inset: 0 0 38% 0;
+          background:
+            radial-gradient(circle at 30% 40%, rgba(200,134,46,0.16), transparent 40%),
+            radial-gradient(circle at 70% 30%, rgba(232,178,101,0.2), transparent 35%),
+            repeating-linear-gradient(0deg, transparent, transparent 28px, rgba(237,227,196,0.55) 28px, rgba(237,227,196,0.55) 29px),
+            repeating-linear-gradient(90deg, transparent, transparent 28px, rgba(237,227,196,0.55) 28px, rgba(237,227,196,0.55) 29px),
+            #F5EFD9;
+          opacity: 0;
+          transform: scale(1.04);
+          transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22,1,0.36,1);
+        }
+        .bx-landing.is-ready .bx-landing-map { opacity: 1; transform: scale(1); }
+        .bx-landing-sheet {
+          position: absolute;
+          inset-inline: 0;
+          bottom: 0;
+          border-radius: 28px 28px 0 0;
+          background: var(--cream-50);
+          box-shadow: 0 -16px 40px rgba(44,36,24,0.14);
+          padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+          transform: translateY(24px);
+          opacity: 0;
+          transition: transform 0.55s cubic-bezier(0.22,1,0.36,1), opacity 0.45s ease;
+        }
+        .bx-landing.is-ready .bx-landing-sheet { transform: translateY(0); opacity: 1; }
+        .bx-landing-handle {
+          width: 42px; height: 4px; border-radius: 999px;
+          background: var(--cream-300); margin: 4px auto 16px;
+        }
+        .bx-landing-brand { text-align: center; margin-bottom: 18px; }
+        .bx-landing-brand h1 {
+          margin: 10px 0 4px; font-size: 2.2rem; font-weight: 900;
+          color: var(--accent-600); letter-spacing: -0.03em;
+        }
+        .bx-landing-brand p {
+          margin: 0; color: var(--ink-500); font-size: 0.88rem; font-weight: 600;
+        }
+      `}</style>
     </div>
   );
 }
