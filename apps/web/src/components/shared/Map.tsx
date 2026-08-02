@@ -90,16 +90,21 @@ export function Map({
         zoomAnimation: true,
       });
 
-      // تایل پایدار (Voyager) — SDK نشان بعد از fitBounds تایل‌ها را می‌کشد
-      const tiles = L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-        {
-          maxZoom: 20,
-          subdomains: 'abcd',
-          updateWhenIdle: true,
-          keepBuffer: 4,
-        },
-      ).addTo(map);
+      // تایل از دامنهٔ خودمان (پروکسی) — CDNهای خارجی در کلاینت ایران اغلب لود نمی‌شوند
+      const tiles = L.tileLayer('/api/maps/tiles/{z}/{x}/{y}', {
+        maxZoom: 20,
+        tileSize: 256,
+        zoomOffset: 0,
+        updateWhenIdle: false,
+        updateWhenZooming: true,
+        keepBuffer: 6,
+        crossOrigin: true,
+        errorTileUrl:
+          'data:image/svg+xml,' +
+          encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect fill="#E8F0E2" width="256" height="256"/></svg>`,
+          ),
+      }).addTo(map);
       tileLayerRef.current = tiles;
 
       if (interactive) {
@@ -280,15 +285,14 @@ export function Map({
         .map-root .leaflet-container {
           height: 100% !important;
           width: 100% !important;
-          background: #E9F0E4 !important;
+          background: #E8F0E2 !important;
           font-family: 'Vazirmatn', Tahoma, sans-serif !important;
           z-index: 0;
         }
-        .map-root .leaflet-tile-pane { z-index: 200 !important; }
-        .map-root .leaflet-overlay-pane { z-index: 400 !important; }
-        .map-root .leaflet-marker-pane { z-index: 600 !important; }
-        .map-root .leaflet-tile {
-          filter: saturate(1.04) contrast(1.02);
+        .map-root .leaflet-container img.leaflet-tile {
+          /* جلوگیری از تایل نامرئی بعد از fitBounds روی بعضی مرورگرها */
+          max-width: none !important;
+          max-height: none !important;
         }
         .map-root.is-picking .leaflet-container { cursor: crosshair !important; }
         .map-root .leaflet-control-zoom,
