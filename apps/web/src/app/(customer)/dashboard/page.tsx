@@ -182,6 +182,9 @@ export default function CustomerDashboard() {
           height: 52px;
           display: grid;
           place-items: center;
+          border-radius: 14px;
+          background: #ffffff;
+          box-shadow: inset 0 0 0 1px rgba(44, 36, 24, 0.06);
         }
         .bx-home-service-label {
           font-size: 0.82rem;
