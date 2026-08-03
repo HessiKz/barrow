@@ -4,25 +4,39 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
-import { GariIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
-import { formatToman } from '@barrow/types';
+import { GariIcon, DollyIcon, WalkIcon, TierIcon } from '@/components/icons/TierIcon';
+import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
 
 const ACTIVE = ['placed', 'matched', 'picked_up', 'in_transit', 'weight_dispute_pending'];
 
+const SERVICES: Array<{ key: Tier; label: string; hint: string }> = [
+  { key: 'four_wheel', label: 'گاری', hint: 'بار بزرگ‌تر' },
+  { key: 'two_wheel', label: 'دوچرخه', hint: 'متوسط و سریع' },
+  { key: 'on_foot', label: 'پیاده', hint: 'سبک و نزدیک' },
+];
+
 function statusLabel(s: string) {
   const map: Record<string, string> = {
-    placed: 'در انتظار پیک',
-    matched: 'پیک پیدا شد',
+    placed: 'در انتظار سفیر',
+    matched: 'سفیر پیدا شد',
     picked_up: 'دریافت شد',
     in_transit: 'در مسیر',
     delivered: 'تحویل شد',
     cancelled: 'لغو شد',
+    weight_dispute_pending: 'اختلاف وزن',
   };
   return map[s] || s;
 }
 
+function displayName(profile: { fullName?: string | null; phone?: string } | undefined) {
+  const n = profile?.fullName?.trim();
+  if (n) return n;
+  return 'فرستنده';
+}
+
 export default function CustomerDashboard() {
   const router = useRouter();
+  const setTier = useOrderDraft((s) => s.setTier);
   const { data: profile } = useQuery({
     queryKey: ['profile'],
     queryFn: async () => (await fetch('/api/auth/me')).json(),
@@ -31,15 +45,15 @@ export default function CustomerDashboard() {
     queryKey: ['orders'],
     queryFn: async () => (await fetch('/api/orders')).json(),
   });
-  const { data: wallet } = useQuery({
-    queryKey: ['wallet'],
-    queryFn: async () => (await fetch('/api/wallet')).json(),
-  });
 
   const list = Array.isArray(orders) ? orders : [];
-  const active = list.find((o: any) => ACTIVE.includes(o.status));
-  const recent = list.slice(0, 4);
-  const name = profile?.fullName || profile?.phone || 'کاربر';
+  const active = list.find((o: { status: string }) => ACTIVE.includes(o.status));
+  const name = displayName(profile);
+
+  const startOrder = (tier?: Tier) => {
+    if (tier) setTier(tier);
+    router.push('/order');
+  };
 
   return (
     <>
@@ -55,95 +69,133 @@ export default function CustomerDashboard() {
       />
 
       <div className="bx-page">
-        <div style={{ marginBottom: 14 }}>
+        <div style={{ marginBottom: 16 }}>
           <div style={{ fontSize: '0.78rem', color: 'var(--ink-500)', fontWeight: 600 }}>سلام</div>
-          <div style={{ fontSize: '1.15rem', fontWeight: 900, color: 'var(--ink-900)' }}>{name}</div>
+          <div style={{ fontSize: '1.2rem', fontWeight: 900, color: 'var(--ink-900)' }}>{name}</div>
         </div>
 
-        <div className="bx-hero-cta">
-          <h2>کجا می‌فرستی؟</h2>
-          <p>مبدأ و مقصد را مشخص کن، سرویس را انتخاب کن و پیک را زنده دنبال کن.</p>
-          <button type="button" className="bx-btn" onClick={() => router.push('/order')}>
-            درخواست ارسال بار
-          </button>
-        </div>
-
-        <div className="bx-section-title">سرویس‌ها</div>
-        <div className="bx-service-grid">
-          <button type="button" className="bx-service" onClick={() => router.push('/order')}>
-            <span className="bx-service-icon"><GariIcon size={26} /></span>
-            گاری
-          </button>
-          <button type="button" className="bx-service" onClick={() => router.push('/order')}>
-            <span className="bx-service-icon"><DollyIcon size={26} /></span>
-            دوچرخ
-          </button>
-          <button type="button" className="bx-service" onClick={() => router.push('/order')}>
-            <span className="bx-service-icon"><WalkIcon size={26} /></span>
-            پیاده
-          </button>
-        </div>
-
-        {active && (
+        {active ? (
           <>
-            <div className="bx-section-title">
-              <span>سفر فعال</span>
+            <div className="bx-section-title" style={{ marginTop: 0 }}>
+              <span>سفارش فعال</span>
               <Link href={`/order/track/${active.id}`}>پیگیری</Link>
             </div>
-            <Link href={`/order/track/${active.id}`} className="bx-row" style={{ borderColor: 'color-mix(in srgb, var(--accent-600) 30%, var(--cream-200))' }}>
-              <div className="bx-row-icon" style={{ background: 'color-mix(in srgb, var(--accent-600) 12%, var(--cream-100))', color: 'var(--accent-600)' }}>
-                <GariIcon size={22} />
+            <Link
+              href={`/order/track/${active.id}`}
+              className="bx-row"
+              style={{ borderColor: 'color-mix(in srgb, var(--accent-600) 30%, var(--cream-200))', marginBottom: 14 }}
+            >
+              <div
+                className="bx-row-icon"
+                style={{
+                  background: 'color-mix(in srgb, var(--accent-600) 12%, var(--cream-100))',
+                  color: 'var(--accent-600)',
+                }}
+              >
+                <TierIcon tier={(active.tier as Tier) || 'on_foot'} size={28} />
               </div>
               <div className="bx-row-body">
-                <div className="bx-row-title">{active.originAddress} → {active.destinationAddress}</div>
+                <div className="bx-row-title">
+                  {active.originAddress} → {active.destinationAddress}
+                </div>
                 <div className="bx-row-sub">{active.orderNumber}</div>
               </div>
               <div className="bx-row-meta">
                 <span className="bx-badge bx-badge-live">{statusLabel(active.status)}</span>
               </div>
             </Link>
-          </>
-        )}
 
-        <div className="bx-section-title">
-          <span>کیف پول</span>
-          <Link href="/customer/wallet">مدیریت</Link>
-        </div>
-        <div className="bx-panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--ink-500)', fontWeight: 600 }}>موجودی</div>
-            <div className="bx-price" style={{ fontSize: '1.15rem', marginTop: 4 }}>
-              {wallet ? formatToman(wallet.balance) : '—'}
+            <div className="bx-hero-cta">
+              <h2>بازم مرسوله داری؟</h2>
+              <p>سرویس را انتخاب کن و ارسال بعدی را شروع کن.</p>
+              <div className="bx-home-services">
+                {SERVICES.map((s) => (
+                  <button key={s.key} type="button" className="bx-home-service" onClick={() => startOrder(s.key)}>
+                    <span className="bx-home-service-icon">
+                      {s.key === 'four_wheel' ? (
+                        <GariIcon size={36} />
+                      ) : s.key === 'two_wheel' ? (
+                        <DollyIcon size={36} />
+                      ) : (
+                        <WalkIcon size={36} />
+                      )}
+                    </span>
+                    <span className="bx-home-service-label">{s.label}</span>
+                    <span className="bx-home-service-hint">{s.hint}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <Link href="/customer/wallet" className="bx-btn bx-btn-ghost" style={{ width: 'auto', minHeight: 40, padding: '8px 14px', fontSize: '0.8rem' }}>
-            افزایش
-          </Link>
-        </div>
-
-        <div className="bx-section-title">
-          <span>سفرهای اخیر</span>
-          <Link href="/customer/orders">همه</Link>
-        </div>
-        {recent.length === 0 ? (
-          <div className="bx-empty">هنوز سفری ثبت نکرده‌اید</div>
+          </>
         ) : (
-          <div className="bx-list">
-            {recent.map((o: any) => (
-              <Link key={o.id} href={`/customer/orders/${o.id}`} className="bx-row">
-                <div className="bx-row-icon"><DollyIcon size={22} /></div>
-                <div className="bx-row-body">
-                  <div className="bx-row-title">{o.originAddress} → {o.destinationAddress}</div>
-                  <div className="bx-row-sub">{statusLabel(o.status)}</div>
-                </div>
-                <div className="bx-row-meta">
-                  <div className="bx-price">{formatToman(o.quotedPrice)}</div>
-                </div>
-              </Link>
-            ))}
+          <div className="bx-hero-cta">
+            <h2>کجا می‌فرستی؟</h2>
+            <p>سرویس را انتخاب کن، مبدأ و مقصد را مشخص کن و سفیر را زنده دنبال کن.</p>
+            <div className="bx-home-services">
+              {SERVICES.map((s) => (
+                <button key={s.key} type="button" className="bx-home-service" onClick={() => startOrder(s.key)}>
+                  <span className="bx-home-service-icon">
+                    {s.key === 'four_wheel' ? (
+                      <GariIcon size={36} />
+                    ) : s.key === 'two_wheel' ? (
+                      <DollyIcon size={36} />
+                    ) : (
+                      <WalkIcon size={36} />
+                    )}
+                  </span>
+                  <span className="bx-home-service-label">{s.label}</span>
+                  <span className="bx-home-service-hint">{s.hint}</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
+
+      <style>{`
+        .bx-home-services {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
+          margin-top: 16px;
+        }
+        .bx-home-service {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 6px;
+          padding: 14px 8px 12px;
+          border: 1px solid color-mix(in srgb, var(--cream-300) 80%, transparent);
+          border-radius: 16px;
+          background: color-mix(in srgb, var(--cream-50) 88%, #fff);
+          cursor: pointer;
+          font-family: inherit;
+          transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .bx-home-service:active { transform: scale(0.98); }
+        .bx-home-service:hover {
+          border-color: color-mix(in srgb, var(--accent-600) 35%, var(--cream-300));
+          box-shadow: 0 8px 20px rgba(44,36,24,0.08);
+        }
+        .bx-home-service-icon {
+          width: 52px;
+          height: 52px;
+          display: grid;
+          place-items: center;
+        }
+        .bx-home-service-label {
+          font-size: 0.82rem;
+          font-weight: 800;
+          color: var(--ink-900);
+        }
+        .bx-home-service-hint {
+          font-size: 0.68rem;
+          font-weight: 600;
+          color: var(--ink-500);
+          text-align: center;
+          line-height: 1.35;
+        }
+      `}</style>
     </>
   );
 }

@@ -19,9 +19,9 @@ const groups = [
   {
     label: 'کاربران',
     items: [
-      { href: '/admin/couriers', label: 'پیک‌ها' },
+      { href: '/admin/couriers', label: 'سفیران' },
       { href: '/admin/kyc', label: 'درخواست‌های احراز' },
-      { href: '/admin/customers', label: 'مشتری‌ها' },
+      { href: '/admin/customers', label: 'فرستندگان' },
     ],
   },
   {

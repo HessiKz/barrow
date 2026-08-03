@@ -29,7 +29,7 @@ export default function NewTicketPage() {
         <select className="input" value={subject} onChange={e => setSubject(e.target.value)}>
           <option value="">انتخاب موضوع…</option>
           <option value="order">سفارش</option>
-          <option value="courier">پیک</option>
+          <option value="courier">سفیر</option>
           <option value="payment">پرداخت</option>
           <option value="other">سایر</option>
         </select>

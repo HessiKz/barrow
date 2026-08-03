@@ -66,7 +66,7 @@ const items = [
 export function CourierBottomNav() {
   const path = usePathname();
   return (
-    <nav className="bx-tabbar" aria-label="منوی پیک">
+    <nav className="bx-tabbar" aria-label="منوی سفیر">
       {items.map((item) => {
         const active = item.match(path);
         return (

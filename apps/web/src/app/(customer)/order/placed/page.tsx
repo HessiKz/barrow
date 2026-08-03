@@ -49,19 +49,19 @@ export default function OrderPlacedPage() {
           </svg>
         </div>
         <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 900 }}>سفارش شما ثبت شد</h2>
-        <p style={{ color: 'var(--ink-500)', fontSize: '0.86rem', marginTop: 8 }}>در حال پیدا کردن پیک مناسب…</p>
+        <p style={{ color: 'var(--ink-500)', fontSize: '0.86rem', marginTop: 8 }}>در حال پیدا کردن سفیر مناسب…</p>
 
         <div className="bx-panel" style={{ marginTop: 18, textAlign: 'center' }}>
           <div style={{ fontSize: '0.72rem', color: 'var(--ink-500)' }}>شماره سفارش</div>
           <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--accent-600)', margin: '6px 0' }}>
             {order?.orderNumber ?? '—'}
           </div>
-          <span className="bx-badge bx-badge-live">در جستجوی پیک</span>
+          <span className="bx-badge bx-badge-live">در جستجوی سفیر</span>
         </div>
 
         <div className="bx-panel" style={{ marginTop: 12, textAlign: 'right' }}>
           {[
-            ['نوع پیک', order?.tier === 'four_wheel' ? 'گاری' : order?.tier === 'two_wheel' ? 'دوچرخ' : 'پیاده'],
+            ['نوع سفیر', order?.tier === 'four_wheel' ? 'گاری' : order?.tier === 'two_wheel' ? 'دوچرخ' : 'پیاده'],
             ['مسافت', order?.walkingDistanceM ? `${Math.round(order.walkingDistanceM / 10) / 100} کیلومتر` : '—'],
             ['وزن', order?.declaredWeightKg ? `${order.declaredWeightKg} کیلوگرم` : '—'],
             ['مجموع', order ? formatToman(order.quotedPrice) : '—'],

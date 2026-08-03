@@ -1,62 +1,66 @@
+'use client';
+
+import Image from 'next/image';
 import type { SVGProps } from 'react';
 
 type IconProps = { size?: number; className?: string } & Omit<SVGProps<SVGSVGElement>, 'width' | 'height'>;
 
-function base({ size = 48, className, ...props }: IconProps) {
-  return {
-    width: size,
-    height: size,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.8,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    className,
-    ...props,
-  };
-}
+const SRC = {
+  four_wheel: '/icons/services/gari.png',
+  two_wheel: '/icons/services/bike.png',
+  on_foot: '/icons/services/walk.png',
+  gari: '/icons/services/gari.png',
+  dolly: '/icons/services/bike.png',
+  walk: '/icons/services/walk.png',
+} as const;
 
-export function GariIcon({ size, className, ...props }: IconProps) {
+function ServiceImg({
+  src,
+  size = 48,
+  className,
+  alt,
+}: {
+  src: string;
+  size?: number;
+  className?: string;
+  alt: string;
+}) {
   return (
-    <svg {...base({ size, className, ...props })}>
-      <path d="M3 8h13l3 4v5h-2" />
-      <path d="M3 8v9h4" />
-      <circle cx="7" cy="19" r="2" />
-      <circle cx="17" cy="19" r="2" />
-      <path d="M9 8V6h4v2" />
-    </svg>
+    <Image
+      src={src}
+      alt={alt}
+      width={size}
+      height={size}
+      className={className}
+      style={{ objectFit: 'contain', display: 'block' }}
+      priority={false}
+    />
   );
 }
 
-export function DollyIcon({ size, className, ...props }: IconProps) {
-  return (
-    <svg {...base({ size, className, ...props })}>
-      <circle cx="6" cy="17" r="3" />
-      <circle cx="17" cy="17" r="3" />
-      <path d="M6 17l5-9h6l3 9" />
-      <path d="M11 8l-1 4h6" />
-    </svg>
-  );
+export function GariIcon({ size = 48, className }: IconProps) {
+  return <ServiceImg src={SRC.gari} size={size} className={className} alt="گاری" />;
 }
 
-export function WalkIcon({ size, className, ...props }: IconProps) {
-  return (
-    <svg {...base({ size, className, ...props })}>
-      <circle cx="13" cy="4" r="1.6" />
-      <path d="M13 7l-2 4 2 2v6" />
-      <path d="M11 11l-3 2-2 4" />
-      <path d="M13 13l3 1 2 4" />
-    </svg>
-  );
+export function DollyIcon({ size = 48, className }: IconProps) {
+  return <ServiceImg src={SRC.dolly} size={size} className={className} alt="دوچرخه" />;
 }
 
-export type Tier = 'gari' | 'dolly' | 'walk';
+export function WalkIcon({ size = 48, className }: IconProps) {
+  return <ServiceImg src={SRC.walk} size={size} className={className} alt="پیاده" />;
+}
 
-export function TierIcon({ tier, ...props }: { tier: Tier } & IconProps) {
-  if (tier === 'gari') return <GariIcon {...props} />;
-  if (tier === 'dolly') return <DollyIcon {...props} />;
-  return <WalkIcon {...props} />;
+export type TierVisual = 'gari' | 'dolly' | 'walk' | 'four_wheel' | 'two_wheel' | 'on_foot';
+
+export function TierIcon({ tier, size = 48, className }: { tier: TierVisual } & IconProps) {
+  const src = SRC[tier] ?? SRC.walk;
+  const alt =
+    tier === 'gari' || tier === 'four_wheel'
+      ? 'گاری'
+      : tier === 'dolly' || tier === 'two_wheel'
+        ? 'دوچرخه'
+        : 'پیاده';
+  return <ServiceImg src={src} size={size} className={className} alt={alt} />;
 }
 
 export default TierIcon;

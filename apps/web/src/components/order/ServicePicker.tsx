@@ -11,7 +11,7 @@ const SERVICES: Array<{
   Icon: typeof GariIcon;
 }> = [
   { key: 'four_wheel', label: 'گاری', hint: 'بار بزرگ‌تر', Icon: GariIcon },
-  { key: 'two_wheel', label: 'دوچرخ', hint: 'متوسط', Icon: DollyIcon },
+  { key: 'two_wheel', label: 'دوچرخه', hint: 'متوسط', Icon: DollyIcon },
   { key: 'on_foot', label: 'پیاده', hint: 'سبک و سریع', Icon: WalkIcon },
 ];
 
@@ -25,7 +25,7 @@ export function ServicePicker({
   prices?: Partial<Record<Tier, number | null>>;
 }) {
   return (
-    <div className="service-picker" role="listbox" aria-label="نوع پیک">
+    <div className="service-picker" role="listbox" aria-label="نوع سرویس">
       {SERVICES.map(({ key, label, hint, Icon }) => {
         const active = value === key;
         const price = prices?.[key];

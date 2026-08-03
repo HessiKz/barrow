@@ -9,8 +9,8 @@ const STEPS = ['ثبت', 'تخصیص', 'دریافت', 'مسیر', 'تحویل']
 
 function statusBadgeText(s: string) {
   const map: Record<string, string> = {
-    placed: 'در انتظار پیک',
-    matched: 'پیک یافت شد',
+    placed: 'در انتظار سفیر',
+    matched: 'سفیر یافت شد',
     picked_up: 'دریافت بار',
     in_transit: 'در مسیر',
     delivered: 'تحویل شد',
@@ -73,7 +73,7 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
             {order.originAddress} → {order.destinationAddress}
           </div>
           <div className="bx-row-sub" style={{ marginBottom: 14 }}>
-            {order.status === 'placed' ? 'در حال پیدا کردن نزدیک‌ترین پیک…' : 'وضعیت سفارش را لحظه‌ای دنبال کنید'}
+            {order.status === 'placed' ? 'در حال پیدا کردن نزدیک‌ترین سفیر…' : 'وضعیت سفارش را لحظه‌ای دنبال کنید'}
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, marginBottom: 16 }}>
@@ -108,7 +108,7 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
 
           {order.status !== 'placed' && (
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="bx-btn" style={{ flex: 1 }}>تماس با پیک</button>
+              <button type="button" className="bx-btn" style={{ flex: 1 }}>تماس با سفیر</button>
               <button type="button" className="bx-btn bx-btn-ghost" style={{ flex: 1 }}>پیام</button>
             </div>
           )}

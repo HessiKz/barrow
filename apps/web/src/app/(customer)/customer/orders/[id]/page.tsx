@@ -11,7 +11,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   });
 
   const statusLabel = (s: string) => {
-    const labels: Record<string, string> = { placed: 'در انتظار پیک', matched: 'پیک یافت شد', picked_up: 'در حال ارسال', in_transit: 'در مسیر', delivered: 'تحویل شد', cancelled: 'لغو شد' };
+    const labels: Record<string, string> = { placed: 'در انتظار سفیر', matched: 'سفیر یافت شد', picked_up: 'در حال ارسال', in_transit: 'در مسیر', delivered: 'تحویل شد', cancelled: 'لغو شد' };
     return labels[s] || s;
   };
 
@@ -28,7 +28,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
   const steps = [
     { title: 'ثبت سفارش', meta: order.createdAt },
-    { title: 'انتخاب پیک', meta: order.matchedAt || '—' },
+    { title: 'انتخاب سفیر', meta: order.matchedAt || '—' },
     { title: 'دریافت بار', meta: order.pickedUpAt || '—' },
     { title: 'تحویل بار', meta: order.deliveredAt || '—' },
   ];
@@ -36,7 +36,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const tierLabel = (t: string) => t === 'four_wheel' ? 'گاری' : t === 'two_wheel' ? 'دوچرخ' : t === 'on_foot' ? 'پیاده' : '—';
 
   const items = [
-    { label: 'نوع پیک', value: tierLabel(order.tier) },
+    { label: 'نوع سفیر', value: tierLabel(order.tier) },
     { label: 'مسافت', value: order.walkingDistanceM ? `${Math.round(order.walkingDistanceM / 10) / 100} کیلومتر` : '—' },
     { label: 'وزن', value: `${order.declaredWeightKg} کیلوگرم${order.finalPrice && order.finalPrice !== order.quotedPrice ? ' (اصلاح شده)' : ''}` },
   ];

@@ -92,7 +92,7 @@ export default function PackageDetailsPage() {
         />
 
         <div className="order-note">
-          وزن بسته توسط پیک پس از دریافت بررسی می‌شود. در صورت اختلاف، از شما تأیید مجدد گرفته می‌شود.
+          وزن بسته توسط سفیر پس از دریافت بررسی می‌شود. در صورت اختلاف، از شما تأیید مجدد گرفته می‌شود.
         </div>
 
         <div className="price-bar">

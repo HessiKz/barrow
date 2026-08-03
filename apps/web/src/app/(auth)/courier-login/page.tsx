@@ -61,7 +61,7 @@ export default function CourierLoginPage() {
       const res = await fetch('/api/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, code: finalCode, purpose: 'login', role: 'courier' }),
+        body: JSON.stringify({ phone, code: finalCode, purpose: 'login' }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -69,7 +69,7 @@ export default function CourierLoginPage() {
         submitting.current = false;
         return;
       }
-      window.location.assign('/courier');
+      window.location.assign('/courier/register/kyc');
     } catch {
       setError('ارتباط با سرور برقرار نشد');
       submitting.current = false;
@@ -115,8 +115,8 @@ export default function CourierLoginPage() {
     data.forEach((v, j) => {
       if (inputRefs.current[j]) inputRefs.current[j]!.value = v;
     });
-    const nextIdx = data.length < DIGITS ? data.length : DIGITS - 1;
-    inputRefs.current[nextIdx]?.focus();
+    const next = data.length < DIGITS ? data.length : DIGITS - 1;
+    inputRefs.current[next]?.focus();
     const joined = syncCodeFromInputs();
     if (joined.length === DIGITS) void handleOtpSubmit(joined);
   };
@@ -134,9 +134,9 @@ export default function CourierLoginPage() {
           <div className="bx-auth-brand">
             <Logo size={58} />
             <div className="bx-auth-brand-name">بارو</div>
-            <div className="bx-auth-brand-tag">ورود پیک</div>
+            <div className="bx-auth-brand-tag">ورود سفیر</div>
           </div>
-          <h1 className="bx-auth-title">ورود پیکان بارو</h1>
+          <h1 className="bx-auth-title">ورود سفیران بارو</h1>
           <p className="bx-auth-sub">شماره موبایل خود را وارد کنید تا کد تأیید برایتان ارسال شود.</p>
           <label className="bx-auth-label" htmlFor="courier-phone">
             شماره موبایل
@@ -157,7 +157,7 @@ export default function CourierLoginPage() {
           </button>
           <div style={{ textAlign: 'center' }}>
             <button type="button" className="bx-auth-link" onClick={() => router.push('/login')}>
-              ورود به عنوان مشتری
+              ورود به عنوان فرستنده
             </button>
           </div>
         </>

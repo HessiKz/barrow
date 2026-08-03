@@ -69,6 +69,16 @@ export default function LoginPage() {
         submitting.current = false;
         return;
       }
+      // اگر پروفایل ناقص است به ثبت‌نام فرستنده برو
+      try {
+        const me = await (await fetch('/api/auth/me')).json();
+        if (!me?.fullName) {
+          window.location.assign('/register');
+          return;
+        }
+      } catch {
+        /* ignore */
+      }
       window.location.assign('/dashboard');
     } catch {
       setError('ارتباط با سرور برقرار نشد');
@@ -134,7 +144,7 @@ export default function LoginPage() {
           <div className="bx-auth-brand">
             <Logo size={58} />
             <div className="bx-auth-brand-name">بارو</div>
-            <div className="bx-auth-brand-tag">باربری پیاده</div>
+            <div className="bx-auth-brand-tag">ورود فرستنده</div>
           </div>
           <h1 className="bx-auth-title">ورود به بارو</h1>
           <p className="bx-auth-sub">شماره موبایل خود را وارد کنید تا کد تأیید برایتان ارسال شود.</p>
@@ -157,7 +167,7 @@ export default function LoginPage() {
           </button>
           <div style={{ textAlign: 'center' }}>
             <button type="button" className="bx-auth-link" onClick={() => router.push('/courier-login')}>
-              ورود به عنوان پیک
+              ورود به عنوان سفیر
             </button>
           </div>
           <p className="bx-auth-muted">با ورود، قوانین و شرایط بارو را می‌پذیرید.</p>

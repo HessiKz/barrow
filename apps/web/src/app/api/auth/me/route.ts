@@ -1,16 +1,12 @@
-import { getSession } from '@/lib/auth/session';
 import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { proxyToApi } from '@/lib/server/proxy';
 
-export async function GET(request: NextRequest) {
-  const session = await getSession(request);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+export async function GET() {
+  try {
+    const res = await proxyToApi('/api/auth/me');
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch {
+    return NextResponse.json({ error: 'Service unavailable' }, { status: 503 });
   }
-  return NextResponse.json({
-    id: session.sub,
-    phone: session.phone,
-    role: session.role,
-    fullName: (session as any).fullName ?? null,
-  });
 }

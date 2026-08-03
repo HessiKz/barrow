@@ -30,7 +30,7 @@ export default function DisputePage({ params }: { params: Promise<{ id: string }
       <div className="hdr"><button className="back" type="button" onClick={() => router.back()}>‹</button><span className="hdr-title">اختلاف وزن</span></div>
       <div className="px-5 py-4">
         <div className="alert-card">
-          <div style={{ fontWeight: 800, marginBottom: 6 }}>⓵ پیک اعلام کرده است که وزن واقعی بسته با وزن اعلامی شما متفاوت است.</div>
+          <div style={{ fontWeight: 800, marginBottom: 6 }}>⓵ سفیر اعلام کرده است که وزن واقعی بسته با وزن اعلامی شما متفاوت است.</div>
           <p className="text-sm">برای ادامه، باید قیمت اصلاح‌شده را تأیید کنید.</p>
         </div>
 
@@ -48,7 +48,7 @@ export default function DisputePage({ params }: { params: Promise<{ id: string }
           <button className="btn-primary" onClick={() => accept.mutate()} style={{ flex: 1 }}>تأیید و ادامه</button>
           <button className="btn-outline danger">لغو سفارش</button>
         </div>
-        <div className="text-xs text-center" style={{ marginTop: 12 }}>در صورت لغو، پیک به محل اولیه باز خواهد گشت.</div>
+        <div className="text-xs text-center" style={{ marginTop: 12 }}>در صورت لغو، سفیر به محل اولیه باز خواهد گشت.</div>
       </div>
       <style>{`
         .hdr { display: flex; align-items: center; padding: 8px 20px 12px; border-bottom: 1px solid var(--cream-200); gap: 8px; }

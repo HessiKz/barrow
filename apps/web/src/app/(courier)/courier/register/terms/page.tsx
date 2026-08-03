@@ -1,11 +1,100 @@
-'use client';import{useRouter}from'next/navigation';import{useState}from'react';
-export default function CourierTerms(){const router=useRouter();const[accept,setAccept]=useState(true);
-return(<><div className="hdr"><button className="back" type="button" onClick={()=>router.back()}>‹</button><span className="hdr-title">قوانین و شرایط پیکان</span></div><div className="body"><div style={{textAlign:'center',marginBottom:14}}><span style={{fontSize:'0.74rem',fontWeight:700,color:'var(--accent-600)',letterSpacing:'0.1em'}}>گام ۳ از ۳ · پذیرش قوانین</span></div>
-<div className="stepper" style={{marginBottom:24}}><div className="step done"><div className="step-dot">✓</div><div className="step-label">اطلاعات<br/>پایه</div></div><div className="step done"><div className="step-dot">✓</div><div className="step-label">بارگذاری<br/>مدارک</div></div><div className="step current"><div className="step-dot">۳</div><div className="step-label">قوانین<br/>و پذیرش</div></div></div>
-<div className="label first">قوانین و شرایط پیکان بارو</div>
-<div className="card" style={{lineHeight:1.7,maxHeight:230,overflowY:'auto'}}><p className="text-xs" style={{marginBottom:10}}><b>۱. حریم خصوصی</b><br/>پیک موظف به رعایت کامل حریم خصوصی مشتریان است و نباید مشخصات تماس مشتری را با هیچ‌کس به اشتراک بگذارد.</p><p className="text-xs" style={{marginBottom:10}}><b>۲. اندازه‌گیری وزن</b><br/>وزن باید با دقت اندازه‌گیری شود. در صورت اختلاف بیش از ۲ کیلوگرم با وزن اعلامی، باید قبل از حرکت اعلام شود و مشتری باید قیمت جدید را تأیید کند.</p><p className="text-xs" style={{marginBottom:10}}><b>۳. زمان پاسخ</b><br/>پیک ۳۰ دقیقه فرصت دارد پس از دریافت سفارش به مبدأ برسد. در غیر این صورت جریمه اعمال می‌شود.</p><p className="text-xs"><b>۴. پرداخت</b><br/>درآمد پیک پس از تأیید تحویل بار، حداکثر ۴۸ ساعت بعد به حساب بانکی واریز می‌شود. کارمزد پلتفرم معادل ۳٪ از کرایه است.</p></div>
-<div className="checkbox-row" style={{margin:'14px 0'}} onClick={()=>setAccept(!accept)}><div className={`checkbox ${accept?'checked':''}`}/><div className="text-sm">قوانین و شرایط پیکان بارو را می‌پذیرم</div></div>
-<button className="btn-primary" onClick={()=>router.push('/courier/kyc/pending')}>ثبت‌نام نهایی ←</button>
-<p className="text-xs" style={{textAlign:'center',marginTop:12}}>پس از تأیید مدیریت، می‌توانید سفارش‌ها را بپذیرید.</p></div>
-<style>{`.hdr{display:flex;align-items:center;padding:8px 20px 12px;border-bottom:1px solid var(--cream-200);gap:8px}.back{font-size:1.8rem;font-weight:600;color:var(--accent-600);cursor:pointer;line-height:1}.hdr-title{font-size:1rem;font-weight:800;color:var(--ink-900);flex:1}.body{padding:20px}.stepper{display:flex;justify-content:space-between;position:relative;padding:0 4px}.stepper::before{content:'';position:absolute;top:8px;left:4px;right:4px;height:2px;background:var(--cream-200)}.step{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:6px}.step-dot{width:18px;height:18px;border-radius:4px;background:var(--cream-200);display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700}.step.done .step-dot{background:var(--accent-600);color:var(--cream-50)}.step.current .step-dot{background:var(--accent-500);color:var(--cream-50)}.step-label{font-size:.6rem;font-weight:600;color:var(--ink-500);text-align:center;line-height:1.2}.step.current .step-label{color:var(--accent-600);font-weight:700}.label{font-size:.72rem;font-weight:700;color:var(--ink-500);letter-spacing:.08em;margin:16px 0 10px}.label.first{margin-top:0}.text-xs{font-size:.72rem;color:var(--ink-500)}.card{background:var(--cream-100);border:1px solid var(--cream-200);border-radius:8px;padding:16px;margin-bottom:14px}.checkbox-row{display:flex;align-items:flex-start;gap:10px;cursor:pointer}.checkbox{width:22px;height:22px;border:2px solid var(--cream-400);border-radius:4px;flex-shrink:0;position:relative}.checkbox.checked{background:var(--accent-600);border-color:var(--accent-600)}.checkbox.checked::after{content:'✓';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--cream-50);font-size:.85rem;font-weight:700}.btn-primary{width:100%;padding:16px;background:var(--accent-600);color:var(--cream-50);font-family:'Vazirmatn',sans-serif;font-size:.95rem;font-weight:700;border:none;border-radius:8px;cursor:pointer}.text-sm{font-size:.82rem;color:var(--ink-700);line-height:1.5}`}</style></>);
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
+export default function CourierTerms() {
+  const router = useRouter();
+  const [accept, setAccept] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const finish = async () => {
+    if (!accept || loading) return;
+    setLoading(true);
+    try {
+      const termsRes = await fetch('/api/terms?role=courier');
+      if (termsRes.ok) {
+        const terms = await termsRes.json();
+        if (terms?.id) {
+          await fetch('/api/terms', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ versionId: terms.id }),
+          });
+        }
+      }
+      router.push('/courier/kyc/pending');
+    } catch {
+      router.push('/courier/kyc/pending');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <main className="bx-reg" dir="rtl">
+      <header className="bx-reg-top">
+        <button type="button" className="bx-reg-back" onClick={() => router.back()} aria-label="بازگشت">
+          ‹
+        </button>
+        <span>قوانین سفیران</span>
+        <span style={{ width: 36 }} />
+      </header>
+
+      <div className="bx-reg-body">
+        <div className="bx-reg-step">گام ۳ از ۳ · پذیرش قوانین</div>
+        <h1 className="bx-reg-title">ضوابط و قوانین سفیران بارو</h1>
+        <p className="bx-reg-lead">برای فعال‌سازی حساب سفیر، پذیرش قوانین الزامی است.</p>
+
+        <div className="bx-reg-card">
+          <p>
+            <b>۱. حریم خصوصی</b>
+            <br />
+            سفیر موظف به رعایت حریم خصوصی فرستندگان است و نباید مشخصات تماس را با کسی به اشتراک بگذارد.
+          </p>
+          <p>
+            <b>۲. اندازه‌گیری وزن</b>
+            <br />
+            وزن باید دقیق اندازه‌گیری شود. در اختلاف بیش از ۲ کیلوگرم، قبل از حرکت اعلام شود و فرستنده قیمت جدید را تأیید کند.
+          </p>
+          <p>
+            <b>۳. زمان پاسخ</b>
+            <br />
+            سفیر ۳۰ دقیقه فرصت دارد پس از پذیرش سفارش به مبدأ برسد.
+          </p>
+          <p>
+            <b>۴. پرداخت</b>
+            <br />
+            درآمد سفیر پس از تأیید تحویل، حداکثر ۴۸ ساعت بعد واریز می‌شود. کارمزد پلتفرم ۳٪ از کرایه است.
+          </p>
+        </div>
+
+        <label className="bx-reg-check">
+          <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
+          <span>ضوابط و قوانین سفیران بارو را خوانده‌ام و می‌پذیرم.</span>
+        </label>
+
+        <button type="button" className="bx-auth-cta" disabled={!accept || loading} onClick={finish}>
+          {loading ? 'در حال ثبت…' : 'ثبت‌نام نهایی'}
+        </button>
+        <p className="bx-reg-hint">پس از تأیید مدیریت، می‌توانید سفارش‌ها را بپذیرید.</p>
+      </div>
+
+      <style>{`
+        .bx-reg { min-height:100dvh; max-width:430px; margin:0 auto; background:var(--cream-50); font-family:'Vazirmatn',sans-serif; }
+        .bx-reg-top { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; font-weight:800; border-bottom:1px solid var(--cream-200); }
+        .bx-reg-back { width:36px; height:36px; border:none; border-radius:12px; background:var(--cream-100); color:var(--accent-600); font-size:1.5rem; cursor:pointer; }
+        .bx-reg-body { padding:22px 20px 32px; }
+        .bx-reg-step { font-size:0.74rem; font-weight:700; color:var(--accent-600); margin-bottom:8px; }
+        .bx-reg-title { margin:0 0 6px; font-size:1.2rem; font-weight:900; color:var(--ink-900); }
+        .bx-reg-lead { margin:0 0 16px; color:var(--ink-500); font-size:0.84rem; line-height:1.55; }
+        .bx-reg-card { padding:16px; border-radius:16px; background:var(--cream-100); border:1px solid var(--cream-200); max-height:260px; overflow:auto; }
+        .bx-reg-card p { margin:0 0 12px; font-size:0.78rem; color:var(--ink-500); line-height:1.7; }
+        .bx-reg-card p:last-child { margin-bottom:0; }
+        .bx-reg-check { display:flex; gap:10px; align-items:flex-start; margin:16px 0 10px; cursor:pointer; font-size:0.84rem; font-weight:600; color:var(--ink-700); line-height:1.5; }
+        .bx-reg-check input { width:18px; height:18px; margin-top:2px; accent-color:var(--accent-600); }
+        .bx-reg-hint { margin-top:12px; text-align:center; font-size:0.74rem; color:var(--ink-500); }
+      `}</style>
+    </main>
+  );
 }

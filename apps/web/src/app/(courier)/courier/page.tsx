@@ -22,12 +22,12 @@ export default function CourierDashboard() {
     enabled: online,
   });
 
-  const name = profile?.fullName || 'پیک';
+  const name = profile?.fullName || 'سفیر';
   const list = Array.isArray(available) ? available.slice(0, 3) : [];
 
   return (
     <>
-      <AppHeader title={`پیک · ${name}`} brand />
+      <AppHeader title={`سفیر · ${name}`} brand />
       <div className="bx-page">
         <div className="bx-panel" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
           <div className="bx-row-icon" style={{ borderRadius: '50%' }}>
