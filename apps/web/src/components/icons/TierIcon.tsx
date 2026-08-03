@@ -6,12 +6,12 @@ import type { SVGProps } from 'react';
 type IconProps = { size?: number; className?: string } & Omit<SVGProps<SVGSVGElement>, 'width' | 'height'>;
 
 const SRC = {
-  four_wheel: '/icons/services/gari.png',
-  two_wheel: '/icons/services/bike.png',
-  on_foot: '/icons/services/walk.png',
-  gari: '/icons/services/gari.png',
-  dolly: '/icons/services/bike.png',
-  walk: '/icons/services/walk.png',
+  four_wheel: '/icons/services/gari.webp',
+  two_wheel: '/icons/services/bike.webp',
+  on_foot: '/icons/services/walk.webp',
+  gari: '/icons/services/gari.webp',
+  dolly: '/icons/services/bike.webp',
+  walk: '/icons/services/walk.webp',
 } as const;
 
 function ServiceImg({

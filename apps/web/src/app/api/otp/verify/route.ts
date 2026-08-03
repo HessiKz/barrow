@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { SignJWT, jwtVerify } from 'jose';
+import { SignJWT, jwtVerify, decodeJwt } from 'jose';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:8080';
 const secret = new TextEncoder().encode(
@@ -21,23 +21,33 @@ export async function POST(request: Request) {
     }
 
     let token = data.token as string;
-    // Ensure courier-panel logins always get a courier-scoped session cookie,
-    // even if the upstream API ignored the role field.
-    if (body?.role === 'courier' && token) {
+
+    // Prefer keeping the upstream API token so /api/* proxies keep working.
+    // Only re-issue when we can verify with the same secret (normal deploy).
+    if (token && body?.role === 'courier') {
       try {
         const { payload } = await jwtVerify(token, secret);
-        token = await new SignJWT({
-          ...payload,
-          role: 'courier',
-        })
-          .setProtectedHeader({ alg: 'HS256' })
-          .setIssuedAt()
-          .setExpirationTime('8h')
-          .sign(secret);
-        data.token = token;
-        data.user = { ...(data.user ?? {}), role: 'courier', id: payload.sub, phone: payload.phone };
+        if (payload.role !== 'courier') {
+          token = await new SignJWT({ ...payload, role: 'courier' })
+            .setProtectedHeader({ alg: 'HS256' })
+            .setIssuedAt()
+            .setExpirationTime('8h')
+            .sign(secret);
+          data.token = token;
+        }
       } catch {
-        /* keep upstream token */
+        // Different secrets (hot live process): trust upstream claims as-is.
+        try {
+          const claims = decodeJwt(token) as Record<string, unknown>;
+          data.user = {
+            ...(data.user ?? {}),
+            id: claims.sub,
+            phone: claims.phone,
+            role: body.role || claims.role,
+          };
+        } catch {
+          /* ignore */
+        }
       }
     }
 

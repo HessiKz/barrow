@@ -5,7 +5,7 @@ interface LogoProps { size?: number; className?: string; variant?: 'ink' | 'whit
 export function Logo({ size = 32, className, variant = 'ink' }: LogoProps) {
   return (
     <Image
-      src="/icons/logo-original-transparent.png"
+      src="/icons/logo-original-transparent.webp"
       width={size}
       height={size}
       alt="بارو"
