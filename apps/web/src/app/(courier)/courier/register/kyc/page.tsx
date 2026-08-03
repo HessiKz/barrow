@@ -121,6 +121,7 @@ export default function CourierKycStep1() {
         .bx-reg-hero p { margin:0; color:var(--ink-500); font-size:0.84rem; line-height:1.55; }
         .bx-reg-tiers { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
         .bx-reg-tier { display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px 8px; border-radius:16px; border:1.5px solid var(--cream-300); background:var(--cream-50); cursor:pointer; font-family:inherit; font-weight:800; font-size:0.8rem; color:var(--ink-700); }
+        .bx-reg-tier img { filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 1px #fff); }
         .bx-reg-tier.is-active { border-color:var(--accent-600); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent-600) 25%, transparent); color:var(--accent-600); }
         .bx-reg-hint { margin:12px 0 18px; font-size:0.74rem; color:var(--ink-500); line-height:1.55; }
       `}</style>
