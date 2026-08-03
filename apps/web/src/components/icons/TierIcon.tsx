@@ -39,7 +39,9 @@ function ServiceImg({
 }
 
 export function GariIcon({ size = 48, className }: IconProps) {
-  return <ServiceImg src={SRC.gari} size={size} className={className} alt="گاری" />;
+  // گاری در شیت اصلی کمی کوچک‌تر از بقیه دیده می‌شد؛ کمی بزرگ‌تر رندر می‌شود
+  const rendered = Math.round(size * 1.22);
+  return <ServiceImg src={SRC.gari} size={rendered} className={className} alt="گاری" />;
 }
 
 export function DollyIcon({ size = 48, className }: IconProps) {
@@ -53,13 +55,11 @@ export function WalkIcon({ size = 48, className }: IconProps) {
 export type TierVisual = 'gari' | 'dolly' | 'walk' | 'four_wheel' | 'two_wheel' | 'on_foot';
 
 export function TierIcon({ tier, size = 48, className }: { tier: TierVisual } & IconProps) {
+  if (tier === 'gari' || tier === 'four_wheel') {
+    return <GariIcon size={size} className={className} />;
+  }
   const src = SRC[tier] ?? SRC.walk;
-  const alt =
-    tier === 'gari' || tier === 'four_wheel'
-      ? 'گاری'
-      : tier === 'dolly' || tier === 'two_wheel'
-        ? 'دوچرخه'
-        : 'پیاده';
+  const alt = tier === 'dolly' || tier === 'two_wheel' ? 'دوچرخه' : 'پیاده';
   return <ServiceImg src={src} size={size} className={className} alt={alt} />;
 }
 
