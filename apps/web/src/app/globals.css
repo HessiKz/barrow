@@ -1117,6 +1117,86 @@ body {
   color: var(--accent-600);
 }
 
+/* Ad slots */
+.bx-ad {
+  margin: 14px 0 4px;
+}
+.bx-ad-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+.bx-ad-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-500);
+  margin-bottom: 8px;
+  letter-spacing: 0.04em;
+}
+.bx-ad-body {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  min-height: 96px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid color-mix(in srgb, var(--cream-300) 70%, transparent);
+  box-shadow: 0 8px 22px rgba(44, 36, 24, 0.06);
+}
+.bx-ad-copy {
+  min-width: 0;
+  flex: 1;
+}
+.bx-ad-sponsor {
+  font-size: 0.68rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.bx-ad-title {
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+.bx-ad-sub {
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.bx-ad-mark {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink-500);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+.bx-ad-mark.is-light {
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(253, 252, 248, 0.85);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.bx-ad-empty {
+  border-radius: 18px;
+  min-height: 88px;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--cream-300);
+  background: color-mix(in srgb, var(--cream-100) 80%, #fff);
+  color: var(--ink-500);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .bx-auth-shell {
   position: relative;
   min-height: 100dvh;

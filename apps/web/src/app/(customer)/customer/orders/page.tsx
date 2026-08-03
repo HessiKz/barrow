@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
+import { AdBanner } from '@/components/ads/AdBanner';
 import { GariIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
 import { formatToman, formatJalaliFull, toPersianDigits } from '@barrow/types';
 
@@ -82,6 +83,8 @@ export default function OrdersHistoryPage() {
             </button>
           ))}
         </div>
+
+        <AdBanner slot="orders_list" />
 
         {filtered.length === 0 ? (
           <div className="bx-empty">سفری در این بخش نیست</div>

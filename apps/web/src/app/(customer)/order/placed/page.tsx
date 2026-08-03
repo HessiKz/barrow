@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useOrderDraft } from '@/lib/store/order-draft';
 import { AppHeader } from '@/components/snapp/AppHeader';
+import { AdBanner } from '@/components/ads/AdBanner';
 import { formatToman } from '@barrow/types';
 
 export default function OrderPlacedPage() {
@@ -72,6 +73,8 @@ export default function OrderPlacedPage() {
             </div>
           ))}
         </div>
+
+        <AdBanner slot="order_placed" />
 
         <button type="button" className="bx-btn" style={{ marginTop: 16 }} onClick={() => router.push(`/order/track/${orderId}`)}>
           پیگیری زنده

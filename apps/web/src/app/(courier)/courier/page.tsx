@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
+import { AdBanner } from '@/components/ads/AdBanner';
 import { formatToman } from '@barrow/types';
 
 export default function CourierDashboard() {
@@ -68,6 +69,8 @@ export default function CourierDashboard() {
             />
           </button>
         </div>
+
+        <AdBanner slot="courier_home" />
 
         <div className="bx-section-title">خلاصه درآمد</div>
         <div className="bx-stat-grid">

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
+import { AdBanner } from '@/components/ads/AdBanner';
 import { GariIcon, DollyIcon, WalkIcon, TierIcon } from '@/components/icons/TierIcon';
 import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
 
@@ -150,6 +151,8 @@ export default function CustomerDashboard() {
             </div>
           </div>
         )}
+
+        <AdBanner slot="home_below_cta" />
       </div>
 
       <style>{`

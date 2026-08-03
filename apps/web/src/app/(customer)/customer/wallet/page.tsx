@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
+import { AdBanner } from '@/components/ads/AdBanner';
 import { formatToman, formatJalaliFull } from '@barrow/types';
 
 export default function WalletPage() {
@@ -28,6 +29,8 @@ export default function WalletPage() {
             افزایش موجودی
           </button>
         </div>
+
+        <AdBanner slot="wallet" />
 
         <div className="bx-section-title">تراکنش‌ها</div>
         {txList.length === 0 ? (
