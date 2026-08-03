@@ -2,8 +2,11 @@ package db
 
 import (
 	"context"
+	"errors"
+	"strconv"
 
 	"github.com/barrow/api/internal/types"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -34,15 +37,40 @@ func CreateUser(ctx context.Context, pool *pgxpool.Pool, u *types.User) error {
 	return err
 }
 
-func GetOrCreateUserByPhone(ctx context.Context, pool *pgxpool.Pool, phone string) (string, error) {
+// GetOrCreateUserByPhone finds a user by phone or creates one with the given role.
+// When role is "courier" and the user already exists as customer, the role is upgraded
+// so courier-panel login works for phones that first registered as senders.
+func GetOrCreateUserByPhone(ctx context.Context, pool *pgxpool.Pool, phone, role string) (string, error) {
+	if role == "" {
+		role = "customer"
+	}
+	if role != "customer" && role != "courier" && role != "admin" {
+		role = "customer"
+	}
+
 	var id string
-	err := pool.QueryRow(ctx, `SELECT id FROM users WHERE phone=$1`, phone).Scan(&id)
+	var existingRole string
+	err := pool.QueryRow(ctx, `SELECT id, role FROM users WHERE phone=$1`, phone).Scan(&id, &existingRole)
 	if err == nil {
+		if role == "courier" && existingRole == "customer" {
+			if _, uerr := pool.Exec(ctx, `UPDATE users SET role='courier', phone_verified=true WHERE id=$1`, id); uerr != nil {
+				return "", uerr
+			}
+		} else if role == "customer" && existingRole == "courier" {
+			// Keep courier role — one phone maps to one account; courier can still send parcels later if needed.
+		} else if existingRole != role && role != "admin" && existingRole != "admin" {
+			// leave role as-is for other cases
+		}
+		_, _ = pool.Exec(ctx, `UPDATE users SET phone_verified=true WHERE id=$1`, id)
 		return id, nil
 	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return "", err
+	}
+
 	err = pool.QueryRow(ctx,
-		`INSERT INTO users (id, phone, role, is_active, phone_verified) VALUES (gen_random_uuid(),$1,'customer',true,true) RETURNING id`,
-		phone).Scan(&id)
+		`INSERT INTO users (id, phone, role, is_active, phone_verified) VALUES (gen_random_uuid(),$1,$2::user_role,true,true) RETURNING id`,
+		phone, role).Scan(&id)
 	if err != nil {
 		return "", err
 	}
@@ -56,13 +84,24 @@ func UpdateUser(ctx context.Context, pool *pgxpool.Pool, u *types.User) error {
 	return err
 }
 
+func UpdateUserFullName(ctx context.Context, pool *pgxpool.Pool, userID, fullName string) error {
+	_, err := pool.Exec(ctx, `UPDATE users SET full_name=$1 WHERE id=$2`, fullName, userID)
+	return err
+}
+
+func EnsureCourierRole(ctx context.Context, pool *pgxpool.Pool, userID string) error {
+	_, err := pool.Exec(ctx, `UPDATE users SET role='courier' WHERE id=$1 AND role <> 'admin'`, userID)
+	return err
+}
+
 // CourierProfile
 
-func GetCourierProfile(ctx context.Context, pool *pgxpool.Pool, userID string) (*types.CourierProfile, error) {
-	row := pool.QueryRow(ctx, `SELECT id, user_id, tier, national_id_photo_url, selfie_photo_url, liveness_video_url,
+const courierProfileSelect = `SELECT id, user_id, tier, national_id_photo_url, selfie_photo_url, liveness_video_url,
 		national_id_number, foreign_national_code, kyc_status, in_person_verified, approved_by, approved_at,
 		rejection_reason, is_online, ST_AsText(current_location), total_trips, rating, created_at, updated_at
-		FROM courier_profiles WHERE user_id = $1`, userID)
+		FROM courier_profiles`
+
+func scanCourierProfile(row pgx.Row) (*types.CourierProfile, error) {
 	p := &types.CourierProfile{}
 	err := row.Scan(&p.ID, &p.UserID, &p.Tier, &p.NationalIDPhotoURL, &p.SelfiePhotoURL, &p.LivenessVideoURL,
 		&p.NationalIDNumber, &p.ForeignNationalCode, &p.KycStatus, &p.InPersonVerified, &p.ApprovedBy, &p.ApprovedAt,
@@ -71,6 +110,10 @@ func GetCourierProfile(ctx context.Context, pool *pgxpool.Pool, userID string) (
 		return nil, err
 	}
 	return p, nil
+}
+
+func GetCourierProfile(ctx context.Context, pool *pgxpool.Pool, userID string) (*types.CourierProfile, error) {
+	return scanCourierProfile(pool.QueryRow(ctx, courierProfileSelect+` WHERE user_id = $1`, userID))
 }
 
 func CreateCourierProfile(ctx context.Context, pool *pgxpool.Pool, p *types.CourierProfile) error {
@@ -87,9 +130,121 @@ func CreateCourierProfile(ctx context.Context, pool *pgxpool.Pool, p *types.Cour
 	return err
 }
 
+const draftPhotoPlaceholder = "draft"
+
+// UpsertCourierIdentity creates or updates identity fields for a courier registration draft.
+// Photo columns stay as placeholders until documents are uploaded.
+func UpsertCourierIdentity(ctx context.Context, pool *pgxpool.Pool, userID, tier string, nationalID, foreignCode *string) (*types.CourierProfile, error) {
+	existing, err := GetCourierProfile(ctx, pool, userID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		p := &types.CourierProfile{
+			UserID:             userID,
+			Tier:               tier,
+			NationalIDPhotoURL: draftPhotoPlaceholder,
+			SelfiePhotoURL:     draftPhotoPlaceholder,
+			NationalIDNumber:   nationalID,
+			ForeignNationalCode: foreignCode,
+			KycStatus:          "pending",
+			IsOnline:           false,
+		}
+		if cerr := CreateCourierProfile(ctx, pool, p); cerr != nil {
+			return nil, cerr
+		}
+		return GetCourierProfile(ctx, pool, userID)
+	}
+
+	status := existing.KycStatus
+	if status == "rejected" || status == "approved" {
+		// Re-registration / correction keeps status until final submit resets to pending.
+	}
+	_, err = pool.Exec(ctx, `
+		UPDATE courier_profiles
+		SET tier=$2,
+		    national_id_number=$3,
+		    foreign_national_code=$4,
+		    updated_at=now()
+		WHERE user_id=$1`,
+		userID, tier, nationalID, foreignCode)
+	if err != nil {
+		return nil, err
+	}
+	return GetCourierProfile(ctx, pool, userID)
+}
+
+func UpdateCourierDocuments(ctx context.Context, pool *pgxpool.Pool, userID string, nationalIDPhoto, selfiePhoto *string, livenessVideo *string) (*types.CourierProfile, error) {
+	_, err := GetCourierProfile(ctx, pool, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	q := `UPDATE courier_profiles SET updated_at=now()`
+	args := []any{userID}
+	n := 2
+	if nationalIDPhoto != nil {
+		q += `, national_id_photo_url=$` + strconv.Itoa(n)
+		args = append(args, *nationalIDPhoto)
+		n++
+	}
+	if selfiePhoto != nil {
+		q += `, selfie_photo_url=$` + strconv.Itoa(n)
+		args = append(args, *selfiePhoto)
+		n++
+	}
+	if livenessVideo != nil {
+		q += `, liveness_video_url=$` + strconv.Itoa(n)
+		args = append(args, *livenessVideo)
+		n++
+	}
+	q += ` WHERE user_id=$1`
+	if _, err := pool.Exec(ctx, q, args...); err != nil {
+		return nil, err
+	}
+	return GetCourierProfile(ctx, pool, userID)
+}
+
+func SubmitCourierKYC(ctx context.Context, pool *pgxpool.Pool, userID string) (*types.CourierProfile, error) {
+	p, err := GetCourierProfile(ctx, pool, userID)
+	if err != nil {
+		return nil, err
+	}
+	if p.NationalIDPhotoURL == "" || p.NationalIDPhotoURL == draftPhotoPlaceholder {
+		return nil, errors.New("national id photo required")
+	}
+	if p.SelfiePhotoURL == "" || p.SelfiePhotoURL == draftPhotoPlaceholder {
+		return nil, errors.New("selfie photo required")
+	}
+	hasNational := p.NationalIDNumber != nil && len(*p.NationalIDNumber) > 0
+	hasForeign := p.ForeignNationalCode != nil && len(*p.ForeignNationalCode) > 0
+	if !hasNational && !hasForeign {
+		return nil, errors.New("national id or foreign code required")
+	}
+
+	_, err = pool.Exec(ctx, `
+		UPDATE courier_profiles
+		SET kyc_status='pending',
+		    rejection_reason=NULL,
+		    approved_by=NULL,
+		    approved_at=NULL,
+		    updated_at=now()
+		WHERE user_id=$1`, userID)
+	if err != nil {
+		return nil, err
+	}
+	return GetCourierProfile(ctx, pool, userID)
+}
+
 func UpdateKYCStatus(ctx context.Context, pool *pgxpool.Pool, userID string, status string, reason *string, adminID string) error {
 	_, err := pool.Exec(ctx,
 		`UPDATE courier_profiles SET kyc_status=$1, rejection_reason=$2, approved_by=$3, approved_at=now(), updated_at=now() WHERE user_id=$4`,
 		status, reason, adminID, userID)
 	return err
 }
+
+// DraftPhotoPlaceholder is the sentinel stored until real KYC media is uploaded.
+const DraftPhotoPlaceholder = draftPhotoPlaceholder

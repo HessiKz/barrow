@@ -16,8 +16,12 @@ func Upload(bucket, path string, data []byte) (publicURL string, err error) {
 	serviceKey := os.Getenv("SUPABASE_SERVICE_ROLE_KEY")
 
 	if supabaseURL == "" || serviceKey == "" {
-		// Dev fallback: write to local disk
-		localDir := filepath.Join("data", "uploads", bucket)
+		// Dev/local fallback: write under UPLOAD_DIR or next to the API binary tree.
+		base := os.Getenv("UPLOAD_DIR")
+		if base == "" {
+			base = filepath.Join("/root/papeyk/apps/api/data", "uploads")
+		}
+		localDir := filepath.Join(base, bucket)
 		if err := os.MkdirAll(localDir, 0755); err != nil {
 			return "", fmt.Errorf("local mkdir: %w", err)
 		}

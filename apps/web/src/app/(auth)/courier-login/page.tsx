@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { fromPersianDigits, toPersianDigits } from '@barrow/types';
 import { Logo } from '@/components/brand/Logo';
+import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
 
 type Step = 'phone' | 'otp';
 const DIGITS = 6;
@@ -35,7 +36,7 @@ export default function CourierLoginPage() {
       const res = await fetch('/api/otp/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, purpose: 'login' }),
+        body: JSON.stringify({ phone, purpose: 'login', role: 'courier' }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -61,7 +62,7 @@ export default function CourierLoginPage() {
       const res = await fetch('/api/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, code: finalCode, purpose: 'login' }),
+        body: JSON.stringify({ phone, code: finalCode, purpose: 'login', role: 'courier' }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -69,7 +70,30 @@ export default function CourierLoginPage() {
         submitting.current = false;
         return;
       }
-      window.location.assign('/courier/register/kyc');
+      if (data?.user?.role && data.user.role !== 'courier') {
+        setError('ورود سفیر انجام نشد. دوباره تلاش کنید.');
+        submitting.current = false;
+        return;
+      }
+      let courier = data.courier;
+      if (!courier) {
+        try {
+          const profileRes = await fetch('/api/courier/profile');
+          if (profileRes.ok) {
+            const p = await profileRes.json();
+            courier = {
+              kycStatus: p.kycStatus,
+              hasDocuments: p.registrationComplete,
+              rejectionReason: p.rejectionReason,
+            };
+          } else {
+            courier = null;
+          }
+        } catch {
+          courier = null;
+        }
+      }
+      window.location.assign(courierPostLoginPath(courier));
     } catch {
       setError('ارتباط با سرور برقرار نشد');
       submitting.current = false;

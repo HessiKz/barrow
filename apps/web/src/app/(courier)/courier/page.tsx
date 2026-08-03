@@ -1,30 +1,53 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
 import { formatToman } from '@barrow/types';
+import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
 
 export default function CourierDashboard() {
+  const router = useRouter();
   const [online, setOnline] = useState(false);
-  const { data: profile } = useQuery({
+  const { data: profile, isLoading } = useQuery({
     queryKey: ['auth-me'],
     queryFn: async () => (await fetch('/api/auth/me')).json(),
   });
   const { data: stats } = useQuery({
     queryKey: ['courier-stats'],
     queryFn: async () => (await fetch('/api/courier/stats')).json(),
+    enabled: profile?.courier?.kycStatus === 'approved',
   });
   const { data: available } = useQuery({
     queryKey: ['orders-available'],
     queryFn: async () => (await fetch('/api/orders/available')).json(),
-    enabled: online,
+    enabled: online && profile?.courier?.kycStatus === 'approved',
   });
+
+  useEffect(() => {
+    if (isLoading || !profile) return;
+    // Only gate when the API returns courier KYC metadata.
+    if (profile.courier === undefined) return;
+    const dest = courierPostLoginPath(profile.courier);
+    if (dest !== '/courier') {
+      router.replace(dest);
+    }
+  }, [profile, isLoading, router]);
 
   const name = profile?.fullName || 'سفیر';
   const list = Array.isArray(available) ? available.slice(0, 3) : [];
+  const kycReady = profile?.courier === undefined || profile?.courier?.kycStatus === 'approved';
+
+  if (isLoading || !kycReady) {
+    return (
+      <div className="bx-page" style={{ paddingTop: 48, textAlign: 'center', color: 'var(--ink-500)' }}>
+        در حال بررسی وضعیت سفیر…
+      </div>
+    );
+  }
 
   return (
     <>

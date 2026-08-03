@@ -163,12 +163,27 @@ func GetProfile(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 404, "user not found")
 		return
 	}
-	writeJSON(w, 200, map[string]any{
+	out := map[string]any{
 		"id":       u.ID,
 		"phone":    u.Phone,
 		"role":     u.Role,
 		"fullName": u.FullName,
-	})
+	}
+	if u.Role == "courier" || c.Role == "courier" {
+		if p, perr := db.GetCourierProfile(context.Background(), dbPool(), c.Sub); perr == nil {
+			out["courier"] = map[string]any{
+				"kycStatus":       p.KycStatus,
+				"tier":            p.Tier,
+				"rejectionReason": p.RejectionReason,
+				"hasDocuments":    p.NationalIDPhotoURL != "" && p.NationalIDPhotoURL != db.DraftPhotoPlaceholder && p.SelfiePhotoURL != "" && p.SelfiePhotoURL != db.DraftPhotoPlaceholder,
+				"nationalIdNumber": p.NationalIDNumber,
+				"foreignNationalCode": p.ForeignNationalCode,
+			}
+		} else {
+			out["courier"] = nil
+		}
+	}
+	writeJSON(w, 200, out)
 }
 
 func UpdateProfile(w http.ResponseWriter, r *http.Request) {

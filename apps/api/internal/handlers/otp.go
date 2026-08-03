@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"github.com/barrow/api/internal/services/kavenegar"
 	"github.com/barrow/api/internal/services/otp"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/jackc/pgx/v5"
 )
 
 var phoneRE = regexp.MustCompile(`^09\d{9}$`)
@@ -20,6 +22,7 @@ var phoneRE = regexp.MustCompile(`^09\d{9}$`)
 type otpRequest struct {
 	Phone   string `json:"phone"`
 	Purpose string `json:"purpose"`
+	Role    string `json:"role"`
 }
 
 type otpVerify struct {
@@ -90,27 +93,35 @@ func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	role := body.Role
-	if role == "" { role = "customer" }
+	if role == "" {
+		role = "customer"
+	}
+	if role != "customer" && role != "courier" {
+		writeErr(w, 400, "invalid role")
+		return
+	}
 
+	devOK := false
 	if devCode := os.Getenv("OTP_DEV_CODE"); devCode != "" && devCode == body.Code {
-		userID, err := db.GetOrCreateUserByPhone(context.Background(), db.Pool, body.Phone)
-		if err != nil {
-			writeErr(w, 500, "user creation failed")
+		devOK = true
+	}
+
+	if !devOK {
+		if _, err := otp.DefaultStore.Verify(body.Phone, body.Code, body.Purpose); err != nil {
+			writeErr(w, 400, err.Error())
 			return
 		}
-		issueToken(w, userID, body.Phone, role)
-		return
 	}
 
-	if _, err := otp.DefaultStore.Verify(body.Phone, body.Code, body.Purpose); err != nil {
-		writeErr(w, 400, err.Error())
-		return
-	}
-
-	userID, err := db.GetOrCreateUserByPhone(context.Background(), db.Pool, body.Phone)
+	userID, err := db.GetOrCreateUserByPhone(context.Background(), db.Pool, body.Phone, role)
 	if err != nil {
+		log.Printf("user creation failed: %v", err)
 		writeErr(w, 500, "user creation failed")
 		return
+	}
+
+	if role == "courier" {
+		_ = db.EnsureCourierRole(context.Background(), db.Pool, userID)
 	}
 
 	issueToken(w, userID, body.Phone, role)
@@ -136,8 +147,24 @@ func issueToken(w http.ResponseWriter, userID, phone, role string) {
 		return
 	}
 
-	writeJSON(w, 200, map[string]any{
+	payload := map[string]any{
 		"token": tokenString,
 		"user":  map[string]any{"phone": phone, "id": userID, "role": role},
-	})
+	}
+
+	if role == "courier" {
+		profile, err := db.GetCourierProfile(context.Background(), db.Pool, userID)
+		if err == nil {
+			payload["courier"] = map[string]any{
+				"kycStatus":       profile.KycStatus,
+				"tier":            profile.Tier,
+				"rejectionReason": profile.RejectionReason,
+				"hasDocuments":    profile.NationalIDPhotoURL != "" && profile.NationalIDPhotoURL != db.DraftPhotoPlaceholder && profile.SelfiePhotoURL != "" && profile.SelfiePhotoURL != db.DraftPhotoPlaceholder,
+			}
+		} else if errors.Is(err, pgx.ErrNoRows) {
+			payload["courier"] = nil
+		}
+	}
+
+	writeJSON(w, 200, payload)
 }

@@ -1,94 +1,233 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { fromPersianDigits, toPersianDigits } from '@barrow/types';
 import { Logo } from '@/components/brand/Logo';
 import { GariIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
+import {
+  CourierRegisterStepper,
+  courierRegShellCss,
+} from '@/components/courier/CourierRegisterShell';
+import {
+  isValidIranianNationalId,
+  loadCourierKycDraft,
+  saveCourierKycDraft,
+} from '@/lib/courier/kyc-draft';
 
 const TIERS = [
-  { key: 'four_wheel', label: 'گاری', Icon: GariIcon },
-  { key: 'two_wheel', label: 'دوچرخه', Icon: DollyIcon },
-  { key: 'on_foot', label: 'پیاده', Icon: WalkIcon },
-] as const;
+  { key: 'four_wheel' as const, label: 'گاری', desc: 'حجم و وزن بالا', Icon: GariIcon },
+  { key: 'two_wheel' as const, label: 'دوچرخه', desc: 'مسیرهای شهری', Icon: DollyIcon },
+  { key: 'on_foot' as const, label: 'پیاده', desc: 'مسافت کوتاه', Icon: WalkIcon },
+];
+
+function onlyDigits(value: string) {
+  return fromPersianDigits(value)
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[^0-9]/g, '');
+}
 
 export default function CourierKycStep1() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [nationalId, setNationalId] = useState('');
-  const [tier, setTier] = useState('two_wheel');
+  const [foreignCode, setForeignCode] = useState('');
+  const [tier, setTier] = useState<'four_wheel' | 'two_wheel' | 'on_foot'>('two_wheel');
+  const [idMode, setIdMode] = useState<'national' | 'foreign'>('national');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const draft = loadCourierKycDraft();
+    if (draft) {
+      setName(draft.fullName || '');
+      setNationalId(draft.nationalIdNumber || '');
+      setForeignCode(draft.foreignNationalCode || '');
+      setTier(draft.tier || 'two_wheel');
+      if (draft.foreignNationalCode && !draft.nationalIdNumber) setIdMode('foreign');
+    }
+    void (async () => {
+      try {
+        const res = await fetch('/api/courier/profile');
+        if (!res.ok) return;
+        const p = await res.json();
+        if (p.kycStatus === 'approved') {
+          router.replace('/courier');
+          return;
+        }
+        if (p.registrationComplete && (p.kycStatus === 'pending' || p.kycStatus === 'needs_in_person_review')) {
+          router.replace('/courier/kyc/pending');
+          return;
+        }
+        if (p.kycStatus === 'rejected') {
+          router.replace('/courier/kyc/rejected');
+          return;
+        }
+        if (p.fullName) setName(p.fullName);
+        if (p.nationalIdNumber) {
+          setNationalId(p.nationalIdNumber);
+          setIdMode('national');
+        } else if (p.foreignNationalCode) {
+          setForeignCode(p.foreignNationalCode);
+          setIdMode('foreign');
+        }
+        if (p.tier) setTier(p.tier);
+      } catch {
+        /* ignore */
+      }
+    })();
+  }, [router]);
 
   const continueNext = async () => {
     if (name.trim().length < 3) {
-      setError('نام و نام خانوادگی را وارد کنید');
+      setError('نام و نام خانوادگی را کامل وارد کنید');
       return;
     }
-    if (!/^\d{10}$/.test(nationalId.replace(/[^\d]/g, ''))) {
-      setError('کد ملی معتبر وارد کنید');
-      return;
+
+    let nationalIdNumber: string | undefined;
+    let foreignNationalCode: string | undefined;
+
+    if (idMode === 'national') {
+      const nid = onlyDigits(nationalId);
+      if (!isValidIranianNationalId(nid)) {
+        setError('کد ملی معتبر وارد کنید (۱۰ رقم با رقم کنترل صحیح)');
+        return;
+      }
+      nationalIdNumber = nid;
+    } else {
+      const code = foreignCode.trim();
+      if (code.length < 5) {
+        setError('کد اتباع را کامل وارد کنید');
+        return;
+      }
+      foreignNationalCode = code;
     }
+
     setError('');
+    setLoading(true);
+    saveCourierKycDraft({
+      fullName: name.trim(),
+      nationalIdNumber: nationalIdNumber ?? '',
+      foreignNationalCode: foreignNationalCode ?? '',
+      tier,
+    });
+
     try {
-      await fetch('/api/auth/profile', {
-        method: 'PUT',
+      const res = await fetch('/api/courier/kyc/identity', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName: name.trim() }),
+        body: JSON.stringify({
+          fullName: name.trim(),
+          tier,
+          nationalIdNumber: nationalIdNumber ?? null,
+          foreignNationalCode: foreignNationalCode ?? null,
+        }),
       });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? 'ذخیره اطلاعات ناموفق بود');
+        return;
+      }
+      router.push('/courier/register/documents');
     } catch {
-      /* continue */
+      setError('ارتباط با سرور برقرار نشد');
+    } finally {
+      setLoading(false);
     }
-    router.push('/courier/register/documents');
   };
 
   return (
-    <main className="bx-reg" dir="rtl">
-      <header className="bx-reg-top">
-        <button type="button" className="bx-reg-back" onClick={() => router.back()} aria-label="بازگشت">
+    <main className="bx-creg" dir="rtl">
+      <header className="bx-creg-top">
+        <button type="button" className="bx-creg-back" onClick={() => router.push('/courier-login')} aria-label="بازگشت">
           ‹
         </button>
         <span>ثبت‌نام سفیر</span>
         <span style={{ width: 36 }} />
       </header>
 
-      <div className="bx-reg-body">
-        <div className="bx-reg-hero">
-          <Logo size={48} />
-          <div className="bx-reg-step">گام ۱ از ۳ · اطلاعات پایه</div>
-          <h1>اطلاعات هویتی</h1>
-          <p>برای تأیید هویت سفیر، مشخصات پایه را کامل کنید.</p>
+      <div className="bx-creg-body">
+        <div style={{ textAlign: 'center', marginBottom: 8 }}>
+          <Logo size={44} />
         </div>
+        <span className="bx-creg-kicker">گام ۱ از ۳ · اطلاعات پایه</span>
+        <CourierRegisterStepper current={1} />
+
+        <h1 className="bx-creg-title">احراز هویت سفیر</h1>
+        <p className="bx-creg-lead">
+          برای پیوستن به شبکه سفیران بارو، مشخصات هویتی و نوع فعالیت خود را دقیق وارد کنید. این اطلاعات فقط برای تأیید مدیریت استفاده می‌شود.
+        </p>
 
         {error ? <div className="bx-auth-error">{error}</div> : null}
 
         <label className="bx-auth-label" htmlFor="c-name">
-          نام و نام خانوادگی
+          نام و نام خانوادگی (مطابق کارت شناسایی)
         </label>
         <input
           id="c-name"
           className="bx-auth-input"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="مثال: محمد رضایی"
-        />
-
-        <label className="bx-auth-label" htmlFor="c-nid" style={{ marginTop: 14 }}>
-          کد ملی
-        </label>
-        <input
-          id="c-nid"
-          className="bx-auth-input"
-          value={nationalId}
-          onChange={(e) => setNationalId(e.target.value)}
-          placeholder="۱۰ رقم"
-          inputMode="numeric"
-          style={{ direction: 'ltr', textAlign: 'left' }}
+          placeholder="مثال: محمد رضا کریمی"
+          autoComplete="name"
         />
 
         <div className="bx-auth-label" style={{ marginTop: 16 }}>
+          نوع مدرک هویتی
+        </div>
+        <div className="bx-id-modes">
+          <button
+            type="button"
+            className={`bx-id-mode${idMode === 'national' ? ' is-active' : ''}`}
+            onClick={() => setIdMode('national')}
+          >
+            کد ملی ایرانی
+          </button>
+          <button
+            type="button"
+            className={`bx-id-mode${idMode === 'foreign' ? ' is-active' : ''}`}
+            onClick={() => setIdMode('foreign')}
+          >
+            کد اتباع خارجی
+          </button>
+        </div>
+
+        {idMode === 'national' ? (
+          <>
+            <label className="bx-auth-label" htmlFor="c-nid" style={{ marginTop: 12 }}>
+              کد ملی
+            </label>
+            <input
+              id="c-nid"
+              className="bx-auth-input"
+              value={toPersianDigits(nationalId)}
+              onChange={(e) => setNationalId(onlyDigits(e.target.value).slice(0, 10))}
+              placeholder="۱۰ رقم"
+              inputMode="numeric"
+              style={{ direction: 'ltr', textAlign: 'left' }}
+            />
+          </>
+        ) : (
+          <>
+            <label className="bx-auth-label" htmlFor="c-fid" style={{ marginTop: 12 }}>
+              کد اتباع / اقامت
+            </label>
+            <input
+              id="c-fid"
+              className="bx-auth-input"
+              value={foreignCode}
+              onChange={(e) => setForeignCode(e.target.value)}
+              placeholder="کد اتباع"
+              style={{ direction: 'ltr', textAlign: 'left' }}
+            />
+          </>
+        )}
+
+        <div className="bx-auth-label" style={{ marginTop: 18 }}>
           نوع فعالیت
         </div>
         <div className="bx-reg-tiers">
-          {TIERS.map(({ key, label, Icon }) => {
+          {TIERS.map(({ key, label, desc, Icon }) => {
             const active = tier === key;
             return (
               <button
@@ -99,31 +238,40 @@ export default function CourierKycStep1() {
               >
                 <Icon size={40} />
                 <span>{label}</span>
+                <small>{desc}</small>
               </button>
             );
           })}
         </div>
-        <p className="bx-reg-hint">نوع فعالیت مشخص می‌کند کدام سفارش‌ها به شما نمایش داده شود.</p>
+        <p className="bx-creg-hint">نوع فعالیت مشخص می‌کند کدام سفارش‌ها به شما نمایش داده شود.</p>
 
-        <button type="button" className="bx-auth-cta" onClick={continueNext}>
-          ادامه
+        <div className="bx-creg-card">
+          پس از تکمیل ثبت‌نام، مدارک شما حداکثر ظرف ۴۸ ساعت توسط مدیریت بررسی می‌شود. تا پیش از تأیید، دسترسی به داشبورد سفیر قفل است.
+        </div>
+
+        <button type="button" className="bx-auth-cta" onClick={continueNext} disabled={loading}>
+          {loading ? 'در حال ذخیره…' : 'ادامه ←'}
         </button>
       </div>
 
       <style>{`
-        .bx-reg { min-height:100dvh; max-width:430px; margin:0 auto; background:var(--cream-50); font-family:'Vazirmatn',sans-serif; }
-        .bx-reg-top { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; font-weight:800; border-bottom:1px solid var(--cream-200); }
-        .bx-reg-back { width:36px; height:36px; border:none; border-radius:12px; background:var(--cream-100); color:var(--accent-600); font-size:1.5rem; cursor:pointer; }
-        .bx-reg-body { padding:22px 20px 32px; }
-        .bx-reg-hero { text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px; margin-bottom:20px; }
-        .bx-reg-step { font-size:0.74rem; font-weight:700; color:var(--accent-600); letter-spacing:0.04em; }
-        .bx-reg-hero h1 { margin:4px 0 0; font-size:1.25rem; font-weight:900; }
-        .bx-reg-hero p { margin:0; color:var(--ink-500); font-size:0.84rem; line-height:1.55; }
+        ${courierRegShellCss}
+        .bx-id-modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+        .bx-id-mode {
+          border:1.5px solid var(--cream-300); background:var(--cream-50); border-radius:12px;
+          padding:12px 10px; font-family:inherit; font-weight:800; font-size:0.8rem; color:var(--ink-700); cursor:pointer;
+        }
+        .bx-id-mode.is-active { border-color:var(--accent-600); color:var(--accent-600); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent-600) 22%, transparent); }
         .bx-reg-tiers { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
-        .bx-reg-tier { display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px 8px; border-radius:16px; border:1.5px solid var(--cream-300); background:var(--cream-50); cursor:pointer; font-family:inherit; font-weight:800; font-size:0.8rem; color:var(--ink-700); }
+        .bx-reg-tier {
+          display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 6px 12px;
+          border-radius:16px; border:1.5px solid var(--cream-300); background:var(--cream-50);
+          cursor:pointer; font-family:inherit; font-weight:800; font-size:0.78rem; color:var(--ink-700);
+        }
+        .bx-reg-tier small { font-size:0.62rem; font-weight:600; color:var(--ink-500); text-align:center; line-height:1.3; }
         .bx-reg-tier img { filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 1px #fff); }
         .bx-reg-tier.is-active { border-color:var(--accent-600); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent-600) 25%, transparent); color:var(--accent-600); }
-        .bx-reg-hint { margin:12px 0 18px; font-size:0.74rem; color:var(--ink-500); line-height:1.55; }
+        .bx-reg-tier.is-active small { color:var(--accent-500); }
       `}</style>
     </main>
   );

@@ -1,16 +1,128 @@
-'use client';import{useRouter}from'next/navigation';
-export default function KycPending(){const r=useRouter();return(<>
-<div style={{display:'flex',alignItems:'center',padding:'8px 20px 12px',borderBottom:'1px solid var(--cream-200)',gap:8}}>
-<button type="button" className="back" onClick={()=>r.back()} style={{fontSize:'1.8rem',fontWeight:600,color:'var(--accent-600)',cursor:'pointer',lineHeight:1,border:'none',background:'none',fontFamily:'Vazirmatn'}}>‹</button>
-<span style={{fontSize:'1rem',fontWeight:800,color:'var(--ink-900)',flex:1}}>وضعیت احراز هویت</span></div>
-<div style={{padding:20,textAlign:'center',paddingTop:14}}>
-<div style={{width:88,height:88,borderRadius:'50%',background:'var(--accent-600)',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 12px',color:'var(--cream-50)'}}><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FDFCF8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12"/><path d="M6 21h12"/><path d="M6 3c0 5 3 5 6 9 3-4 6-4 6-9"/><path d="M6 21c0 -5 3 -5 6 -9 3 4 6 4 6 9"/><path d="M11 16h2"/></svg></div>
-<h2 style={{fontSize:'1.2rem',fontWeight:900,color:'var(--ink-900)',marginBottom:6}}>در حال بررسی</h2>
-<p style={{fontSize:'.82rem',color:'var(--ink-700)',lineHeight:1.5,marginBottom:18}}>مدارک شما در حال بررسی است. این پروسه حداکثر ۴۸ ساعت طول می‌کشد.</p>
-<div style={{background:'var(--cream-100)',border:'1px solid var(--cream-200)',borderRadius:8,padding:16,marginBottom:12,textAlign:'right'}}>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'6px 0',fontSize:'.85rem'}}><span style={{color:'var(--ink-500)',fontWeight:500}}>تاریخ ارسال</span><span style={{color:'var(--ink-900)',fontWeight:700}}>۲۶ تیر ۱۴۰۴</span></div>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'6px 0',fontSize:'.85rem'}}><span style={{color:'var(--ink-500)',fontWeight:500}}>وضعیت</span><span style={{display:'inline-block',padding:'3px 10px',borderRadius:6,fontSize:'.65rem',fontWeight:700,background:'var(--accent-600)',color:'var(--cream-50)'}}>در صف بررسی</span></div>
-</div>
-<div style={{background:'var(--cream-100)',border:'1px solid var(--accent-500)',borderInlineStart:'4px solid var(--accent-500)',borderRadius:8,padding:16,marginBottom:14,textAlign:'right'}}><p style={{fontSize:'.82rem',color:'var(--ink-700)',lineHeight:1.5}}>در صورت رد شدن، می‌توانید مدارک را مجدداً بارگذاری کنید. دسترسی به داشبورد تا پیش از تأیید نهایی قفل است.</p></div>
-<button onClick={()=>r.push('/courier-login')} style={{width:'100%',padding:14,background:'var(--cream-50)',color:'var(--ink-900)',border:'1px solid var(--accent-600)',fontSize:'.9rem',fontWeight:700,borderRadius:8,cursor:'pointer',fontFamily:'Vazirmatn'}}>بازگشت</button>
-</div></>);}
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { courierRegShellCss } from '@/components/courier/CourierRegisterShell';
+
+export default function KycPending() {
+  const router = useRouter();
+  const [submittedAt, setSubmittedAt] = useState('—');
+  const [docs, setDocs] = useState('کارت ملی · سلفی');
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/courier/profile');
+        if (!res.ok) return;
+        const p = await res.json();
+        if (p.kycStatus === 'approved') {
+          router.replace('/courier');
+          return;
+        }
+        if (p.kycStatus === 'rejected') {
+          router.replace('/courier/kyc/rejected');
+          return;
+        }
+        if (p.updatedAt || p.createdAt) {
+          const d = new Date(p.updatedAt || p.createdAt);
+          setSubmittedAt(
+            d.toLocaleDateString('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' })
+          );
+        }
+        const parts = ['مدارک هویتی'];
+        if (p.selfiePhotoUrl && p.selfiePhotoUrl !== 'draft') parts.push('سلفی');
+        if (p.livenessVideoUrl) parts.push('ویدئو');
+        setDocs(parts.join(' · '));
+      } catch {
+        /* ignore */
+      }
+    })();
+  }, [router]);
+
+  return (
+    <main className="bx-creg" dir="rtl">
+      <header className="bx-creg-top">
+        <button type="button" className="bx-creg-back" onClick={() => router.push('/courier-login')} aria-label="بازگشت">
+          ‹
+        </button>
+        <span>وضعیت احراز هویت</span>
+        <span style={{ width: 36 }} />
+      </header>
+
+      <div className="bx-creg-body" style={{ textAlign: 'center', paddingTop: 28 }}>
+        <div className="bx-kyc-circle">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FDFCF8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 3h12" />
+            <path d="M6 21h12" />
+            <path d="M6 3c0 5 3 5 6 9 3-4 6-4 6-9" />
+            <path d="M6 21c0 -5 3 -5 6 -9 3 4 6 4 6 9" />
+            <path d="M11 16h2" />
+          </svg>
+        </div>
+        <h1 className="bx-creg-title">در حال بررسی</h1>
+        <p className="bx-creg-lead">مدارک شما در حال بررسی است. این پروسه حداکثر ۴۸ ساعت طول می‌کشد.</p>
+
+        <div className="bx-status-card">
+          <div className="bx-status-row">
+            <span>تاریخ ارسال</span>
+            <b>{submittedAt}</b>
+          </div>
+          <div className="bx-status-row">
+            <span>مدارک ارسالی</span>
+            <b>{docs}</b>
+          </div>
+          <div className="bx-status-row">
+            <span>زمان تخمینی</span>
+            <b>۴۸ ساعت</b>
+          </div>
+          <div className="bx-status-row">
+            <span>وضعیت</span>
+            <span className="bx-badge">در صف بررسی</span>
+          </div>
+        </div>
+
+        <div className="bx-creg-card" style={{ textAlign: 'right' }}>
+          در صورت رد شدن، می‌توانید مدارک را مجدداً بارگذاری کنید. دسترسی به داشبورد تا پیش از تأیید نهایی قفل است.
+        </div>
+
+        <button type="button" className="bx-outline-btn" onClick={() => router.push('/courier-login')}>
+          بازگشت به ورود
+        </button>
+      </div>
+
+      <style>{`
+        ${courierRegShellCss}
+        .bx-kyc-circle {
+          width: 88px; height: 88px; border-radius: 50%; background: var(--accent-600);
+          display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;
+          animation: bx-pulse 2.2s ease-in-out infinite;
+        }
+        @keyframes bx-pulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(200,134,46,0.35); }
+          50% { box-shadow: 0 0 0 14px rgba(200,134,46,0); }
+        }
+        .bx-status-card {
+          background: var(--cream-100); border: 1px solid var(--cream-200); border-radius: 14px;
+          padding: 14px 16px; margin: 8px 0 14px; text-align: right;
+        }
+        .bx-status-row {
+          display: flex; justify-content: space-between; align-items: center;
+          padding: 8px 0; font-size: 0.84rem; gap: 12px;
+          border-bottom: 1px solid var(--cream-200);
+        }
+        .bx-status-row:last-child { border-bottom: none; }
+        .bx-status-row span:first-child { color: var(--ink-500); font-weight: 500; }
+        .bx-status-row b { color: var(--ink-900); font-weight: 800; }
+        .bx-badge {
+          display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 0.65rem;
+          font-weight: 700; background: var(--accent-600); color: var(--cream-50);
+        }
+        .bx-outline-btn {
+          width: 100%; padding: 14px; margin-top: 8px; background: var(--cream-50);
+          color: var(--ink-900); border: 1px solid var(--accent-600); font-size: 0.9rem;
+          font-weight: 700; border-radius: 10px; cursor: pointer; font-family: inherit;
+        }
+      `}</style>
+    </main>
+  );
+}
