@@ -45,11 +45,13 @@ export function GariIcon({ size = 48, className }: IconProps) {
 }
 
 export function DollyIcon({ size = 48, className }: IconProps) {
-  return <ServiceImg src={SRC.dolly} size={size} className={className} alt="دوچرخه" />;
+  const rendered = Math.round(size * 1.18);
+  return <ServiceImg src={SRC.dolly} size={rendered} className={className} alt="دوچرخه" />;
 }
 
 export function WalkIcon({ size = 48, className }: IconProps) {
-  return <ServiceImg src={SRC.walk} size={size} className={className} alt="پیاده" />;
+  const rendered = Math.round(size * 1.2);
+  return <ServiceImg src={SRC.walk} size={rendered} className={className} alt="پیاده" />;
 }
 
 export type TierVisual = 'gari' | 'dolly' | 'walk' | 'four_wheel' | 'two_wheel' | 'on_foot';
@@ -58,9 +60,10 @@ export function TierIcon({ tier, size = 48, className }: { tier: TierVisual } & 
   if (tier === 'gari' || tier === 'four_wheel') {
     return <GariIcon size={size} className={className} />;
   }
-  const src = SRC[tier] ?? SRC.walk;
-  const alt = tier === 'dolly' || tier === 'two_wheel' ? 'دوچرخه' : 'پیاده';
-  return <ServiceImg src={src} size={size} className={className} alt={alt} />;
+  if (tier === 'dolly' || tier === 'two_wheel') {
+    return <DollyIcon size={size} className={className} />;
+  }
+  return <WalkIcon size={size} className={className} />;
 }
 
 export default TierIcon;
