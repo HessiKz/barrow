@@ -39,8 +39,8 @@ function ServiceImg({
 }
 
 export function GariIcon({ size = 48, className }: IconProps) {
-  // گاری در شیت اصلی کمی کوچک‌تر از بقیه دیده می‌شد؛ کمی بزرگ‌تر رندر می‌شود
-  const rendered = Math.round(size * 1.22);
+  // آیکون گاری پهن است؛ کمی بزرگ‌تر از اندازه پایه برای هم‌ترازی با دوچرخ/پیاده
+  const rendered = Math.round(size * 1.14);
   return <ServiceImg src={SRC.gari} size={rendered} className={className} alt="گاری" />;
 }
 
