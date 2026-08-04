@@ -187,12 +187,6 @@ const server = http.createServer(async (req, res) => {
       const body = JSON.parse((await readBody(req)).toString() || '{}');
       const p = loadProfile(user.id);
       if (!p) return send(res, 400, { error: 'profile missing' });
-      if (!p.nationalIdPhotoUrl || p.nationalIdPhotoUrl === 'draft') {
-        return send(res, 400, { error: 'national id photo required' });
-      }
-      if (!p.selfiePhotoUrl || p.selfiePhotoUrl === 'draft') {
-        return send(res, 400, { error: 'selfie photo required' });
-      }
       if (body.termsVersionId) {
         try {
           await fetch('http://127.0.0.1:3000/api/terms', {

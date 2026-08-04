@@ -213,12 +213,6 @@ func SubmitCourierKYC(ctx context.Context, pool *pgxpool.Pool, userID string) (*
 	if err != nil {
 		return nil, err
 	}
-	if p.NationalIDPhotoURL == "" || p.NationalIDPhotoURL == draftPhotoPlaceholder {
-		return nil, errors.New("national id photo required")
-	}
-	if p.SelfiePhotoURL == "" || p.SelfiePhotoURL == draftPhotoPlaceholder {
-		return nil, errors.New("selfie photo required")
-	}
 	hasNational := p.NationalIDNumber != nil && len(*p.NationalIDNumber) > 0
 	hasForeign := p.ForeignNationalCode != nil && len(*p.ForeignNationalCode) > 0
 	if !hasNational && !hasForeign {

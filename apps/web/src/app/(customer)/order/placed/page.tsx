@@ -60,6 +60,15 @@ export default function OrderPlacedPage() {
           <span className="bx-badge bx-badge-live">در جستجوی سفیر</span>
         </div>
 
+        <button
+          type="button"
+          className="bx-btn"
+          style={{ marginTop: 14, position: 'sticky', bottom: 12, zIndex: 2, boxShadow: '0 10px 22px rgba(200,134,46,0.24)' }}
+          onClick={() => router.push(`/order/track/${orderId}`)}
+        >
+          پیگیری زنده سفارش
+        </button>
+
         <div className="bx-panel" style={{ marginTop: 12, textAlign: 'right' }}>
           {[
             ['نوع سفیر', order?.tier === 'four_wheel' ? 'گاری' : order?.tier === 'two_wheel' ? 'دوچرخ' : 'پیاده'],
@@ -76,9 +85,6 @@ export default function OrderPlacedPage() {
 
         <AdBanner slot="order_placed" />
 
-        <button type="button" className="bx-btn" style={{ marginTop: 16 }} onClick={() => router.push(`/order/track/${orderId}`)}>
-          پیگیری زنده
-        </button>
         <button
           type="button"
           className="bx-btn bx-btn-ghost"

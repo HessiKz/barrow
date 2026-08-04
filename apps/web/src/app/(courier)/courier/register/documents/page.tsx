@@ -129,10 +129,7 @@ export default function CourierDocuments() {
   };
 
   const continueNext = () => {
-    if (!national || !selfie) {
-      setError('تصویر کارت ملی و سلفی الزامی است');
-      return;
-    }
+    // مدارک در این مرحله موقتاً اختیاری‌اند تا کل جریان ثبت‌نام قابل تست باشد.
     setLoading(true);
     router.push('/courier/register/terms');
   };
@@ -153,7 +150,7 @@ export default function CourierDocuments() {
 
         <h1 className="bx-creg-title">مدارک احراز هویت</h1>
         <p className="bx-creg-lead">
-          تصویر واضح کارت ملی (یا مدرک اتباع) و یک سلفی رو‌به‌دوربین لازم است. ویدئوی کوتاه احراز زنده اختیاری است و سرعت تأیید را بالا می‌برد.
+          در نسخهٔ فعلی آزمایشی، بارگذاری مدارک اختیاری است تا بتوانید همهٔ مراحل ثبت‌نام را ببینید. در فعال‌سازی نهایی، تصویر مدرک و سلفی لازم خواهد بود.
         </p>
 
         {error ? <div className="bx-auth-error">{error}</div> : null}
@@ -172,6 +169,7 @@ export default function CourierDocuments() {
             saveCourierKycDraft({ nationalIdPhotoUrl: '', nationalIdFileName: '' });
           }}
           onBrowse={() => nationalRef.current?.click()}
+          optional
         />
 
         <DocSlot
@@ -189,6 +187,7 @@ export default function CourierDocuments() {
           }}
           onBrowse={() => selfieRef.current?.click()}
           emptyIcon="camera"
+          optional
         />
 
         <DocSlot
@@ -213,7 +212,7 @@ export default function CourierDocuments() {
           مدارک شما توسط مدیریت بررسی و حداکثر ظرف ۴۸ ساعت تأیید می‌شود. تا پیش از تأیید، دسترسی به داشبورد سفیران قفل است.
         </div>
 
-        <button type="button" className="bx-auth-cta" onClick={continueNext} disabled={loading || !national || !selfie || !!uploading}>
+        <button type="button" className="bx-auth-cta" onClick={continueNext} disabled={loading || !!uploading}>
           {loading ? 'در حال انتقال…' : 'ادامه ←'}
         </button>
       </div>

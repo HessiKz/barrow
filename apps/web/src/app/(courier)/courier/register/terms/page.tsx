@@ -41,7 +41,7 @@ export default function CourierTerms() {
 
   useEffect(() => {
     const draft = loadCourierKycDraft();
-    if (!draft?.fullName || !draft.nationalIdPhotoUrl || !draft.selfiePhotoUrl) {
+    if (!draft?.fullName) {
       router.replace('/courier/register/documents');
       return;
     }
