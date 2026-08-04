@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { fromPersianDigits, toPersianDigits } from '@barrow/types';
 import { Logo } from '@/components/brand/Logo';
-import { GariIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
+import { GariIcon, HandCartIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
 import {
   CourierRegisterStepper,
   courierRegShellCss,
@@ -16,9 +16,10 @@ import {
 } from '@/lib/courier/kyc-draft';
 
 const TIERS = [
-  { key: 'four_wheel' as const, label: 'گاری', desc: 'حجم و وزن بالا', Icon: GariIcon },
-  { key: 'two_wheel' as const, label: 'دوچرخه', desc: 'مسیرهای شهری', Icon: DollyIcon },
-  { key: 'on_foot' as const, label: 'پیاده', desc: 'مسافت کوتاه', Icon: WalkIcon },
+  { key: 'gari' as const, tier: 'four_wheel' as const, label: 'گاری', desc: 'حجم و وزن بالا', Icon: GariIcon },
+  { key: 'hand_cart' as const, tier: 'four_wheel' as const, label: 'چرخ‌دستی', desc: 'بار متوسط', Icon: HandCartIcon },
+  { key: 'bike' as const, tier: 'two_wheel' as const, label: 'دوچرخه', desc: 'مسیرهای شهری', Icon: DollyIcon },
+  { key: 'walk' as const, tier: 'on_foot' as const, label: 'پیاده', desc: 'مسافت کوتاه', Icon: WalkIcon },
 ];
 
 function onlyDigits(value: string) {
@@ -33,6 +34,7 @@ export default function CourierKycStep1() {
   const [nationalId, setNationalId] = useState('');
   const [foreignCode, setForeignCode] = useState('');
   const [tier, setTier] = useState<'four_wheel' | 'two_wheel' | 'on_foot'>('two_wheel');
+  const [activity, setActivity] = useState<'gari' | 'hand_cart' | 'bike' | 'walk'>('bike');
   const [idMode, setIdMode] = useState<'national' | 'foreign'>('national');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -44,6 +46,7 @@ export default function CourierKycStep1() {
       setNationalId(draft.nationalIdNumber || '');
       setForeignCode(draft.foreignNationalCode || '');
       setTier(draft.tier || 'two_wheel');
+      setActivity(draft.tier === 'four_wheel' ? 'gari' : draft.tier === 'on_foot' ? 'walk' : 'bike');
       if (draft.foreignNationalCode && !draft.nationalIdNumber) setIdMode('foreign');
     }
     void (async () => {
@@ -71,7 +74,10 @@ export default function CourierKycStep1() {
           setForeignCode(p.foreignNationalCode);
           setIdMode('foreign');
         }
-        if (p.tier) setTier(p.tier);
+        if (p.tier) {
+          setTier(p.tier);
+          setActivity(p.tier === 'four_wheel' ? 'gari' : p.tier === 'on_foot' ? 'walk' : 'bike');
+        }
       } catch {
         /* ignore */
       }
@@ -227,14 +233,17 @@ export default function CourierKycStep1() {
           نوع فعالیت
         </div>
         <div className="bx-reg-tiers">
-          {TIERS.map(({ key, label, desc, Icon }) => {
-            const active = tier === key;
+          {TIERS.map(({ key, tier: apiTier, label, desc, Icon }) => {
+            const active = activity === key;
             return (
               <button
                 key={key}
                 type="button"
                 className={`bx-reg-tier${active ? ' is-active' : ''}`}
-                onClick={() => setTier(key)}
+                onClick={() => {
+                  setActivity(key);
+                  setTier(apiTier);
+                }}
               >
                 <Icon size={40} />
                 <span>{label}</span>
@@ -262,7 +271,7 @@ export default function CourierKycStep1() {
           padding:12px 10px; font-family:inherit; font-weight:800; font-size:0.8rem; color:var(--ink-700); cursor:pointer;
         }
         .bx-id-mode.is-active { border-color:var(--accent-600); color:var(--accent-600); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent-600) 22%, transparent); }
-        .bx-reg-tiers { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
+        .bx-reg-tiers { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:8px; }
         .bx-reg-tier {
           display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 6px 12px;
           border-radius:16px; border:1.5px solid var(--cream-300); background:var(--cream-50);

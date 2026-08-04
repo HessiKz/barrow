@@ -10,6 +10,7 @@ const SRC = {
   two_wheel: '/icons/services/bike.webp',
   on_foot: '/icons/services/walk.webp',
   gari: '/icons/services/gari.webp',
+  handCart: '/icons/services/hand-cart.webp',
   dolly: '/icons/services/bike.webp',
   walk: '/icons/services/walk.webp',
 } as const;
@@ -39,9 +40,13 @@ function ServiceImg({
 }
 
 export function GariIcon({ size = 48, className }: IconProps) {
-  // آیکون گاری پهن است؛ کمی بزرگ‌تر از اندازه پایه برای هم‌ترازی با دوچرخ/پیاده
-  const rendered = Math.round(size * 1.14);
+  const rendered = Math.round(size * 1.22);
   return <ServiceImg src={SRC.gari} size={rendered} className={className} alt="گاری" />;
+}
+
+export function HandCartIcon({ size = 48, className }: IconProps) {
+  const rendered = Math.round(size * 1.14);
+  return <ServiceImg src={SRC.handCart} size={rendered} className={className} alt="چرخ‌دستی" />;
 }
 
 export function DollyIcon({ size = 48, className }: IconProps) {
@@ -54,11 +59,14 @@ export function WalkIcon({ size = 48, className }: IconProps) {
   return <ServiceImg src={SRC.walk} size={rendered} className={className} alt="پیاده" />;
 }
 
-export type TierVisual = 'gari' | 'dolly' | 'walk' | 'four_wheel' | 'two_wheel' | 'on_foot';
+export type TierVisual = 'gari' | 'hand_cart' | 'dolly' | 'walk' | 'four_wheel' | 'two_wheel' | 'on_foot';
 
 export function TierIcon({ tier, size = 48, className }: { tier: TierVisual } & IconProps) {
   if (tier === 'gari' || tier === 'four_wheel') {
     return <GariIcon size={size} className={className} />;
+  }
+  if (tier === 'hand_cart') {
+    return <HandCartIcon size={size} className={className} />;
   }
   if (tier === 'dolly' || tier === 'two_wheel') {
     return <DollyIcon size={size} className={className} />;

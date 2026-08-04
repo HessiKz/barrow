@@ -5,15 +5,22 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
-import { GariIcon, DollyIcon, WalkIcon, TierIcon } from '@/components/icons/TierIcon';
+import { GariIcon, HandCartIcon, DollyIcon, WalkIcon, TierIcon } from '@/components/icons/TierIcon';
 import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
 
 const ACTIVE = ['placed', 'matched', 'picked_up', 'in_transit', 'weight_dispute_pending'];
 
-const SERVICES: Array<{ key: Tier; label: string; hint: string }> = [
-  { key: 'four_wheel', label: 'گاری', hint: 'بار بزرگ‌تر' },
-  { key: 'two_wheel', label: 'دوچرخه', hint: 'متوسط و سریع' },
-  { key: 'on_foot', label: 'پیاده', hint: 'سبک و نزدیک' },
+const SERVICES: Array<{
+  id: string;
+  tier: Tier;
+  label: string;
+  hint: string;
+  Icon: typeof GariIcon;
+}> = [
+  { id: 'gari', tier: 'four_wheel', label: 'گاری', hint: 'بار بزرگ‌تر', Icon: GariIcon },
+  { id: 'hand-cart', tier: 'four_wheel', label: 'چرخ‌دستی', hint: 'بار متوسط', Icon: HandCartIcon },
+  { id: 'bike', tier: 'two_wheel', label: 'دوچرخه', hint: 'متوسط و سریع', Icon: DollyIcon },
+  { id: 'walk', tier: 'on_foot', label: 'پیاده', hint: 'سبک و نزدیک', Icon: WalkIcon },
 ];
 
 function statusLabel(s: string) {
@@ -110,19 +117,13 @@ export default function CustomerDashboard() {
               <h2>بازم مرسوله داری؟</h2>
               <p>سرویس را انتخاب کن و ارسال بعدی را شروع کن.</p>
               <div className="bx-home-services">
-                {SERVICES.map((s) => (
-                  <button key={s.key} type="button" className="bx-home-service" onClick={() => startOrder(s.key)}>
+                {SERVICES.map(({ id, tier, label, hint, Icon }) => (
+                  <button key={id} type="button" className="bx-home-service" onClick={() => startOrder(tier)}>
                     <span className="bx-home-service-icon">
-                      {s.key === 'four_wheel' ? (
-                        <GariIcon size={36} />
-                      ) : s.key === 'two_wheel' ? (
-                        <DollyIcon size={36} />
-                      ) : (
-                        <WalkIcon size={36} />
-                      )}
+                      <Icon size={36} />
                     </span>
-                    <span className="bx-home-service-label">{s.label}</span>
-                    <span className="bx-home-service-hint">{s.hint}</span>
+                    <span className="bx-home-service-label">{label}</span>
+                    <span className="bx-home-service-hint">{hint}</span>
                   </button>
                 ))}
               </div>
@@ -133,19 +134,13 @@ export default function CustomerDashboard() {
             <h2>کجا می‌فرستی؟</h2>
             <p>سرویس را انتخاب کن، مبدأ و مقصد را مشخص کن و سفیر را زنده دنبال کن.</p>
             <div className="bx-home-services">
-              {SERVICES.map((s) => (
-                <button key={s.key} type="button" className="bx-home-service" onClick={() => startOrder(s.key)}>
+              {SERVICES.map(({ id, tier, label, hint, Icon }) => (
+                <button key={id} type="button" className="bx-home-service" onClick={() => startOrder(tier)}>
                   <span className="bx-home-service-icon">
-                    {s.key === 'four_wheel' ? (
-                      <GariIcon size={36} />
-                    ) : s.key === 'two_wheel' ? (
-                      <DollyIcon size={36} />
-                    ) : (
-                      <WalkIcon size={36} />
-                    )}
+                    <Icon size={36} />
                   </span>
-                  <span className="bx-home-service-label">{s.label}</span>
-                  <span className="bx-home-service-hint">{s.hint}</span>
+                  <span className="bx-home-service-label">{label}</span>
+                  <span className="bx-home-service-hint">{hint}</span>
                 </button>
               ))}
             </div>
@@ -158,7 +153,7 @@ export default function CustomerDashboard() {
       <style>{`
         .bx-home-services {
           display: grid;
-          grid-template-columns: repeat(3, 1fr);
+          grid-template-columns: repeat(2, 1fr);
           gap: 10px;
           margin-top: 16px;
         }

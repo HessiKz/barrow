@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Logo } from '@/components/brand/Logo';
-import { GariIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
+import { GariIcon, HandCartIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
 
 export default function LandingPage() {
   const [ready, setReady] = useState(false);
@@ -15,13 +15,17 @@ export default function LandingPage() {
         <div className="bx-landing-brand">
           <Logo size={72} />
           <h1>بارو</h1>
-          <p>ارسال بار با سفیر پیاده، دوچرخه و گاری</p>
+          <p>ارسال بار با سفیر پیاده، دوچرخه، چرخ‌دستی و گاری</p>
         </div>
 
         <div className="bx-service-grid" style={{ marginBottom: 22 }}>
           <div className="bx-service">
             <span className="bx-service-icon"><GariIcon size={34} /></span>
             گاری
+          </div>
+          <div className="bx-service">
+            <span className="bx-service-icon"><HandCartIcon size={34} /></span>
+            چرخ‌دستی
           </div>
           <div className="bx-service">
             <span className="bx-service-icon"><DollyIcon size={34} /></span>
