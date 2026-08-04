@@ -6,11 +6,11 @@ import type { SVGProps } from 'react';
 type IconProps = { size?: number; className?: string } & Omit<SVGProps<SVGSVGElement>, 'width' | 'height'>;
 
 const SRC = {
-  four_wheel: '/icons/services/gari.webp',
+  four_wheel: '/icons/services/gari-v2.webp',
   two_wheel: '/icons/services/bike.webp',
   on_foot: '/icons/services/walk.webp',
-  gari: '/icons/services/gari.webp',
-  handCart: '/icons/services/hand-cart.webp',
+  gari: '/icons/services/gari-v2.webp',
+  handCart: '/icons/services/hand-cart-v2.webp',
   dolly: '/icons/services/bike.webp',
   walk: '/icons/services/walk.webp',
 } as const;
@@ -40,12 +40,12 @@ function ServiceImg({
 }
 
 export function GariIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.22);
+  const rendered = Math.round(size * 1.14);
   return <ServiceImg src={SRC.gari} size={rendered} className={className} alt="گاری" />;
 }
 
 export function HandCartIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.14);
+  const rendered = Math.round(size * 1.22);
   return <ServiceImg src={SRC.handCart} size={rendered} className={className} alt="چرخ‌دستی" />;
 }
 
