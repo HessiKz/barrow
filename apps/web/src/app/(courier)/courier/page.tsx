@@ -19,12 +19,12 @@ export default function CourierDashboard() {
   const { data: stats } = useQuery({
     queryKey: ['courier-stats'],
     queryFn: async () => (await fetch('/api/courier/stats')).json(),
-    enabled: profile?.courier?.kycStatus === 'approved',
+    enabled: Boolean(profile) && profile?.courier?.kycStatus !== 'rejected',
   });
   const { data: available } = useQuery({
     queryKey: ['orders-available'],
     queryFn: async () => (await fetch('/api/orders/available')).json(),
-    enabled: online && profile?.courier?.kycStatus === 'approved',
+    enabled: online && Boolean(profile) && profile?.courier?.kycStatus !== 'rejected',
   });
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function CourierDashboard() {
 
   const name = profile?.fullName || 'سفیر';
   const list = Array.isArray(available) ? available.slice(0, 3) : [];
-  const kycReady = profile?.courier === undefined || profile?.courier?.kycStatus === 'approved';
+  const kycReady = profile?.courier === undefined || profile?.courier?.kycStatus !== 'rejected';
 
   if (isLoading || !kycReady) {
     return (

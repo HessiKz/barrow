@@ -59,7 +59,7 @@ export default function CourierKycStep1() {
           return;
         }
         if (p.registrationComplete && (p.kycStatus === 'pending' || p.kycStatus === 'needs_in_person_review')) {
-          router.replace('/courier/kyc/pending');
+          router.replace('/courier');
           return;
         }
         if (p.kycStatus === 'rejected') {

@@ -56,7 +56,8 @@ export function courierPostLoginPath(courier: { kycStatus?: string; hasDocuments
   if (courier.kycStatus === 'approved') return '/courier';
   if (courier.kycStatus === 'rejected') return '/courier/kyc/rejected';
   if (courier.kycStatus === 'pending' || courier.kycStatus === 'needs_in_person_review') {
-    if (courier.hasDocuments) return '/courier/kyc/pending';
+    // Temporary launch policy: pending couriers may use the dashboard.
+    if (courier.hasDocuments) return '/courier';
     return '/courier/register/documents';
   }
   return '/courier/register/kyc';

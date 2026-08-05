@@ -82,9 +82,12 @@ export default function KycPending() {
         </div>
 
         <div className="bx-creg-card" style={{ textAlign: 'right' }}>
-          در صورت رد شدن، می‌توانید مدارک را مجدداً بارگذاری کنید. دسترسی به داشبورد تا پیش از تأیید نهایی قفل است.
+          در صورت رد شدن، می‌توانید مدارک را مجدداً بارگذاری کنید. بررسی مدارک در پس‌زمینه ادامه دارد.
         </div>
 
+        <button type="button" className="bx-auth-cta" onClick={() => router.push('/courier')}>
+          ورود موقت به داشبورد
+        </button>
         <button type="button" className="bx-outline-btn" onClick={() => router.push('/courier-login')}>
           بازگشت به ورود
         </button>
