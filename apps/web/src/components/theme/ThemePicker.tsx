@@ -14,6 +14,7 @@ const themes: Array<{ id: Theme; label: string; description: string }> = [
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.colorTheme = theme;
   localStorage.setItem(STORAGE_KEY, theme);
+  window.dispatchEvent(new CustomEvent<Theme>('barrow-theme-change', { detail: theme }));
 }
 
 export function ThemePicker() {
