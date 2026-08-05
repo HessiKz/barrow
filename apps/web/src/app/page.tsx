@@ -61,8 +61,8 @@ export default function LandingPage() {
           padding: 28px 20px calc(28px + env(safe-area-inset-bottom, 0px));
           font-family: 'Vazirmatn', sans-serif;
           background:
-            radial-gradient(ellipse 90% 55% at 50% -10%, rgba(200,134,46,0.16), transparent 60%),
-            linear-gradient(180deg, #F7F1E0 0%, var(--cream-100) 45%, var(--cream-50) 100%);
+            radial-gradient(ellipse 90% 55% at 50% -10%, color-mix(in srgb, var(--accent-600) 16%, transparent), transparent 60%),
+            linear-gradient(180deg, var(--cream-200) 0%, var(--cream-100) 45%, var(--cream-50) 100%);
         }
         .bx-landing-inner {
           width: 100%;

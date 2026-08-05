@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { cn } from '@/lib/utils';
+import { ThemePicker } from '@/components/theme/ThemePicker';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -18,7 +19,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="bg-cream-50 text-ink-900 font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        {children}
+        <ThemePicker />
+      </body>
     </html>
   );
 }
