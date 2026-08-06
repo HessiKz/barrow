@@ -9,14 +9,47 @@ import (
 )
 
 type LocationInput struct {
-	CourierID  string
-	OrderID    *string
-	Lat        float64
-	Lng        float64
-	Heading    *float64
-	Speed      *float64
-	Accuracy   *float64
-	Battery    *int
+	CourierID string
+	OrderID   *string
+	Lat       float64
+	Lng       float64
+	Heading   *float64
+	Speed     *float64
+	Accuracy  *float64
+	Battery   *int
+}
+
+type ActiveCourierLocation struct {
+	CourierID   string    `json:"courierId"`
+	OrderNumber string    `json:"orderNumber"`
+	Lat         float64   `json:"lat"`
+	Lng         float64   `json:"lng"`
+	RecordedAt  time.Time `json:"recordedAt"`
+}
+
+func ListActiveCourierLocations(ctx context.Context, pool *pgxpool.Pool) ([]ActiveCourierLocation, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT DISTINCT ON (cl.courier_id)
+			cl.courier_id, o.order_number, cl.lat, cl.lng, cl.recorded_at
+		FROM courier_locations cl
+		JOIN orders o ON o.id = cl.order_id
+		WHERE o.status IN ('matched', 'picked_up', 'in_transit')
+			AND cl.recorded_at >= now() - interval '30 minutes'
+		ORDER BY cl.courier_id, cl.recorded_at DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	locations := []ActiveCourierLocation{}
+	for rows.Next() {
+		var location ActiveCourierLocation
+		if err := rows.Scan(&location.CourierID, &location.OrderNumber, &location.Lat, &location.Lng, &location.RecordedAt); err != nil {
+			return nil, err
+		}
+		locations = append(locations, location)
+	}
+	return locations, rows.Err()
 }
 
 func InsertLocation(ctx context.Context, pool *pgxpool.Pool, l LocationInput) error {

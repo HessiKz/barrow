@@ -35,6 +35,7 @@ func main() {
 	r.Post("/api/otp/verify", handlers.VerifyOTP)
 	r.Get("/api/maps/search", handlers.SearchAddress)
 	r.Get("/api/maps/direction", handlers.WalkingRoute)
+	r.Get("/api/admin/live-locations", handlers.ListActiveCourierLocations)
 
 	r.Route("/api/orders", func(r chi.Router) {
 		r.Post("/", handlers.CreateOrder)
