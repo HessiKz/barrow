@@ -38,7 +38,7 @@ func main() {
 	}
 
 	_, baseDir, _, _ := runtime.Caller(0)
-	migrationsDir := filepath.Join(filepath.Dir(baseDir), "..", "internal", "migrations")
+	migrationsDir := filepath.Join(filepath.Dir(baseDir), "..", "..", "internal", "migrations")
 	entries, err := os.ReadDir(migrationsDir)
 	if err != nil {
 		log.Fatalf("read migrations: %v", err)
