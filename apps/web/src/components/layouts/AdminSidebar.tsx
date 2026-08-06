@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import { Logo } from '@/components/brand/Logo';
 
 const groups = [
@@ -53,8 +54,16 @@ const groups = [
 
 export function AdminSidebar() {
   const path = usePathname();
+  const [open, setOpen] = useState(false);
   return (
-    <aside style={{ width: 256, background: 'var(--ink-900)', color: 'var(--cream-200)', position: 'fixed', top: 0, right: 0, bottom: 0, zIndex: 100, display: 'flex', flexDirection: 'column', padding: '20px 0', overflowY: 'auto' }}>
+    <>
+      <button type="button" className="admin-menu-toggle" aria-label="باز کردن منوی مدیریت" aria-expanded={open} onClick={() => setOpen(true)}>
+        <span />
+        <span />
+        <span />
+      </button>
+      {open ? <button type="button" className="admin-menu-scrim" aria-label="بستن منوی مدیریت" onClick={() => setOpen(false)} /> : null}
+      <aside className={`admin-sidebar${open ? ' is-open' : ''}`} style={{ width: 256, background: 'var(--ink-900)', color: 'var(--cream-200)', position: 'fixed', top: 0, right: 0, bottom: 0, zIndex: 100, display: 'flex', flexDirection: 'column', padding: '20px 0', overflowY: 'auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 24px 24px', borderBottom: '1px solid var(--ink-700)', marginBottom: 16 }}>
         <Logo size={36} variant="white" />
         <span style={{ fontSize: '1.3rem', fontWeight: 900, color: 'var(--accent-500)' }}>بارو</span>
@@ -65,7 +74,7 @@ export function AdminSidebar() {
           {g.items.map((item) => {
             const active = item.href === '/admin' ? path === '/admin' : path.startsWith(item.href);
             return (
-              <Link key={item.href} href={item.href} style={{
+              <Link key={item.href} href={item.href} onClick={() => setOpen(false)} style={{
                 display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px',
                 color: active ? 'var(--cream-50)' : 'var(--cream-200)',
                 fontSize: '0.84rem', fontWeight: active ? 700 : 600, borderRadius: 8,
@@ -106,7 +115,8 @@ export function AdminSidebar() {
           <div style={{ fontSize: '0.65rem', color: 'var(--ink-300)' }}>ادمین</div>
         </div>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }
 export default AdminSidebar;
