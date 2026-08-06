@@ -124,7 +124,11 @@ func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 		_ = db.EnsureCourierRole(context.Background(), db.Pool, userID)
 	}
 
-	issueToken(w, userID, body.Phone, role)
+	issuedRole := role
+	if user, userErr := db.GetUserByID(context.Background(), db.Pool, userID); userErr == nil && user.Role == "admin" {
+		issuedRole = "admin"
+	}
+	issueToken(w, userID, body.Phone, issuedRole)
 }
 
 func issueToken(w http.ResponseWriter, userID, phone, role string) {

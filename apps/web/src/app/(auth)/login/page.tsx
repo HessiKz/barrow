@@ -69,6 +69,10 @@ export default function LoginPage() {
         submitting.current = false;
         return;
       }
+      if (data?.user?.role === 'admin') {
+        window.location.assign('/admin');
+        return;
+      }
       // اگر پروفایل ناقص است به ثبت‌نام فرستنده برو
       try {
         const me = await (await fetch('/api/auth/me')).json();
