@@ -62,6 +62,19 @@ func main() {
 			fmt.Printf("Migration %s already applied\n", version)
 			continue
 		}
+		if version == "001_init" {
+			var usersTableExists bool
+			if err := pool.QueryRow(ctx, `SELECT to_regclass('public.users') IS NOT NULL`).Scan(&usersTableExists); err != nil {
+				log.Fatalf("check legacy schema: %v", err)
+			}
+			if usersTableExists {
+				if _, err := pool.Exec(ctx, `INSERT INTO schema_migrations (version) VALUES ($1)`, version); err != nil {
+					log.Fatalf("record existing migration %s: %v", version, err)
+				}
+				fmt.Printf("Migration %s recorded for existing schema\n", version)
+				continue
+			}
+		}
 
 		sql, err := os.ReadFile(filepath.Join(migrationsDir, name))
 		if err != nil {
