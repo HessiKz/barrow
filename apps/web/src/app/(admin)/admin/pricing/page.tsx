@@ -1,7 +1,7 @@
 export default function Pricing(){return(<>
 <div className="sec"><div className="sec-num">۱۰</div><div className="sec-name">قیمت‌گذاری</div><div className="sec-desc">تنظیم کرایه پایه و نرخ‌ها</div></div>
 <div className="grid-2">
-{[['گاری','four_wheel',50000,12000,50000,20,5000],['دوچرخ','two_wheel',35000,9000,35000,15,4000],['پیاده','on_foot',20000,6000,20000,10,3000]].map((r,i)=>(<div key={i} className="card"><div className="card-title">{r[0]}</div>
+{[['گاری','four_wheel',50000,12000,50000,20,5000],['چرخ‌دستی','four_wheel',38000,10000,38000,15,4000],['دوچرخه','two_wheel',35000,9000,35000,15,4000],['پیاده','on_foot',20000,6000,20000,10,3000]].map((r,i)=>(<div key={i} className="card"><div className="card-title">{r[0]}</div>
 <div className="form-grid"><div className="label">کرایه پایه (تومان)</div><input className="input" type="number" defaultValue={r[2]} />
 <div className="label">نرخ هر کیلومتر (تومان)</div><input className="input" type="number" defaultValue={r[3]} />
 <div className="label">حداقل کرایه (تومان)</div><input className="input" type="number" defaultValue={r[4]} />
