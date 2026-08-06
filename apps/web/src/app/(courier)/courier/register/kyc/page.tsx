@@ -17,10 +17,14 @@ import {
 
 const TIERS = [
   { key: 'gari' as const, tier: 'four_wheel' as const, label: 'گاری', desc: 'حجم و وزن بالا', Icon: GariIcon },
-  { key: 'hand_cart' as const, tier: 'four_wheel' as const, label: 'چرخ‌دستی', desc: 'بار متوسط', Icon: HandCartIcon },
+  { key: 'hand_cart' as const, tier: 'hand_cart' as const, label: 'چرخ‌دستی', desc: 'بار متوسط', Icon: HandCartIcon },
   { key: 'bike' as const, tier: 'two_wheel' as const, label: 'دوچرخه', desc: 'مسیرهای شهری', Icon: DollyIcon },
   { key: 'walk' as const, tier: 'on_foot' as const, label: 'پیاده', desc: 'مسافت کوتاه', Icon: WalkIcon },
 ];
+
+function activityForTier(tier: 'four_wheel' | 'hand_cart' | 'two_wheel' | 'on_foot') {
+  return tier === 'four_wheel' ? 'gari' : tier === 'hand_cart' ? 'hand_cart' : tier === 'on_foot' ? 'walk' : 'bike';
+}
 
 function onlyDigits(value: string) {
   return fromPersianDigits(value)
@@ -33,7 +37,7 @@ export default function CourierKycStep1() {
   const [name, setName] = useState('');
   const [nationalId, setNationalId] = useState('');
   const [foreignCode, setForeignCode] = useState('');
-  const [tier, setTier] = useState<'four_wheel' | 'two_wheel' | 'on_foot'>('two_wheel');
+  const [tier, setTier] = useState<'four_wheel' | 'hand_cart' | 'two_wheel' | 'on_foot'>('two_wheel');
   const [activity, setActivity] = useState<'gari' | 'hand_cart' | 'bike' | 'walk'>('bike');
   const [idMode, setIdMode] = useState<'national' | 'foreign'>('national');
   const [error, setError] = useState('');
@@ -46,7 +50,7 @@ export default function CourierKycStep1() {
       setNationalId(draft.nationalIdNumber || '');
       setForeignCode(draft.foreignNationalCode || '');
       setTier(draft.tier || 'two_wheel');
-      setActivity(draft.tier === 'four_wheel' ? 'gari' : draft.tier === 'on_foot' ? 'walk' : 'bike');
+      setActivity(activityForTier(draft.tier));
       if (draft.foreignNationalCode && !draft.nationalIdNumber) setIdMode('foreign');
     }
     void (async () => {
@@ -76,7 +80,7 @@ export default function CourierKycStep1() {
         }
         if (p.tier) {
           setTier(p.tier);
-          setActivity(p.tier === 'four_wheel' ? 'gari' : p.tier === 'on_foot' ? 'walk' : 'bike');
+          setActivity(activityForTier(p.tier));
         }
       } catch {
         /* ignore */

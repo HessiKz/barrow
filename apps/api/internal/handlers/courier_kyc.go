@@ -88,7 +88,7 @@ func SaveCourierIdentity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch body.Tier {
-	case "four_wheel", "two_wheel", "on_foot":
+	case "four_wheel", "hand_cart", "two_wheel", "on_foot":
 	default:
 		writeErr(w, 400, "نوع فعالیت نامعتبر است")
 		return

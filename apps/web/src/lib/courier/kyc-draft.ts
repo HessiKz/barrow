@@ -4,7 +4,7 @@ export type CourierKycDraft = {
   fullName: string;
   nationalIdNumber: string;
   foreignNationalCode: string;
-  tier: 'four_wheel' | 'two_wheel' | 'on_foot';
+  tier: 'four_wheel' | 'hand_cart' | 'two_wheel' | 'on_foot';
   nationalIdPhotoUrl?: string;
   selfiePhotoUrl?: string;
   livenessVideoUrl?: string;

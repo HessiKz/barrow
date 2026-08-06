@@ -16,15 +16,15 @@ import (
 func dbPool() *pgxpool.Pool { return db.Pool }
 
 type orderCreateBody struct {
-	Tier             string  `json:"tier"`
-	OriginAddress    string  `json:"originAddress"`
-	OriginLat        float64 `json:"originLat"`
-	OriginLng        float64 `json:"originLng"`
-	DestAddress      string  `json:"destAddress"`
-	DestLat          float64 `json:"destLat"`
-	DestLng          float64 `json:"destLng"`
-	ParcelDescription string `json:"parcelDescription"`
-	DeclaredWeightKg float64 `json:"declaredWeightKg"`
+	Tier              string  `json:"tier"`
+	OriginAddress     string  `json:"originAddress"`
+	OriginLat         float64 `json:"originLat"`
+	OriginLng         float64 `json:"originLng"`
+	DestAddress       string  `json:"destAddress"`
+	DestLat           float64 `json:"destLat"`
+	DestLng           float64 `json:"destLng"`
+	ParcelDescription string  `json:"parcelDescription"`
+	DeclaredWeightKg  float64 `json:"declaredWeightKg"`
 }
 
 func quotePrice(tier string, distanceM int, weightKg float64) (int, string, error) {
@@ -134,8 +134,21 @@ func CreateOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func ListAvailableOrders(w http.ResponseWriter, r *http.Request) {
+	c, ok := requireAuth(w, r)
+	if !ok {
+		return
+	}
+	if c.Role != "courier" {
+		writeErr(w, http.StatusForbidden, "only couriers can view available orders")
+		return
+	}
 	ctx := context.Background()
-	orders, err := db.ListAvailableOrders(ctx, dbPool())
+	profile, err := db.GetCourierProfile(ctx, dbPool(), c.Sub)
+	if err != nil {
+		writeErr(w, http.StatusForbidden, "courier profile required")
+		return
+	}
+	orders, err := db.ListAvailableOrders(ctx, dbPool(), profile.Tier)
 	if err != nil {
 		writeErr(w, 500, "query failed")
 		return
@@ -153,7 +166,22 @@ func AcceptOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := chi.URLParam(r, "id")
-	if err := db.AcceptOrder(context.Background(), dbPool(), id, c.Sub); err != nil {
+	ctx := context.Background()
+	profile, err := db.GetCourierProfile(ctx, dbPool(), c.Sub)
+	if err != nil {
+		writeErr(w, http.StatusForbidden, "courier profile required")
+		return
+	}
+	order, err := db.GetOrder(ctx, dbPool(), id)
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "order not found")
+		return
+	}
+	if order.Tier != profile.Tier {
+		writeErr(w, http.StatusConflict, "order tier does not match courier tier")
+		return
+	}
+	if err := db.AcceptOrder(ctx, dbPool(), id, c.Sub); err != nil {
 		writeErr(w, 409, "could not accept")
 		return
 	}

@@ -13,7 +13,7 @@ const SERVICES: Array<{
   Icon: typeof GariIcon;
 }> = [
   { id: 'gari', tier: 'four_wheel', label: 'گاری', hint: 'بار بزرگ‌تر', Icon: GariIcon },
-  { id: 'hand_cart', tier: 'four_wheel', label: 'چرخ‌دستی', hint: 'بار متوسط', Icon: HandCartIcon },
+  { id: 'hand_cart', tier: 'hand_cart', label: 'چرخ‌دستی', hint: 'بار متوسط', Icon: HandCartIcon },
   { id: 'bike', tier: 'two_wheel', label: 'دوچرخه', hint: 'متوسط', Icon: DollyIcon },
   { id: 'walk', tier: 'on_foot', label: 'پیاده', hint: 'سبک و سریع', Icon: WalkIcon },
 ];
@@ -27,11 +27,11 @@ export function ServicePicker({
   onChange: (tier: Tier) => void;
   prices?: Partial<Record<Tier, number | null>>;
 }) {
-  const defaultId = value === 'four_wheel' ? 'gari' : value === 'two_wheel' ? 'bike' : 'walk';
+  const defaultId = value === 'four_wheel' ? 'gari' : value === 'hand_cart' ? 'hand_cart' : value === 'two_wheel' ? 'bike' : 'walk';
   const [selectedId, setSelectedId] = useState<string>(defaultId);
 
   useEffect(() => {
-    if (value !== 'four_wheel') setSelectedId(value === 'two_wheel' ? 'bike' : 'walk');
+    setSelectedId(value === 'four_wheel' ? 'gari' : value === 'hand_cart' ? 'hand_cart' : value === 'two_wheel' ? 'bike' : 'walk');
   }, [value]);
 
   return (

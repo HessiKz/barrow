@@ -6,7 +6,8 @@ import { formatToman } from '@barrow/types';
 
 function tierLabel(t: string) {
   if (t === 'four_wheel') return 'گاری';
-  if (t === 'two_wheel') return 'دوچرخ';
+  if (t === 'hand_cart') return 'چرخ‌دستی';
+  if (t === 'two_wheel') return 'دوچرخه';
   return 'پیاده';
 }
 

@@ -91,7 +91,7 @@ export default function NewOrderPage() {
   }, [origin, destination, setWalkingDistanceM]);
 
   const pricingQueries = useQueries({
-    queries: (['four_wheel', 'two_wheel', 'on_foot'] as Tier[]).map((t) => ({
+    queries: (['four_wheel', 'hand_cart', 'two_wheel', 'on_foot'] as Tier[]).map((t) => ({
       queryKey: ['pricing', t],
       queryFn: async () => {
         const r = await fetch(`/api/orders/pricing?tier=${t}`);
@@ -105,7 +105,7 @@ export default function NewOrderPage() {
 
   const prices = useMemo(() => {
     const out: Partial<Record<Tier, number | null>> = {};
-    (['four_wheel', 'two_wheel', 'on_foot'] as Tier[]).forEach((t, i) => {
+    (['four_wheel', 'hand_cart', 'two_wheel', 'on_foot'] as Tier[]).forEach((t, i) => {
       out[t] = quoteFromRule(pricingQueries[i]?.data, distanceMeters);
     });
     return out;

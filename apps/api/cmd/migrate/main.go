@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -37,29 +39,41 @@ func main() {
 
 	_, baseDir, _, _ := runtime.Caller(0)
 	migrationsDir := filepath.Join(filepath.Dir(baseDir), "..", "internal", "migrations")
-	upPath := filepath.Join(migrationsDir, "001_init.up.sql")
-
-	sql, err := os.ReadFile(upPath)
+	entries, err := os.ReadDir(migrationsDir)
 	if err != nil {
-		log.Fatalf("read migration: %v", err)
+		log.Fatalf("read migrations: %v", err)
 	}
 
-	var count int
-	pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations WHERE version = '001_init'`).Scan(&count)
-	if count > 0 {
-		fmt.Println("Migration 001_init already applied")
-		return
+	var migrationNames []string
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".up.sql") {
+			migrationNames = append(migrationNames, entry.Name())
+		}
 	}
+	sort.Strings(migrationNames)
 
-	_, err = pool.Exec(ctx, string(sql))
-	if err != nil {
-		log.Fatalf("apply migration: %v", err)
+	for _, name := range migrationNames {
+		version := strings.TrimSuffix(name, ".up.sql")
+		var count int
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations WHERE version = $1`, version).Scan(&count); err != nil {
+			log.Fatalf("check migration %s: %v", version, err)
+		}
+		if count > 0 {
+			fmt.Printf("Migration %s already applied\n", version)
+			continue
+		}
+
+		sql, err := os.ReadFile(filepath.Join(migrationsDir, name))
+		if err != nil {
+			log.Fatalf("read migration %s: %v", version, err)
+		}
+		if _, err := pool.Exec(ctx, string(sql)); err != nil {
+			log.Fatalf("apply migration %s: %v", version, err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO schema_migrations (version) VALUES ($1)`, version); err != nil {
+			log.Fatalf("record migration %s: %v", version, err)
+		}
+
+		fmt.Printf("Migration %s applied successfully\n", version)
 	}
-
-	_, err = pool.Exec(ctx, `INSERT INTO schema_migrations (version) VALUES ('001_init')`)
-	if err != nil {
-		log.Fatalf("record migration: %v", err)
-	}
-
-	fmt.Println("Migration 001_init applied successfully")
 }

@@ -4,7 +4,7 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 -- Enums
 
 CREATE TYPE user_role AS ENUM ('customer','courier','admin');
-CREATE TYPE courier_tier AS ENUM ('four_wheel','two_wheel','on_foot');
+CREATE TYPE courier_tier AS ENUM ('four_wheel','hand_cart','two_wheel','on_foot');
 CREATE TYPE kyc_status AS ENUM ('pending','approved','rejected','needs_in_person_review');
 CREATE TYPE order_status AS ENUM ('placed','matched','picked_up','weight_dispute_pending','in_transit','delivered','paid','closed','cancelled');
 CREATE TYPE payment_method AS ENUM ('online','cash');

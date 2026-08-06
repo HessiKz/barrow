@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import type { SearchResult } from '@/lib/maps/search';
 
-export type Tier = 'four_wheel' | 'two_wheel' | 'on_foot';
+export type Tier = 'four_wheel' | 'hand_cart' | 'two_wheel' | 'on_foot';
 
 interface Draft {
   origin?: SearchResult;

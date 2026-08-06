@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
-import { GariIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
+import { GariIcon, HandCartIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
 import { formatToman, formatJalaliFull, toPersianDigits } from '@barrow/types';
 
 type Filter = 'all' | 'active' | 'done' | 'cancelled';
@@ -21,6 +21,7 @@ function statusMeta(status: string) {
 
 function TierGlyph({ tier }: { tier: string }) {
   if (tier === 'four_wheel') return <GariIcon size={22} />;
+  if (tier === 'hand_cart') return <HandCartIcon size={22} />;
   if (tier === 'two_wheel') return <DollyIcon size={22} />;
   return <WalkIcon size={22} />;
 }
