@@ -1,6 +1,6 @@
 'use client';
 
-import { use } from 'react';
+import { use, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Map from '@/components/shared/Map';
 import { AppHeader } from '@/components/snapp/AppHeader';
@@ -20,6 +20,7 @@ function statusBadgeText(s: string) {
 
 export default function TrackPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const [courierLocation, setCourierLocation] = useState<{ lat: number; lng: number } | null>(null);
   const { data: order } = useQuery({
     queryKey: ['order', id],
     queryFn: async () => (await fetch(`/api/orders/${id}`)).json(),
@@ -34,6 +35,21 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
         )
       ).json(),
   });
+
+  useEffect(() => {
+    const stream = new EventSource(`/api/sse/orders/${id}/location`);
+    stream.onmessage = (event) => {
+      try {
+        const location = JSON.parse(event.data);
+        if (typeof location.lat === 'number' && typeof location.lng === 'number') {
+          setCourierLocation({ lat: location.lat, lng: location.lng });
+        }
+      } catch {
+        /* Ignore the initial connection event and malformed messages. */
+      }
+    };
+    return () => stream.close();
+  }, [id]);
 
   if (!order) {
     return <div className="bx-page" style={{ textAlign: 'center', color: 'var(--ink-500)' }}>در حال بارگذاری…</div>;
@@ -50,6 +66,7 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
           markers={[
             { lat: order.originLat, lng: order.originLng, icon: 'start' },
             { lat: order.destLat, lng: order.destLng, icon: 'end' },
+            ...(courierLocation ? [{ lat: courierLocation.lat, lng: courierLocation.lng, icon: 'courier' as const }] : []),
           ]}
           polyline={polyline}
           distanceMeters={order.walkingDistanceM}
