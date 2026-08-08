@@ -12,6 +12,7 @@ import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
 export default function CourierDashboard() {
   const router = useRouter();
   const [online, setOnline] = useState(false);
+  const [locationStatus, setLocationStatus] = useState('');
   const { data: profile, isLoading } = useQuery({
     queryKey: ['auth-me'],
     queryFn: async () => (await fetch('/api/auth/me')).json(),
@@ -26,6 +27,12 @@ export default function CourierDashboard() {
     queryFn: async () => (await fetch('/api/orders/available')).json(),
     enabled: online && Boolean(profile) && profile?.courier?.kycStatus !== 'rejected',
   });
+  const { data: courierOrders } = useQuery({
+    queryKey: ['courier-orders'],
+    queryFn: async () => (await fetch('/api/courier/orders')).json(),
+    enabled: online && Boolean(profile) && profile?.courier?.kycStatus !== 'rejected',
+    refetchInterval: 15_000,
+  });
 
   useEffect(() => {
     if (isLoading || !profile) return;
@@ -36,6 +43,58 @@ export default function CourierDashboard() {
       router.replace(dest);
     }
   }, [profile, isLoading, router]);
+
+  useEffect(() => {
+    if (profile?.courier?.isOnline !== undefined) {
+      setOnline(Boolean(profile.courier.isOnline));
+    }
+  }, [profile?.courier?.isOnline]);
+
+  const activeOrder = Array.isArray(courierOrders)
+    ? courierOrders.find((order: any) => ['matched', 'picked_up', 'in_transit'].includes(order.status))
+    : null;
+
+  useEffect(() => {
+    if (!online || !activeOrder || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        void fetch('/api/courier/location', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: activeOrder.id,
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+            heading: typeof position.coords.heading === 'number' ? position.coords.heading : null,
+            speed: typeof position.coords.speed === 'number' ? position.coords.speed : null,
+            accuracy: position.coords.accuracy,
+          }),
+        })
+          .then((response) => {
+            setLocationStatus(response.ok ? 'موقعیت زنده فعال است' : 'ارسال موقعیت ناموفق بود');
+          })
+          .catch(() => setLocationStatus('ارسال موقعیت ناموفق بود'));
+      },
+      () => setLocationStatus('اجازهٔ موقعیت مکانی داده نشده است'),
+      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [online, activeOrder?.id]);
+
+  const toggleOnline = async () => {
+    const nextOnline = !online;
+    const response = await fetch('/api/courier/availability', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ online: nextOnline }),
+    });
+    if (response.ok) {
+      setOnline(nextOnline);
+      setLocationStatus(nextOnline ? 'برای ارسال موقعیت، اجازهٔ GPS را تأیید کنید' : '');
+    } else {
+      setLocationStatus('تغییر وضعیت ناموفق بود');
+    }
+  };
 
   const name = profile?.fullName || 'سفیر';
   const list = Array.isArray(available) ? available.slice(0, 3) : [];
@@ -66,7 +125,7 @@ export default function CourierDashboard() {
           <button
             type="button"
             aria-label="تغییر وضعیت"
-            onClick={() => setOnline((v) => !v)}
+            onClick={() => void toggleOnline()}
             style={{
               width: 48,
               height: 28,
@@ -92,6 +151,7 @@ export default function CourierDashboard() {
             />
           </button>
         </div>
+        {locationStatus ? <div className="bx-row-sub" style={{ margin: '-8px 0 14px', color: locationStatus.includes('موفق') || locationStatus.includes('فعال') ? 'var(--success)' : 'var(--danger)' }}>{locationStatus}</div> : null}
 
         <AdBanner slot="courier_home" />
 

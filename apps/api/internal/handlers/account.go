@@ -172,11 +172,12 @@ func GetProfile(w http.ResponseWriter, r *http.Request) {
 	if u.Role == "courier" || c.Role == "courier" {
 		if p, perr := db.GetCourierProfile(context.Background(), dbPool(), c.Sub); perr == nil {
 			out["courier"] = map[string]any{
-				"kycStatus":       p.KycStatus,
-				"tier":            p.Tier,
-				"rejectionReason": p.RejectionReason,
-				"hasDocuments":    p.NationalIDPhotoURL != "" && p.NationalIDPhotoURL != db.DraftPhotoPlaceholder && p.SelfiePhotoURL != "" && p.SelfiePhotoURL != db.DraftPhotoPlaceholder,
-				"nationalIdNumber": p.NationalIDNumber,
+				"kycStatus":           p.KycStatus,
+				"tier":                p.Tier,
+				"rejectionReason":     p.RejectionReason,
+				"hasDocuments":        p.NationalIDPhotoURL != "" && p.NationalIDPhotoURL != db.DraftPhotoPlaceholder && p.SelfiePhotoURL != "" && p.SelfiePhotoURL != db.DraftPhotoPlaceholder,
+				"isOnline":            p.IsOnline,
+				"nationalIdNumber":    p.NationalIDNumber,
 				"foreignNationalCode": p.ForeignNationalCode,
 			}
 		} else {

@@ -54,6 +54,8 @@ func main() {
 	r.Get("/api/courier/orders", handlers.ListCourierOrders)
 	r.Get("/api/courier/stats", handlers.GetCourierStats)
 	r.Get("/api/courier/profile", handlers.GetCourierProfile)
+	r.Put("/api/courier/availability", handlers.UpdateCourierAvailability)
+	r.Post("/api/courier/location", handlers.UpdateCourierLocation)
 	r.Post("/api/courier/kyc/identity", handlers.SaveCourierIdentity)
 	r.Post("/api/courier/kyc/upload", handlers.UploadCourierDocument)
 	r.Post("/api/courier/kyc/submit", handlers.SubmitCourierKYC)

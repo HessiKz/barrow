@@ -27,6 +27,34 @@ type ActiveCourierLocation struct {
 	RecordedAt  time.Time `json:"recordedAt"`
 }
 
+func SetCourierOnline(ctx context.Context, pool *pgxpool.Pool, courierID string, online bool) error {
+	_, err := pool.Exec(ctx, `UPDATE courier_profiles SET is_online=$1, updated_at=now() WHERE user_id=$2`, online, courierID)
+	return err
+}
+
+func SaveCourierLocation(ctx context.Context, pool *pgxpool.Pool, location LocationInput) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO courier_locations (courier_id, order_id, lat, lng, heading, speed, accuracy, battery_level)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+		location.CourierID, location.OrderID, location.Lat, location.Lng, location.Heading, location.Speed, location.Accuracy, location.Battery); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE courier_profiles
+		 SET current_location=ST_SetSRID(ST_MakePoint($1,$2),4326)::geography, updated_at=now()
+		 WHERE user_id=$3`,
+		location.Lng, location.Lat, location.CourierID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 func ListActiveCourierLocations(ctx context.Context, pool *pgxpool.Pool) ([]ActiveCourierLocation, error) {
 	rows, err := pool.Query(ctx, `
 		SELECT DISTINCT ON (cl.courier_id)
