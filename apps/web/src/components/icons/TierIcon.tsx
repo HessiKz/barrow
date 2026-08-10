@@ -58,54 +58,13 @@ function ServiceImg({
 }
 
 export function GariIcon({ size = 48, className }: IconProps) {
-  return (
-    <svg
-      width={Math.round(size * 1.14)}
-      height={Math.round(size * 1.14)}
-      viewBox="0 0 64 64"
-      className={className}
-      role="img"
-      aria-label="گاری چهارچرخ"
-      fill="none"
-      stroke="var(--accent-600)"
-      strokeWidth="3.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M8 31h36l4-18c.5-4.2 3.5-7 7.8-7H59" />
-      <path d="M8 31 17 37h36" />
-      <path d="M17 37h33" />
-      <path d="M17 37c0 3.2-2.5 5.5-5.6 5.5" />
-      <path d="M24 37c0 4.4 3.5 8 8 8s8-3.6 8-8" />
-      <circle cx="16" cy="49" r="6.5" />
-      <circle cx="47" cy="49" r="6.5" />
-      <circle cx="32" cy="45.5" r="4.5" />
-    </svg>
-  );
+  const rendered = Math.round(size * 1.14);
+  return <ServiceImg src={themedSource(SRC.gari, useSkyTheme())} size={rendered} className={className} alt="گاری چهارچرخ" />;
 }
 
 export function HandCartIcon({ size = 48, className }: IconProps) {
-  return (
-    <svg
-      width={Math.round(size * 1.18)}
-      height={Math.round(size * 1.18)}
-      viewBox="0 0 64 64"
-      className={className}
-      role="img"
-      aria-label="چرخ‌دستی"
-      fill="none"
-      stroke="var(--accent-600)"
-      strokeWidth="3.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M30 8h6c3 0 5 2.3 5 5.2v36.3l12.5 5.2L40 61H28.5V16.5c0-3.7-2.4-6.7-5.7-8" />
-      <path d="M40 8h5.5c3.1 0 5.5 2.5 5.5 5.6v35.8L60 53" />
-      <path d="M29 61h11" />
-      <circle cx="18" cy="54" r="7" />
-      <path d="M25 51.5 29 50" />
-    </svg>
-  );
+  const rendered = Math.round(size * 1.22);
+  return <ServiceImg src={themedSource(SRC.handCart, useSkyTheme())} size={rendered} className={className} alt="چرخ‌دستی" />;
 }
 
 export function DollyIcon({ size = 48, className }: IconProps) {
