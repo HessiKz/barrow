@@ -53,7 +53,7 @@ export function StepTransition({
     <div
       ref={ref}
       className={className}
-      style={{ width: '100%', willChange: 'transform, opacity' }}
+      style={{ width: '100%' }}
       data-step-transition={stepKey}
     >
       {children}

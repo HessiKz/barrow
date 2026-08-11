@@ -239,7 +239,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
           opacity: 0,
           background:
             'linear-gradient(165deg, var(--cream-50) 0%, var(--cream-100) 48%, color-mix(in srgb, var(--accent-600) 14%, var(--cream-50)) 100%)',
-          willChange: 'transform, opacity',
+          // will-change only while animating — set in cover/reveal tweens via gsap
         }}
       />
     </MotionContext.Provider>

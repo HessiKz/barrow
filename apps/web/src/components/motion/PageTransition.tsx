@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import gsap from 'gsap';
-import { planTransition } from '@/lib/motion/routes';
+import { normalizePath, planTransition } from '@/lib/motion/routes';
 import { buildTweens } from '@/lib/motion/transitions';
 import {
   clearClientNavigationFlag,
@@ -20,8 +20,36 @@ type PageTransitionProps = {
 };
 
 /**
- * Page enter/exit stage. Starts invisible so the first paint never flashes
- * unstyled content; cold loads snap visible, client navigations animate in.
+ * Leaflet (and similar map libs) break when an ancestor keeps a CSS
+ * transform / will-change compositing layer — tiles vanish after fitBounds.
+ */
+function isMapHeavyPath(path: string): boolean {
+  const p = normalizePath(path);
+  return (
+    p === '/order' ||
+    p.startsWith('/order/track') ||
+    p.startsWith('/order/dispute') ||
+    p.startsWith('/admin/map')
+  );
+}
+
+function resetStage(el: HTMLElement) {
+  gsap.killTweensOf(el);
+  gsap.set(el, {
+    autoAlpha: 1,
+    x: 0,
+    y: 0,
+    scale: 1,
+    clearProps: 'transform,opacity,visibility',
+  });
+  el.style.willChange = 'auto';
+  // Notify map instances under this stage to invalidateSize/redraw.
+  window.dispatchEvent(new CustomEvent('barrow:stage-settled'));
+}
+
+/**
+ * Page enter/exit stage. Cold loads snap visible; client navigations animate
+ * in. Map routes never keep ancestor transforms (Leaflet tile bug).
  */
 export function PageTransition({ children, className }: PageTransitionProps) {
   const pathname = usePathname();
@@ -46,8 +74,9 @@ export function PageTransition({ children, className }: PageTransitionProps) {
     clearClientNavigationFlag();
     gsap.killTweensOf(el);
 
-    if (coldLoad) {
-      gsap.set(el, { autoAlpha: 1, x: 0, y: 0, scale: 1, clearProps: 'transform' });
+    // Never leave will-change/transform on map pages — even soft slides break tiles.
+    if (coldLoad || isMapHeavyPath(pathname)) {
+      resetStage(el);
       return;
     }
 
@@ -55,23 +84,26 @@ export function PageTransition({ children, className }: PageTransitionProps) {
     const plan = pending?.plan ?? planTransition(from, pathname);
     const tweens = buildTweens(plan);
 
+    el.style.willChange = 'transform, opacity';
     gsap.fromTo(el, tweens.enterFrom, {
       ...tweens.enter.vars,
       duration: tweens.enter.duration,
       ease: tweens.enter.ease,
       overwrite: true,
       immediateRender: true,
+      onComplete: () => resetStage(el),
     });
   }, [pathname]);
 
-  // Failsafe: never leave the stage stuck invisible.
+  // Failsafe: never leave the stage stuck invisible / transformed.
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
     const id = window.setTimeout(() => {
       const opacity = Number.parseFloat(getComputedStyle(el).opacity || '1');
-      if (opacity < 0.05) {
-        gsap.set(el, { autoAlpha: 1, x: 0, y: 0, scale: 1, clearProps: 'transform' });
+      const transformed = getComputedStyle(el).transform !== 'none';
+      if (opacity < 0.05 || transformed || el.style.willChange.includes('transform')) {
+        resetStage(el);
       }
     }, 700);
     return () => window.clearTimeout(id);
@@ -85,9 +117,9 @@ export function PageTransition({ children, className }: PageTransitionProps) {
       style={{
         minHeight: '100%',
         // Visible by default — the veil covers route changes.
-        // Enter tweens still run when a client navigation is pending.
+        // Do NOT set will-change here; it creates a permanent compositing
+        // layer that breaks Leaflet tiles after fitBounds.
         opacity: 1,
-        willChange: 'transform, opacity',
       }}
     >
       {children}

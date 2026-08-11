@@ -63,7 +63,24 @@ export function Map({
   const refreshTiles = (map: import('leaflet').Map) => {
     map.invalidateSize({ animate: false });
     tileLayerRef.current?.redraw();
+    // Force Leaflet to recompute tile positions after ancestor layout/compositor changes.
+    map.eachLayer((layer) => {
+      const anyLayer = layer as import('leaflet').TileLayer & { _reset?: () => void };
+      if (typeof anyLayer.redraw === 'function') anyLayer.redraw();
+    });
   };
+
+  useEffect(() => {
+    const onStageSettled = () => {
+      const map = mapInstance.current;
+      if (!map) return;
+      refreshTiles(map);
+      setTimeout(() => refreshTiles(map), 80);
+      setTimeout(() => refreshTiles(map), 280);
+    };
+    window.addEventListener('barrow:stage-settled', onStageSettled);
+    return () => window.removeEventListener('barrow:stage-settled', onStageSettled);
+  }, []);
 
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
@@ -164,11 +181,13 @@ export function Map({
     const map = mapInstance.current;
     if (!map) return;
     map.getContainer().style.cursor = picking ? 'crosshair' : '';
-    const t1 = setTimeout(() => refreshTiles(map), 60);
-    const t2 = setTimeout(() => refreshTiles(map), 320);
+    // After origin/dest confirm, sheet grows and fitBounds runs — tiles need
+    // several redraws once the GSAP stage compositing layer is gone.
+    const timers = [0, 60, 200, 400, 700].map((ms) =>
+      setTimeout(() => refreshTiles(map), ms),
+    );
     return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
+      timers.forEach(clearTimeout);
     };
   }, [picking, fitPaddingBottom]);
 
