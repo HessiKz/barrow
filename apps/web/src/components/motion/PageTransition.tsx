@@ -84,7 +84,9 @@ export function PageTransition({ children, className }: PageTransitionProps) {
       className={className}
       style={{
         minHeight: '100%',
-        opacity: 0,
+        // Visible by default — the veil covers route changes.
+        // Enter tweens still run when a client navigation is pending.
+        opacity: 1,
         willChange: 'transform, opacity',
       }}
     >

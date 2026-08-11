@@ -28,7 +28,9 @@ export function ThemePicker() {
       applyTheme(savedTheme);
       return;
     }
-    setOpen(true);
+    // Default theme immediately so landing CTAs stay clickable.
+    // User can still open the picker from the floating trigger.
+    applyTheme('orange');
   }, []);
 
   const selectTheme = (nextTheme: Theme) => {

@@ -11,10 +11,9 @@ import {
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import gsap from 'gsap';
-import { normalizePath, planTransition } from '@/lib/motion/routes';
-import { buildTweens } from '@/lib/motion/transitions';
+import { normalizePath, planTransition, type TransitionPlan } from '@/lib/motion/routes';
+import { prefersReducedMotion } from '@/lib/motion/transitions';
 import { setPendingTransition } from '@/lib/motion/pending';
-import { getActiveStage } from '@/lib/motion/stage-registry';
 
 type NavigateOptions = {
   replace?: boolean;
@@ -25,6 +24,8 @@ type MotionContextValue = {
   navigate: (href: string, options?: NavigateOptions) => Promise<void>;
   isTransitioning: () => boolean;
 };
+
+type Vars = Record<string, string | number | boolean>;
 
 const MotionContext = createContext<MotionContextValue | null>(null);
 
@@ -53,34 +54,68 @@ function resolveHref(anchor: HTMLAnchorElement): string | null {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+function waitForPath(toPath: string, timeoutMs = 4000): Promise<void> {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const tick = () => {
+      const now = normalizePath(window.location.pathname);
+      if (now === toPath || performance.now() - start > timeoutMs) {
+        resolve();
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+function coverVeil(plan: TransitionPlan): { from: Vars; to: Vars } {
+  if (prefersReducedMotion()) {
+    return {
+      from: { autoAlpha: 0 },
+      to: { autoAlpha: 1, duration: 0.12, ease: 'none' },
+    };
+  }
+  const rtl = document.documentElement.getAttribute('dir') === 'rtl';
+  const forward = plan.direction >= 0;
+  const fromX = (rtl ? 1 : -1) * (forward ? 36 : -36);
+  return {
+    from: { autoAlpha: 0, x: fromX, scale: 1.03 },
+    to: { autoAlpha: 1, x: 0, scale: 1, duration: 0.34, ease: 'power2.inOut' },
+  };
+}
+
+function revealVeil(plan: TransitionPlan): Vars {
+  if (prefersReducedMotion()) {
+    return { autoAlpha: 0, duration: 0.12, ease: 'none' };
+  }
+  const rtl = document.documentElement.getAttribute('dir') === 'rtl';
+  const forward = plan.direction >= 0;
+  const outX = (rtl ? 1 : -1) * (forward ? -24 : 24);
+  return {
+    autoAlpha: 0,
+    x: outX,
+    scale: 0.985,
+    duration: 0.42,
+    ease: 'power3.out',
+  };
+}
+
 export function MotionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
   const busyRef = useRef(false);
+  const veilRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     pathnameRef.current = pathname;
   }, [pathname]);
 
-  const runExit = useCallback(async (from: string, to: string) => {
-    const stage = getActiveStage();
-    const plan = planTransition(from, to);
-    setPendingTransition({ from, to, plan, at: Date.now() });
-
-    if (!stage) return;
-
-    const tweens = buildTweens(plan);
-    await new Promise<void>((resolve) => {
-      gsap.killTweensOf(stage);
-      gsap.to(stage, {
-        ...tweens.exit.vars,
-        duration: tweens.exit.duration,
-        ease: tweens.exit.ease,
-        overwrite: true,
-        onComplete: () => resolve(),
-      });
-    });
+  useEffect(() => {
+    const veil = veilRef.current;
+    if (!veil) return;
+    gsap.set(veil, { autoAlpha: 0, x: 0, scale: 1 });
   }, []);
 
   const navigate = useCallback(
@@ -102,25 +137,58 @@ export function MotionProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (busyRef.current) return;
-
       busyRef.current = true;
+
+      const plan = planTransition(fromPath, toPath);
+      setPendingTransition({ from: fromPath, to: toPath, plan, at: Date.now() });
+
+      const veil = veilRef.current;
+
       try {
-        await runExit(fromPath, toPath);
+        if (veil) {
+          const { from, to: toVars } = coverVeil(plan);
+          veil.dataset.active = 'true';
+          await new Promise<void>((resolve) => {
+            gsap.fromTo(veil, from, {
+              ...toVars,
+              overwrite: true,
+              onComplete: () => resolve(),
+            });
+          });
+        }
+
         const nav = options?.replace ? router.replace.bind(router) : router.push.bind(router);
         nav(to, { scroll: options?.scroll ?? true });
+        await waitForPath(toPath);
+        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+
+        if (veil) {
+          await new Promise<void>((resolve) => {
+            gsap.to(veil, {
+              ...revealVeil(plan),
+              overwrite: true,
+              onComplete: () => {
+                gsap.set(veil, { autoAlpha: 0, x: 0, scale: 1, clearProps: 'transform' });
+                veil.dataset.active = 'false';
+                resolve();
+              },
+            });
+          });
+        }
       } finally {
-        window.setTimeout(() => {
-          busyRef.current = false;
-        }, 120);
+        busyRef.current = false;
       }
     },
-    [router, runExit],
+    [router],
   );
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if (isModifiedClick(event) || event.defaultPrevented) return;
       const target = event.target as Element | null;
+      // Ignore clicks inside theme modal — user must finish that first.
+      if (target?.closest?.('.theme-picker-backdrop')) return;
+
       const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null;
       if (!anchor?.href) return;
 
@@ -148,7 +216,27 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     [navigate],
   );
 
-  return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>;
+  return (
+    <MotionContext.Provider value={value}>
+      {children}
+      <div
+        ref={veilRef}
+        data-page-transition-veil
+        data-active="false"
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 9999,
+          pointerEvents: 'none',
+          opacity: 0,
+          background:
+            'linear-gradient(165deg, var(--cream-50) 0%, var(--cream-100) 48%, color-mix(in srgb, var(--accent-600) 14%, var(--cream-50)) 100%)',
+          willChange: 'transform, opacity',
+        }}
+      />
+    </MotionContext.Provider>
+  );
 }
 
 export function useMotion(): MotionContextValue {
