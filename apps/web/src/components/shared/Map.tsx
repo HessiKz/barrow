@@ -267,7 +267,7 @@ export function Map({
       setTimeout(() => refreshTiles(map), 200);
     };
 
-      requestAnimationFrame(fit);
+    requestAnimationFrame(fit);
     setTimeout(fit, 120);
     setTimeout(fit, 360);
 
@@ -292,27 +292,38 @@ export function Map({
   return (
     <>
       <div
-        ref={mapRef}
-        className={`map-root h-full w-full ${picking ? 'is-picking' : ''} ${className ?? ''}`}
-      />
+        className={`map-shell h-full w-full ${picking ? 'is-picking' : ''} ${className ?? ''}`}
+        style={{ height: '100%', width: '100%' }}
+      >
+        {/*
+          Leaflet mutates this node's classList (adds leaflet-container, etc.).
+          Never bind React className here — re-renders (e.g. picking flip) would
+          wipe those classes and Tailwind img{max-width:100%} collapses tiles to 0 width.
+        */}
+        <div ref={mapRef} className="map-root" />
+      </div>
       <style>{`
-        .map-root,
-        .map-root .leaflet-container {
+        .map-shell,
+        .map-shell .map-root,
+        .map-shell .leaflet-container {
           height: 100% !important;
           width: 100% !important;
           background: #E8F0E2 !important;
           font-family: 'Vazirmatn', Tahoma, sans-serif !important;
           z-index: 0;
         }
-        .map-root .leaflet-container img.leaflet-tile {
-          /* جلوگیری از تایل نامرئی بعد از fitBounds روی بعضی مرورگرها */
+        .map-shell img.leaflet-tile {
+          /* Tailwind preflight sets img{max-width:100%} which zeros tile width
+             inside Leaflet's 0-sized tile-container ancestors. */
           max-width: none !important;
           max-height: none !important;
+          width: 256px !important;
+          height: 256px !important;
         }
-        .map-root.is-picking .leaflet-container { cursor: crosshair !important; }
-        .map-root .leaflet-control-zoom,
-        .map-root .leaflet-control-attribution { display: none !important; }
-        .map-root .bx-map-pin {
+        .map-shell.is-picking .leaflet-container { cursor: crosshair !important; }
+        .map-shell .leaflet-control-zoom,
+        .map-shell .leaflet-control-attribution { display: none !important; }
+        .map-shell .bx-map-pin {
           background: transparent !important;
           border: none !important;
         }

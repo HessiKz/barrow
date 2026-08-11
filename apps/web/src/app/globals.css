@@ -337,6 +337,7 @@ html[data-color-theme='sky'] {
   height: 100%;
   width: 100%;
 }
+.order-map-plane .map-shell,
 .order-map-plane .map-root,
 .order-map-plane .leaflet-container {
   height: 100% !important;
@@ -1525,6 +1526,7 @@ html[data-color-theme='sky'] {
   z-index: 0;
 }
 .bx-auth-map-canvas,
+.bx-auth-map .map-shell,
 .bx-auth-map .map-root,
 .bx-auth-map .leaflet-container {
   position: absolute !important;
