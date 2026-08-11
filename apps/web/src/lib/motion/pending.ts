@@ -97,7 +97,9 @@ export function setLastPath(path: string) {
 }
 
 export function wasClientNavigation(): boolean {
-  return clientNav || Boolean(memoryPending) || Boolean(lastHanded);
+  // Do not treat lastHanded as live nav — that is only for Strict Mode replay
+  // inside consumePendingTransition.
+  return clientNav || Boolean(memoryPending);
 }
 
 export function clearClientNavigationFlag() {

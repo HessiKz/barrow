@@ -11,7 +11,12 @@ import {
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import gsap from 'gsap';
-import { normalizePath, planTransition, type TransitionPlan } from '@/lib/motion/routes';
+import {
+  isNavSwitch,
+  normalizePath,
+  planTransition,
+  type TransitionPlan,
+} from '@/lib/motion/routes';
 import { prefersReducedMotion } from '@/lib/motion/transitions';
 import { setPendingTransition } from '@/lib/motion/pending';
 
@@ -143,9 +148,11 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       setPendingTransition({ from: fromPath, to: toPath, plan, at: Date.now() });
 
       const veil = veilRef.current;
+      // Bottom-nav / shell tab hops: no veil fade — content slides instead.
+      const useVeil = !isNavSwitch(plan);
 
       try {
-        if (veil) {
+        if (veil && useVeil) {
           const { from, to: toVars } = coverVeil(plan);
           veil.dataset.active = 'true';
           await new Promise<void>((resolve) => {
@@ -162,7 +169,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
         await waitForPath(toPath);
         await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
-        if (veil) {
+        if (veil && useVeil) {
           await new Promise<void>((resolve) => {
             gsap.to(veil, {
               ...revealVeil(plan),

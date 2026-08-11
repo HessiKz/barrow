@@ -25,6 +25,33 @@ export function prefersReducedMotion(): boolean {
 }
 
 export function buildTweens(plan: TransitionPlan): TransitionTweens {
+  const kind: TransitionKind = plan.kind;
+
+  // Nav switches never fade — even with reduced motion.
+  if (kind === 'soft') {
+    if (prefersReducedMotion() || plan.direction === 0) {
+      return {
+        exit: { vars: {}, duration: 0, ease: 'none' },
+        enterFrom: { autoAlpha: 1, x: 0, y: 0 },
+        enter: {
+          vars: { autoAlpha: 1, x: 0, y: 0, clearProps: 'transform' },
+          duration: 0,
+          ease: 'none',
+        },
+      };
+    }
+    const x = slideX(plan.direction, 32);
+    return {
+      exit: { vars: { x: -x * 0.4 }, duration: 0.18, ease: EASE_IN },
+      enterFrom: { autoAlpha: 1, x },
+      enter: {
+        vars: { autoAlpha: 1, x: 0, clearProps: 'transform' },
+        duration: 0.34,
+        ease: EASE_OUT,
+      },
+    };
+  }
+
   if (prefersReducedMotion()) {
     return {
       exit: { vars: { autoAlpha: 0 }, duration: 0.1, ease: 'none' },
@@ -37,7 +64,6 @@ export function buildTweens(plan: TransitionPlan): TransitionTweens {
     };
   }
 
-  const kind: TransitionKind = plan.kind;
   const dir = plan.direction === 0 ? 1 : plan.direction;
 
   switch (kind) {
@@ -81,19 +107,9 @@ export function buildTweens(plan: TransitionPlan): TransitionTweens {
         },
       };
     }
-    case 'soft': {
-      return {
-        exit: { vars: { autoAlpha: 0, y: 8 }, duration: 0.2, ease: EASE_IN },
-        enterFrom: { autoAlpha: 0, y: 16 },
-        enter: {
-          vars: { autoAlpha: 1, y: 0, clearProps: 'transform' },
-          duration: 0.36,
-          ease: EASE_OUT,
-        },
-      };
-    }
     case 'fade':
     default: {
+      // Full page switches at same depth — fade is intentional here.
       return {
         exit: { vars: { autoAlpha: 0, y: 6 }, duration: 0.22, ease: EASE_IN },
         enterFrom: { autoAlpha: 0, y: 18 },

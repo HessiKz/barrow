@@ -37,6 +37,59 @@ const COURIER_KYC_WIZARD = [
   '/courier/kyc/pending',
 ] as const;
 
+/** Bottom-nav destinations (order matters for slide direction). */
+const CUSTOMER_NAV = [
+  '/dashboard',
+  '/customer/orders',
+  '/order',
+  '/customer/wallet',
+  '/customer/settings',
+] as const;
+
+const COURIER_NAV = [
+  '/courier',
+  '/courier/orders',
+  '/courier/history',
+  '/courier/earnings',
+  '/courier/profile',
+] as const;
+
+/** True when this plan is a shell/tab nav hop (not a full page switch). */
+export function isNavSwitch(plan: TransitionPlan): boolean {
+  return plan.kind === 'soft';
+}
+
+function customerNavIndex(path: string): number {
+  const p = normalizePath(path);
+  for (let i = 0; i < CUSTOMER_NAV.length; i++) {
+    const root = CUSTOMER_NAV[i];
+    // /order is the fab root only — wizard steps are not nav switches.
+    if (root === '/order') {
+      if (p === '/order') return i;
+      continue;
+    }
+    if (p === root || p.startsWith(`${root}/`)) return i;
+  }
+  return -1;
+}
+
+function courierNavIndex(path: string): number {
+  const p = normalizePath(path);
+  for (let i = 0; i < COURIER_NAV.length; i++) {
+    const root = COURIER_NAV[i];
+    if (root === '/courier') {
+      if (p === '/courier') return i;
+      continue;
+    }
+    if (p === root || p.startsWith(`${root}/`)) return i;
+  }
+  // profile alias
+  if (p.startsWith('/courier/settings')) {
+    return COURIER_NAV.indexOf('/courier/profile');
+  }
+  return -1;
+}
+
 export function normalizePath(path: string): string {
   if (!path) return '/';
   const bare = path.split('?')[0]?.split('#')[0] || '/';
@@ -115,12 +168,14 @@ export function planTransition(from: string, to: string): TransitionPlan {
         direction: ib > ia ? 1 : -1,
       };
     }
-    // Same section lateral (bottom nav)
-    if (
-      (a.startsWith('/dashboard') || a.startsWith('/customer')) &&
-      (b.startsWith('/dashboard') || b.startsWith('/customer'))
-    ) {
-      return { kind: 'soft', direction: 0 };
+    // Bottom-nav hops — slide only, never veil/fade (see isNavSwitch)
+    const na = customerNavIndex(a);
+    const nb = customerNavIndex(b);
+    if (na >= 0 && nb >= 0) {
+      return {
+        kind: 'soft',
+        direction: nb === na ? 0 : nb > na ? 1 : -1,
+      };
     }
   }
 
@@ -134,8 +189,13 @@ export function planTransition(from: string, to: string): TransitionPlan {
         direction: ib > ia ? 1 : -1,
       };
     }
-    if (a.startsWith('/courier') && b.startsWith('/courier') && !a.includes('/register') && !b.includes('/register')) {
-      return { kind: 'soft', direction: 0 };
+    const na = courierNavIndex(a);
+    const nb = courierNavIndex(b);
+    if (na >= 0 && nb >= 0) {
+      return {
+        kind: 'soft',
+        direction: nb === na ? 0 : nb > na ? 1 : -1,
+      };
     }
   }
 
