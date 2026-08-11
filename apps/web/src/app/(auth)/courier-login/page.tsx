@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/motion/navigation';
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { fromPersianDigits, toPersianDigits } from '@barrow/types';
 import { Logo } from '@/components/brand/Logo';
@@ -93,7 +93,7 @@ export default function CourierLoginPage() {
           courier = null;
         }
       }
-      window.location.assign(courierPostLoginPath(courier));
+      router.replace(courierPostLoginPath(courier));
     } catch {
       setError('ارتباط با سرور برقرار نشد');
       submitting.current = false;

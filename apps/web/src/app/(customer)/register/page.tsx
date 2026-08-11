@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/motion/navigation';
 import { useState } from 'react';
 import { Logo } from '@/components/brand/Logo';
 

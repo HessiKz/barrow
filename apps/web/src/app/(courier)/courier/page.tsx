@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/motion/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';

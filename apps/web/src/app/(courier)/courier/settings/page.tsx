@@ -1,4 +1,4 @@
-'use client';import{useQuery}from'@tanstack/react-query';import{useRouter}from'next/navigation';
+'use client';import{useQuery}from'@tanstack/react-query';import{useRouter}from'@/lib/motion/navigation';
 function formatPhone(p:string){if(p?.length===11)return p.slice(0,4)+'...'+p.slice(-4);return p}
 export default function CourierSettings(){const router=useRouter();
 const{data:user}=useQuery({queryKey:['auth-me'],queryFn:async()=>(await fetch('/api/auth/me')).json()});

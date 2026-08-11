@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/motion/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { toPersianDigits } from '@barrow/types';
@@ -15,7 +15,7 @@ export default function SettingsPage() {
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
-    window.location.assign('/login');
+    router.replace('/login');
   };
 
   return (

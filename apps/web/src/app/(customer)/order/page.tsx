@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/motion/navigation';
 import { useQueries } from '@tanstack/react-query';
 import { Logo } from '@/components/brand/Logo';
 import { AddressSearch } from '@/components/shared/AddressSearch';

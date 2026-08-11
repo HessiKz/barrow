@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/motion/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   CourierRegisterStepper,

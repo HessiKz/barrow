@@ -1,7 +1,7 @@
 'use client';
 
 import { use } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/motion/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { formatToman, toPersianDigits } from '@barrow/types';
 

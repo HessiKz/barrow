@@ -1,4 +1,4 @@
-'use client';import{use}from'react';import{useRouter}from'next/navigation';
+'use client';import{use}from'react';import{useRouter}from'@/lib/motion/navigation';
 export default function Deliver({params}:{params:Promise<{id:string}>}){const{id}=use(params);const router=useRouter();
 return(<><div className="hdr"><button className="back" type="button" onClick={()=>router.back()}>‹</button><span className="hdr-title">تأیید تحویل</span></div><div className="body">
 <div className="confirm-circle" style={{fontSize:0}}><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#FDFCF8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l4 4L19 7"/></svg></div>

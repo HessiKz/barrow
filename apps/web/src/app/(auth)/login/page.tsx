@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/motion/navigation';
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { fromPersianDigits, toPersianDigits } from '@barrow/types';
 import { Logo } from '@/components/brand/Logo';
@@ -70,20 +70,20 @@ export default function LoginPage() {
         return;
       }
       if (data?.user?.role === 'admin') {
-        window.location.assign('/admin');
+        router.replace('/admin');
         return;
       }
       // اگر پروفایل ناقص است به ثبت‌نام فرستنده برو
       try {
         const me = await (await fetch('/api/auth/me')).json();
         if (!me?.fullName) {
-          window.location.assign('/register');
+          router.replace('/register');
           return;
         }
       } catch {
         /* ignore */
       }
-      window.location.assign('/dashboard');
+      router.replace('/dashboard');
     } catch {
       setError('ارتباط با سرور برقرار نشد');
       submitting.current = false;

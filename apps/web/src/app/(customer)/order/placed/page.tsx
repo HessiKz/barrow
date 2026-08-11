@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/motion/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useOrderDraft } from '@/lib/store/order-draft';
 import { AppHeader } from '@/components/snapp/AppHeader';

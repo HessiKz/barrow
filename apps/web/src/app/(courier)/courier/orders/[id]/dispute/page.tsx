@@ -1,4 +1,4 @@
-'use client';import{use}from'react';import{useRouter}from'next/navigation';import{useState}from'react';
+'use client';import{use}from'react';import{useRouter}from'@/lib/motion/navigation';import{useState}from'react';
 export default function Dispute({params}:{params:Promise<{id:string}>}){const{id}=use(params);const router=useRouter();const[weight,setWeight]=useState('۸');
 return(<><div className="hdr"><button className="back" type="button" onClick={()=>router.back()}>‹</button><span className="hdr-title">اعلام اختلاف وزن</span></div><div className="body">
 <div className="card accent"><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}><span className="pb-id">PB-{id}</span><span className="badge-muted">در جریان</span></div><div className="card-row"><span className="lbl">وزن اعلامی</span><span className="val">۳ کg</span></div><div className="card-row" style={{border:'none'}}><span className="lbl">فرستنده</span><span className="val">علی رضایی</span></div></div>

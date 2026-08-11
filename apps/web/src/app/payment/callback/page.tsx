@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams, useRouter } from '@/lib/motion/navigation';
 import { useEffect, useState } from 'react';
 
 function CallbackContent() {

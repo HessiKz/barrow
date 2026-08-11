@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Logo } from '@/components/brand/Logo';
 import { GariIcon, HandCartIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
+import { PageTransition } from '@/components/motion/PageTransition';
 
 export default function LandingPage() {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
   return (
+    <PageTransition>
     <div className={`bx-landing${ready ? ' is-ready' : ''}`} dir="rtl">
       <div className="bx-landing-inner">
         <div className="bx-landing-brand">
@@ -112,5 +114,6 @@ export default function LandingPage() {
         }
       `}</style>
     </div>
+    </PageTransition>
   );
 }

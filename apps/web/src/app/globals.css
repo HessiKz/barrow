@@ -1366,10 +1366,16 @@ html[data-color-theme='sky'] {
   .bx-tab-label {
     transition: none;
   }
+
+  [data-page-transition-stage] {
+    transform: none !important;
+    filter: none !important;
+  }
 }
 
 .customer-shell {
   padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  overflow-x: clip;
 }
 .customer-shell.is-order-flow {
   padding-bottom: 0;
@@ -1382,6 +1388,7 @@ html[data-color-theme='sky'] {
   font-family: 'Vazirmatn', sans-serif;
   padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   position: relative;
+  overflow-x: clip;
 }
 
 .bx-service-grid {

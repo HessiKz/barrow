@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/motion/navigation';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 

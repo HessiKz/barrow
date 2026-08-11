@@ -20,7 +20,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--accent-600)', color: 'var(--cream-50)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}>ا</div>
             </div>
           </div>
-          <main className="admin-main" style={{ padding: 32 }}>{children}</main>
+          <main className="admin-main" style={{ padding: 32, overflowX: 'clip' }}>{children}</main>
         </div>
         <AdminSidebar />
       </div>
