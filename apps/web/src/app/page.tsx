@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Logo } from '@/components/brand/Logo';
 import { GariIcon, HandCartIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
 import { PageTransition } from '@/components/motion/PageTransition';
+import { TransitionLink } from '@/components/motion/TransitionLink';
 
 export default function LandingPage() {
   const [ready, setReady] = useState(false);
@@ -39,15 +39,15 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <Link href="/login" className="bx-btn">
+        <TransitionLink href="/login" className="bx-btn">
           ورود فرستنده
-        </Link>
-        <Link href="/courier-login" className="bx-btn bx-btn-ghost" style={{ marginTop: 10 }}>
+        </TransitionLink>
+        <TransitionLink href="/courier-login" className="bx-btn bx-btn-ghost" style={{ marginTop: 10 }}>
           ورود سفیر
-        </Link>
+        </TransitionLink>
         <p className="bx-landing-foot">
           حساب ندارید؟{' '}
-          <Link href="/login">با موبایل وارد شوید</Link>
+          <TransitionLink href="/login">با موبایل وارد شوید</TransitionLink>
           {' '}تا ثبت‌نام کامل شود.
         </p>
       </div>

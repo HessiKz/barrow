@@ -11,8 +11,7 @@ export type TransitionTweens = {
 const EASE_OUT = 'power3.out';
 const EASE_IN = 'power2.in';
 
-/** Horizontal offset in px — RTL-aware physical mapping. */
-function slideX(direction: -1 | 0 | 1, magnitude = 28): number {
+function slideX(direction: -1 | 0 | 1, magnitude = 40): number {
   const rtl =
     typeof document !== 'undefined' &&
     document.documentElement.getAttribute('dir') === 'rtl';
@@ -28,11 +27,11 @@ export function prefersReducedMotion(): boolean {
 export function buildTweens(plan: TransitionPlan): TransitionTweens {
   if (prefersReducedMotion()) {
     return {
-      exit: { vars: { autoAlpha: 0 }, duration: 0.12, ease: 'none' },
+      exit: { vars: { autoAlpha: 0 }, duration: 0.1, ease: 'none' },
       enterFrom: { autoAlpha: 0 },
       enter: {
-        vars: { autoAlpha: 1, x: 0, y: 0, scale: 1, clearProps: 'transform,filter' },
-        duration: 0.16,
+        vars: { autoAlpha: 1, x: 0, y: 0, scale: 1, clearProps: 'transform' },
+        duration: 0.14,
         ease: 'none',
       },
     };
@@ -43,17 +42,13 @@ export function buildTweens(plan: TransitionPlan): TransitionTweens {
 
   switch (kind) {
     case 'auth-swap': {
-      const x = slideX(dir, 36);
+      const x = slideX(dir, 48);
       return {
-        exit: {
-          vars: { autoAlpha: 0, x: -x * 0.55 },
-          duration: 0.28,
-          ease: EASE_IN,
-        },
+        exit: { vars: { autoAlpha: 0, x: -x * 0.6 }, duration: 0.3, ease: EASE_IN },
         enterFrom: { autoAlpha: 0, x },
         enter: {
           vars: { autoAlpha: 1, x: 0, clearProps: 'transform' },
-          duration: 0.42,
+          duration: 0.45,
           ease: EASE_OUT,
         },
       };
@@ -61,55 +56,35 @@ export function buildTweens(plan: TransitionPlan): TransitionTweens {
     case 'reveal': {
       return {
         exit: {
-          vars: { autoAlpha: 0, y: dir > 0 ? -12 : 12, scale: 0.985 },
-          duration: 0.26,
+          vars: { autoAlpha: 0, y: dir > 0 ? -18 : 14, scale: 0.97 },
+          duration: 0.28,
           ease: EASE_IN,
         },
-        enterFrom: { autoAlpha: 0, y: dir > 0 ? 22 : -16, scale: 0.985 },
+        enterFrom: { autoAlpha: 0, y: dir > 0 ? 28 : -20, scale: 0.97 },
         enter: {
           vars: { autoAlpha: 1, y: 0, scale: 1, clearProps: 'transform' },
-          duration: 0.48,
+          duration: 0.52,
           ease: EASE_OUT,
         },
       };
     }
     case 'slide-start':
     case 'slide-end': {
-      const x = slideX(kind === 'slide-start' ? 1 : -1, 32);
+      const x = slideX(kind === 'slide-start' ? 1 : -1, 44);
       return {
-        exit: {
-          vars: { autoAlpha: 0, x: -x * 0.45 },
-          duration: 0.24,
-          ease: EASE_IN,
-        },
+        exit: { vars: { autoAlpha: 0, x: -x * 0.5 }, duration: 0.26, ease: EASE_IN },
         enterFrom: { autoAlpha: 0, x },
         enter: {
           vars: { autoAlpha: 1, x: 0, clearProps: 'transform' },
-          duration: 0.4,
+          duration: 0.44,
           ease: EASE_OUT,
         },
       };
     }
     case 'soft': {
       return {
-        exit: {
-          vars: { autoAlpha: 0, y: 6 },
-          duration: 0.18,
-          ease: EASE_IN,
-        },
-        enterFrom: { autoAlpha: 0, y: 10 },
-        enter: {
-          vars: { autoAlpha: 1, y: 0, clearProps: 'transform' },
-          duration: 0.32,
-          ease: EASE_OUT,
-        },
-      };
-    }
-    case 'fade':
-    default: {
-      return {
-        exit: { vars: { autoAlpha: 0 }, duration: 0.2, ease: EASE_IN },
-        enterFrom: { autoAlpha: 0, y: 8 },
+        exit: { vars: { autoAlpha: 0, y: 8 }, duration: 0.2, ease: EASE_IN },
+        enterFrom: { autoAlpha: 0, y: 16 },
         enter: {
           vars: { autoAlpha: 1, y: 0, clearProps: 'transform' },
           duration: 0.36,
@@ -117,7 +92,42 @@ export function buildTweens(plan: TransitionPlan): TransitionTweens {
         },
       };
     }
+    case 'fade':
+    default: {
+      return {
+        exit: { vars: { autoAlpha: 0, y: 6 }, duration: 0.22, ease: EASE_IN },
+        enterFrom: { autoAlpha: 0, y: 18 },
+        enter: {
+          vars: { autoAlpha: 1, y: 0, clearProps: 'transform' },
+          duration: 0.4,
+          ease: EASE_OUT,
+        },
+      };
+    }
   }
 }
 
-export const STAGE_SELECTOR = '[data-page-transition-stage]';
+/** In-page step change (phone → OTP, etc.) */
+export function buildStepTweens(direction: 1 | -1): TransitionTweens {
+  if (prefersReducedMotion()) {
+    return {
+      exit: { vars: { autoAlpha: 0 }, duration: 0.1, ease: 'none' },
+      enterFrom: { autoAlpha: 0 },
+      enter: {
+        vars: { autoAlpha: 1, x: 0, clearProps: 'transform' },
+        duration: 0.12,
+        ease: 'none',
+      },
+    };
+  }
+  const x = slideX(direction, 36);
+  return {
+    exit: { vars: { autoAlpha: 0, x: -x * 0.55 }, duration: 0.22, ease: EASE_IN },
+    enterFrom: { autoAlpha: 0, x },
+    enter: {
+      vars: { autoAlpha: 1, x: 0, clearProps: 'transform' },
+      duration: 0.38,
+      ease: EASE_OUT,
+    },
+  };
+}

@@ -1,18 +1,18 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
 import { planTransition } from '@/lib/motion/routes';
 import { buildTweens } from '@/lib/motion/transitions';
 import {
+  clearClientNavigationFlag,
   consumePendingTransition,
   getLastPath,
   setLastPath,
+  wasClientNavigation,
 } from '@/lib/motion/pending';
-
-gsap.registerPlugin(useGSAP);
+import { registerStage } from '@/lib/motion/stage-registry';
 
 type PageTransitionProps = {
   children: ReactNode;
@@ -20,57 +20,73 @@ type PageTransitionProps = {
 };
 
 /**
- * Remount-friendly enter animation for App Router templates.
- * Exit is played by MotionProvider before navigation; pending plan
- * is consumed here so enter matches the planned direction.
+ * Page enter/exit stage. Starts invisible so the first paint never flashes
+ * unstyled content; cold loads snap visible, client navigations animate in.
  */
 export function PageTransition({ children, className }: PageTransitionProps) {
   const pathname = usePathname();
   const stageRef = useRef<HTMLDivElement>(null);
-  const prevPathRef = useRef(pathname);
-  const firstPaintRef = useRef(true);
 
-  useGSAP(
-    () => {
-      const el = stageRef.current;
-      if (!el) return;
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    return registerStage(el);
+  }, []);
 
-      const pending = consumePendingTransition(pathname);
-      const isFirstPaint = firstPaintRef.current;
-      firstPaintRef.current = false;
-      const lastPath = getLastPath();
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
 
-      // Cold load / refresh: no prior client path — show immediately.
-      if (isFirstPaint && !pending && (!lastPath || lastPath === pathname)) {
+    const pending = consumePendingTransition(pathname);
+    const lastPath = getLastPath();
+    const clientNav = Boolean(pending) || wasClientNavigation();
+    const coldLoad = !clientNav;
+
+    setLastPath(pathname);
+    clearClientNavigationFlag();
+    gsap.killTweensOf(el);
+
+    if (coldLoad) {
+      gsap.set(el, { autoAlpha: 1, x: 0, y: 0, scale: 1, clearProps: 'transform' });
+      return;
+    }
+
+    const from = pending?.from ?? lastPath ?? pathname;
+    const plan = pending?.plan ?? planTransition(from, pathname);
+    const tweens = buildTweens(plan);
+
+    gsap.fromTo(el, tweens.enterFrom, {
+      ...tweens.enter.vars,
+      duration: tweens.enter.duration,
+      ease: tweens.enter.ease,
+      overwrite: true,
+      immediateRender: true,
+    });
+  }, [pathname]);
+
+  // Failsafe: never leave the stage stuck invisible.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const id = window.setTimeout(() => {
+      const opacity = Number.parseFloat(getComputedStyle(el).opacity || '1');
+      if (opacity < 0.05) {
         gsap.set(el, { autoAlpha: 1, x: 0, y: 0, scale: 1, clearProps: 'transform' });
-        prevPathRef.current = pathname;
-        setLastPath(pathname);
-        return;
       }
-
-      const from = pending?.from ?? lastPath ?? prevPathRef.current;
-      const plan = pending?.plan ?? planTransition(from, pathname);
-      prevPathRef.current = pathname;
-      setLastPath(pathname);
-
-      const tweens = buildTweens(plan);
-      gsap.killTweensOf(el);
-      gsap.fromTo(el, tweens.enterFrom, {
-        ...tweens.enter.vars,
-        duration: tweens.enter.duration,
-        ease: tweens.enter.ease,
-        overwrite: 'auto',
-      });
-    },
-    { dependencies: [pathname], scope: stageRef, revertOnUpdate: false },
-  );
+    }, 700);
+    return () => window.clearTimeout(id);
+  }, [pathname]);
 
   return (
     <div
       ref={stageRef}
       data-page-transition-stage
       className={className}
-      style={{ minHeight: '100%', willChange: 'transform, opacity' }}
+      style={{
+        minHeight: '100%',
+        opacity: 0,
+        willChange: 'transform, opacity',
+      }}
     >
       {children}
     </div>

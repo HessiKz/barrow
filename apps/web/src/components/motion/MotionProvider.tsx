@@ -11,12 +11,10 @@ import {
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
 import { normalizePath, planTransition } from '@/lib/motion/routes';
-import { buildTweens, STAGE_SELECTOR } from '@/lib/motion/transitions';
+import { buildTweens } from '@/lib/motion/transitions';
 import { setPendingTransition } from '@/lib/motion/pending';
-
-gsap.registerPlugin(useGSAP);
+import { getActiveStage } from '@/lib/motion/stage-registry';
 
 type NavigateOptions = {
   replace?: boolean;
@@ -66,7 +64,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   const runExit = useCallback(async (from: string, to: string) => {
-    const stage = document.querySelector(STAGE_SELECTOR) as HTMLElement | null;
+    const stage = getActiveStage();
     const plan = planTransition(from, to);
     setPendingTransition({ from, to, plan, at: Date.now() });
 
@@ -74,11 +72,12 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 
     const tweens = buildTweens(plan);
     await new Promise<void>((resolve) => {
+      gsap.killTweensOf(stage);
       gsap.to(stage, {
         ...tweens.exit.vars,
         duration: tweens.exit.duration,
         ease: tweens.exit.ease,
-        overwrite: 'auto',
+        overwrite: true,
         onComplete: () => resolve(),
       });
     });
@@ -86,12 +85,20 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 
   const navigate = useCallback(
     async (href: string, options?: NavigateOptions) => {
-      const to = href.startsWith('/') ? href : new URL(href, window.location.origin).pathname;
-      const from = `${pathnameRef.current}${window.location.search}`;
-      const toPath = normalizePath(to.split('?')[0] || to);
-      const fromPath = normalizePath(from.split('?')[0] || from);
+      let to = href;
+      try {
+        if (!href.startsWith('/')) {
+          const u = new URL(href, window.location.origin);
+          to = `${u.pathname}${u.search}${u.hash}`;
+        }
+      } catch {
+        to = href;
+      }
 
-      if (toPath === fromPath && (to.split('?')[1] || '') === (from.split('?')[1] || '')) {
+      const toPath = normalizePath(to.split('?')[0] || to);
+      const fromPath = normalizePath(pathnameRef.current);
+
+      if (toPath === fromPath && !(to.includes('?') || to.includes('#'))) {
         return;
       }
       if (busyRef.current) return;
@@ -99,13 +106,12 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       busyRef.current = true;
       try {
         await runExit(fromPath, toPath);
-        const nav = options?.replace ? router.replace : router.push;
+        const nav = options?.replace ? router.replace.bind(router) : router.push.bind(router);
         nav(to, { scroll: options?.scroll ?? true });
       } finally {
-        // Release after a tick so the destination enter can start
         window.setTimeout(() => {
           busyRef.current = false;
-        }, 80);
+        }, 120);
       }
     },
     [router, runExit],
@@ -116,7 +122,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       if (isModifiedClick(event) || event.defaultPrevented) return;
       const target = event.target as Element | null;
       const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null;
-      if (!anchor || !anchor.href) return;
+      if (!anchor?.href) return;
 
       const href = resolveHref(anchor);
       if (!href) return;
@@ -126,6 +132,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       if (nextPath === currPath && !href.includes('?')) return;
 
       event.preventDefault();
+      event.stopPropagation();
       void navigate(href);
     };
 

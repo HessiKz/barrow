@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } 
 import { fromPersianDigits, toPersianDigits } from '@barrow/types';
 import { Logo } from '@/components/brand/Logo';
 import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
+import { StepTransition } from '@/components/motion/StepTransition';
 
 type Step = 'phone' | 'otp';
 const DIGITS = 6;
@@ -17,6 +18,7 @@ function onlyDigits(value: string) {
 
 export default function CourierLoginPage() {
   const [step, setStep] = useState<Step>('phone');
+  const [stepDir, setStepDir] = useState<1 | -1>(1);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -24,6 +26,11 @@ export default function CourierLoginPage() {
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const submitting = useRef(false);
   const router = useRouter();
+
+  const goOtp = () => {
+    setStepDir(1);
+    setStep('otp');
+  };
 
   const handlePhoneSubmit = async () => {
     if (!/^09\d{9}$/.test(phone)) {
@@ -44,7 +51,7 @@ export default function CourierLoginPage() {
         return;
       }
       setCode('');
-      setStep('otp');
+      goOtp();
     } catch {
       setError('ارتباط با سرور برقرار نشد');
     } finally {
@@ -153,6 +160,7 @@ export default function CourierLoginPage() {
     <div className="bx-auth-form">
       {error ? <div className="bx-auth-error">{error}</div> : null}
 
+      <StepTransition stepKey={step} direction={stepDir}>
       {step === 'phone' ? (
         <>
           <div className="bx-auth-brand">
@@ -229,6 +237,7 @@ export default function CourierLoginPage() {
           </button>
         </>
       )}
+      </StepTransition>
     </div>
   );
 }

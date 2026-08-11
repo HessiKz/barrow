@@ -4,6 +4,7 @@ import { useRouter } from '@/lib/motion/navigation';
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { fromPersianDigits, toPersianDigits } from '@barrow/types';
 import { Logo } from '@/components/brand/Logo';
+import { StepTransition } from '@/components/motion/StepTransition';
 
 type Step = 'phone' | 'otp';
 const DIGITS = 6;
@@ -16,6 +17,7 @@ function onlyDigits(value: string) {
 
 export default function LoginPage() {
   const [step, setStep] = useState<Step>('phone');
+  const [stepDir, setStepDir] = useState<1 | -1>(1);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -23,6 +25,18 @@ export default function LoginPage() {
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const submitting = useRef(false);
   const router = useRouter();
+
+  const goOtp = () => {
+    setStepDir(1);
+    setStep('otp');
+  };
+  const goPhone = () => {
+    setStepDir(-1);
+    setStep('phone');
+    setCode('');
+    setError('');
+    submitting.current = false;
+  };
 
   const handlePhoneSubmit = async () => {
     if (!/^09\d{9}$/.test(phone)) {
@@ -43,7 +57,7 @@ export default function LoginPage() {
         return;
       }
       setCode('');
-      setStep('otp');
+      goOtp();
     } catch {
       setError('ارتباط با سرور برقرار نشد');
     } finally {
@@ -143,6 +157,7 @@ export default function LoginPage() {
     <div className="bx-auth-form">
       {error ? <div className="bx-auth-error">{error}</div> : null}
 
+      <StepTransition stepKey={step} direction={stepDir}>
       {step === 'phone' ? (
         <>
           <div className="bx-auth-brand">
@@ -219,21 +234,13 @@ export default function LoginPage() {
             {loading ? 'در حال تأیید…' : 'تأیید و ورود'}
           </button>
           <div style={{ textAlign: 'center' }}>
-            <button
-              type="button"
-              className="bx-auth-ghost"
-              onClick={() => {
-                setStep('phone');
-                setCode('');
-                setError('');
-                submitting.current = false;
-              }}
-            >
+            <button type="button" className="bx-auth-ghost" onClick={goPhone}>
               تغییر شماره موبایل
             </button>
           </div>
         </>
       )}
+      </StepTransition>
     </div>
   );
 }
