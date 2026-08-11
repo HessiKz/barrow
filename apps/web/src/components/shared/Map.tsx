@@ -63,11 +63,6 @@ export function Map({
   const refreshTiles = (map: import('leaflet').Map) => {
     map.invalidateSize({ animate: false });
     tileLayerRef.current?.redraw();
-    // Force Leaflet to recompute tile positions after ancestor layout/compositor changes.
-    map.eachLayer((layer) => {
-      const anyLayer = layer as import('leaflet').TileLayer & { _reset?: () => void };
-      if (typeof anyLayer.redraw === 'function') anyLayer.redraw();
-    });
   };
 
   useEffect(() => {
@@ -272,8 +267,9 @@ export function Map({
       setTimeout(() => refreshTiles(map), 200);
     };
 
-    requestAnimationFrame(fit);
-    setTimeout(fit, 260);
+      requestAnimationFrame(fit);
+    setTimeout(fit, 120);
+    setTimeout(fit, 360);
 
     if (distanceMeters) {
       const midIdx = Math.floor(polyline.length / 2);
