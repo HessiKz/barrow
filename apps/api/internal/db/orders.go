@@ -138,7 +138,18 @@ func ListCourierOrders(ctx context.Context, pool *pgxpool.Pool, courierID string
 }
 
 func AcceptOrder(ctx context.Context, pool *pgxpool.Pool, orderID, courierID string) error {
-	tag, err := pool.Exec(ctx, `UPDATE orders SET courier_id=$1, status='matched', matched_at=now(), updated_at=now() WHERE id=$2 AND status='placed'`, courierID, orderID)
+	// Atomic: only accept if still placed AND courier has no other active job.
+	tag, err := pool.Exec(ctx, `
+		UPDATE orders
+		SET courier_id=$1, status='matched', matched_at=now(), updated_at=now()
+		WHERE id=$2
+		  AND status='placed'
+		  AND NOT EXISTS (
+			SELECT 1 FROM orders o2
+			WHERE o2.courier_id=$1
+			  AND o2.status IN ('matched','picked_up','weight_dispute_pending','in_transit')
+		  )
+	`, courierID, orderID)
 	if err != nil {
 		return err
 	}
@@ -146,6 +157,19 @@ func AcceptOrder(ctx context.Context, pool *pgxpool.Pool, orderID, courierID str
 		return pgx.ErrNoRows
 	}
 	return nil
+}
+
+// CourierHasActiveOrder reports whether the courier already has a live delivery.
+func CourierHasActiveOrder(ctx context.Context, pool *pgxpool.Pool, courierID string) (bool, error) {
+	var exists bool
+	err := pool.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM orders
+			WHERE courier_id=$1
+			  AND status IN ('matched','picked_up','weight_dispute_pending','in_transit')
+		)
+	`, courierID).Scan(&exists)
+	return exists, err
 }
 
 type CourierStats struct {

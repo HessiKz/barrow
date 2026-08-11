@@ -181,7 +181,22 @@ func AcceptOrder(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "order tier does not match courier tier")
 		return
 	}
+	busy, err := db.CourierHasActiveOrder(ctx, dbPool(), c.Sub)
+	if err != nil {
+		writeErr(w, 500, "query failed")
+		return
+	}
+	if busy {
+		writeErr(w, http.StatusConflict, "courier has active order")
+		return
+	}
 	if err := db.AcceptOrder(ctx, dbPool(), id, c.Sub); err != nil {
+		// Re-check: either taken by someone else, or a race created an active order.
+		busyNow, _ := db.CourierHasActiveOrder(ctx, dbPool(), c.Sub)
+		if busyNow {
+			writeErr(w, http.StatusConflict, "courier has active order")
+			return
+		}
 		writeErr(w, 409, "could not accept")
 		return
 	}
