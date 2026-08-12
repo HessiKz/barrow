@@ -333,8 +333,8 @@ export function Map({
       const label = m.label || (kind === 'start' ? 'مبدأ' : 'مقصد');
       const icon = L.divIcon({
         html: pinHtml(kind, label),
-        iconSize: [78, 66],
-        iconAnchor: [39, 64],
+        iconSize: [58, 50],
+        iconAnchor: [29, 48],
         className: 'bx-map-pin',
       });
       markersLayer.current!.addLayer(L.marker([m.lat, m.lng], { icon, interactive: false }));
@@ -442,14 +442,16 @@ export function Map({
         const scale = orientedMapScale(rot, mapSize.x || sizeX, mapSize.y || sizeY);
         shellRef.current.style.setProperty('--map-orient-rot', `${rot}deg`);
         shellRef.current.style.setProperty('--map-orient-scale', String(scale));
-        // Shift the framed route a touch downward so start/end labels clear the header.
-        shellRef.current.style.setProperty('--map-orient-y', '8px');
+        // Shift framed route down + right so start/end labels stay readable.
+        shellRef.current.style.setProperty('--map-orient-x', '14px');
+        shellRef.current.style.setProperty('--map-orient-y', '16px');
         shellRef.current.classList.add('is-oriented');
         softInvalidate(map);
       } else if (shellRef.current) {
         shellRef.current.classList.remove('is-oriented');
         shellRef.current.style.removeProperty('--map-orient-rot');
         shellRef.current.style.removeProperty('--map-orient-scale');
+        shellRef.current.style.removeProperty('--map-orient-x');
         shellRef.current.style.removeProperty('--map-orient-y');
         softInvalidate(map);
       }
@@ -485,7 +487,7 @@ export function Map({
         }
         .map-shell.is-oriented .map-root {
           transform:
-            translateY(var(--map-orient-y, 0px))
+            translate(var(--map-orient-x, 0px), var(--map-orient-y, 0px))
             rotate(var(--map-orient-rot, 0deg))
             scale(var(--map-orient-scale, 1.08));
           transform-origin: center center;
@@ -523,7 +525,7 @@ export function Map({
           border: none !important;
         }
         .bx-pin {
-          width: 78px;
+          width: 58px;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -531,39 +533,39 @@ export function Map({
           pointer-events: none;
         }
         .bx-pin-bubble {
-          margin-bottom: 5px;
-          padding: 5px 11px;
+          margin-bottom: 3px;
+          padding: 3px 8px;
           border-radius: 999px;
           background: #1C1915;
           color: #f8fcff;
-          font-size: 11px;
+          font-size: 9.5px;
           font-weight: 800;
           letter-spacing: -0.01em;
           line-height: 1.2;
           white-space: nowrap;
-          box-shadow: 0 4px 14px rgba(0,0,0,.2);
+          box-shadow: 0 3px 10px rgba(0,0,0,.18);
         }
         .bx-pin-glyph {
           position: relative;
-          width: 26px;
-          height: 34px;
+          width: 20px;
+          height: 26px;
           display: flex;
           justify-content: center;
         }
         .bx-pin-head {
-          width: 22px;
-          height: 22px;
+          width: 16px;
+          height: 16px;
           border-radius: 50% 50% 50% 0;
           transform: rotate(-45deg);
           background: var(--pin, #1677bb);
-          border: 3px solid #fff;
-          box-shadow: 0 3px 10px rgba(0,0,0,.22);
+          border: 2px solid #fff;
+          box-shadow: 0 2px 8px rgba(0,0,0,.2);
         }
         .bx-pin-shadow {
           position: absolute;
           bottom: 0;
-          width: 8px;
-          height: 4px;
+          width: 6px;
+          height: 3px;
           border-radius: 50%;
           background: rgba(0,0,0,.22);
           filter: blur(1px);
