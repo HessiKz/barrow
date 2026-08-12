@@ -66,6 +66,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['order', id] });
       void qc.invalidateQueries({ queryKey: ['courier-orders'] });
+      void qc.invalidateQueries({ queryKey: ['orders-available'] });
     },
   });
 

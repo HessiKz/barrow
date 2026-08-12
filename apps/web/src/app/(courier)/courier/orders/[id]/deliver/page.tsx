@@ -39,6 +39,7 @@ export default function DeliverPage({ params }: { params: Promise<{ id: string }
         qc.invalidateQueries({ queryKey: ['order', id] }),
         qc.invalidateQueries({ queryKey: ['courier-orders'] }),
         qc.invalidateQueries({ queryKey: ['courier-stats'] }),
+        qc.invalidateQueries({ queryKey: ['orders-available'] }),
       ]);
       router.replace('/courier');
     },
