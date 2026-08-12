@@ -18,7 +18,7 @@ import {
 const TIERS = [
   { key: 'gari' as const, tier: 'four_wheel' as const, label: 'گاری', desc: 'حجم و وزن بالا', Icon: GariIcon },
   { key: 'hand_cart' as const, tier: 'hand_cart' as const, label: 'چرخ‌دستی', desc: 'بار متوسط', Icon: HandCartIcon },
-  { key: 'bike' as const, tier: 'two_wheel' as const, label: 'دوچرخه', desc: 'مسیرهای شهری', Icon: DollyIcon },
+  { key: 'bike' as const, tier: 'two_wheel' as const, label: 'گاری دوچرخ', desc: 'مسیرهای شهری', Icon: DollyIcon },
   { key: 'walk' as const, tier: 'on_foot' as const, label: 'پیاده', desc: 'مسافت کوتاه', Icon: WalkIcon },
 ];
 

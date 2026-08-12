@@ -8,11 +8,11 @@ type IconProps = { size?: number; className?: string } & Omit<SVGProps<SVGSVGEle
 
 const SRC = {
   four_wheel: '/icons/services/gari-v2.webp',
-  two_wheel: '/icons/services/bike.webp',
+  two_wheel: '/icons/services/gari-two-wheel.webp',
   on_foot: '/icons/services/walk.webp',
   gari: '/icons/services/gari-v2.webp',
   handCart: '/icons/services/hand-cart-v2.webp',
-  dolly: '/icons/services/bike.webp',
+  dolly: '/icons/services/gari-two-wheel.webp',
   walk: '/icons/services/walk.webp',
 } as const;
 
@@ -69,7 +69,7 @@ export function HandCartIcon({ size = 48, className }: IconProps) {
 
 export function DollyIcon({ size = 48, className }: IconProps) {
   const rendered = Math.round(size * 1.18);
-  return <ServiceImg src={themedSource(SRC.dolly, useSkyTheme())} size={rendered} className={className} alt="دوچرخه" />;
+  return <ServiceImg src={themedSource(SRC.dolly, useSkyTheme())} size={rendered} className={className} alt="گاری دوچرخ" />;
 }
 
 export function WalkIcon({ size = 48, className }: IconProps) {

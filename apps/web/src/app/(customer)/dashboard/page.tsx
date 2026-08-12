@@ -19,7 +19,7 @@ const SERVICES: Array<{
 }> = [
   { id: 'gari', tier: 'four_wheel', label: 'گاری', hint: 'بار بزرگ‌تر', Icon: GariIcon },
   { id: 'hand-cart', tier: 'hand_cart', label: 'چرخ‌دستی', hint: 'بار متوسط', Icon: HandCartIcon },
-  { id: 'bike', tier: 'two_wheel', label: 'دوچرخه', hint: 'متوسط و سریع', Icon: DollyIcon },
+  { id: 'bike', tier: 'two_wheel', label: 'گاری دوچرخ', hint: 'متوسط و سریع', Icon: DollyIcon },
   { id: 'walk', tier: 'on_foot', label: 'پیاده', hint: 'سبک و نزدیک', Icon: WalkIcon },
 ];
 
