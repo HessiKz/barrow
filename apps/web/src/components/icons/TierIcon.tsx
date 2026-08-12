@@ -58,7 +58,7 @@ function ServiceImg({
 }
 
 export function GariIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.42);
+  const rendered = Math.round(size * 1.72);
   return <ServiceImg src={themedSource(SRC.gari, useSkyTheme())} size={rendered} className={className} alt="گاری چهارچرخ" />;
 }
 
