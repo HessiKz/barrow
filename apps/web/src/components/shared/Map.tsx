@@ -17,6 +17,12 @@ interface MapProps {
   interactive?: boolean;
   /** Soft-pan map when courier marker moves */
   followCourier?: boolean;
+  /** Zoom tighter on the route (courier overview) */
+  fitTight?: boolean;
+  /** Rotate locked map so the route reads vertically on screen */
+  orientRouteVertical?: boolean;
+  maxFitZoom?: number;
+  showRouteChip?: boolean;
 }
 
 type LeafletNS = typeof import('leaflet');
@@ -73,6 +79,30 @@ function polylineKey(polyline?: [number, number][]) {
   return `${polyline.length}:${a[0].toFixed(5)},${a[1].toFixed(5)}:${mid[0].toFixed(5)},${mid[1].toFixed(5)}:${b[0].toFixed(5)},${b[1].toFixed(5)}`;
 }
 
+/** Bearing degrees clockwise from north (0–360). */
+function bearingDeg(a: [number, number], b: [number, number]) {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const φ1 = toRad(a[0]);
+  const φ2 = toRad(b[0]);
+  const Δλ = toRad(b[1] - a[1]);
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/** CSS rotation that stands the path upright (shortest turn to vertical). */
+function verticalRouteRotation(polyline: [number, number][]) {
+  const a = polyline[0];
+  const b = polyline[polyline.length - 1];
+  const bearing = bearingDeg(a, b);
+  // Align travel direction toward screen-up (0°) or screen-down (180°), whichever is shorter.
+  let rot = -bearing;
+  const alt = 180 - bearing;
+  const norm = (d: number) => ((d + 540) % 360) - 180;
+  if (Math.abs(norm(alt)) < Math.abs(norm(rot))) rot = alt;
+  return norm(rot);
+}
+
 export function Map({
   center,
   zoom = 15,
@@ -86,8 +116,13 @@ export function Map({
   fitPaddingBottom = 40,
   interactive = true,
   followCourier = false,
+  fitTight = false,
+  orientRouteVertical = false,
+  maxFitZoom = 15,
+  showRouteChip = true,
 }: MapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<import('leaflet').Map | null>(null);
   const LRef = useRef<LeafletNS | null>(null);
   const markersLayer = useRef<import('leaflet').LayerGroup | null>(null);
@@ -335,7 +370,7 @@ export function Map({
       routeLayer.current.addLayer(outline);
       routeLayer.current.addLayer(routeLine);
 
-      if (distanceMeters) {
+      if (distanceMeters && showRouteChip) {
         const midIdx = Math.floor(polyline.length / 2);
         const midPt = polyline[midIdx];
         const km = (distanceMeters / 1000).toFixed(1);
@@ -358,31 +393,53 @@ export function Map({
     lastFittedPolylineKey.current = key;
 
     const sizeY = map.getSize().y || 600;
-    const padBottom = Math.min(fitPaddingRef.current, Math.max(120, Math.round(sizeY * 0.36)));
+    const padBottom = fitTight
+      ? Math.min(fitPaddingRef.current, 56)
+      : Math.min(fitPaddingRef.current, Math.max(120, Math.round(sizeY * 0.36)));
+    const padX = fitTight ? 18 : 24;
+    const padTop = fitTight ? 56 : 88;
+    const pad = fitTight ? 0.02 : 0.08;
+    const zoomCap = fitTight ? Math.max(maxFitZoom, 17) : maxFitZoom;
 
     const fit = () => {
       softInvalidate(map);
       skipNextCenter.current = true;
       try {
-        map.fitBounds(L.latLngBounds(polyline).pad(0.08), {
-          paddingTopLeft: [24, 88],
-          paddingBottomRight: [24, padBottom],
-          maxZoom: 15,
+        map.fitBounds(L.latLngBounds(polyline).pad(pad), {
+          paddingTopLeft: [padX, padTop],
+          paddingBottomRight: [padX, padBottom],
+          maxZoom: zoomCap,
           animate: false,
         });
       } catch {
         /* ignore */
+      }
+
+      if (orientRouteVertical && !interactive && shellRef.current) {
+        const rot = verticalRouteRotation(polyline);
+        const abs = Math.abs(rot);
+        // Extra scale so rotated corners don't flash empty map chrome.
+        const scale = abs > 55 ? 1.42 : abs > 25 ? 1.28 : 1.12;
+        shellRef.current.style.setProperty('--map-orient-rot', `${rot}deg`);
+        shellRef.current.style.setProperty('--map-orient-scale', String(scale));
+        shellRef.current.classList.add('is-oriented');
+        softInvalidate(map);
+      } else if (shellRef.current) {
+        shellRef.current.classList.remove('is-oriented');
+        shellRef.current.style.removeProperty('--map-orient-rot');
+        shellRef.current.style.removeProperty('--map-orient-scale');
       }
     };
 
     requestAnimationFrame(fit);
     const t = window.setTimeout(fit, 160);
     return () => window.clearTimeout(t);
-  }, [polyline, ready, distanceMeters, fitPaddingBottom]);
+  }, [polyline, ready, distanceMeters, fitPaddingBottom, fitTight, orientRouteVertical, interactive, maxFitZoom, showRouteChip]);
 
   return (
     <>
       <div
+        ref={shellRef}
         className={`map-shell h-full w-full ${picking ? 'is-picking' : ''} ${!interactive ? 'is-locked' : ''} ${className ?? ''}`}
         style={{ height: '100%', width: '100%' }}
       >
@@ -397,6 +454,11 @@ export function Map({
           background: #E8F0E2 !important;
           font-family: 'Vazirmatn', Tahoma, sans-serif !important;
           z-index: 0;
+        }
+        .map-shell.is-oriented .map-root {
+          transform: rotate(var(--map-orient-rot, 0deg)) scale(var(--map-orient-scale, 1));
+          transform-origin: center center;
+          will-change: transform;
         }
         .map-shell img.leaflet-tile {
           max-width: none !important;

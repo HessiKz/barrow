@@ -8,6 +8,7 @@ import { useGSAP } from '@gsap/react';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import Map from '@/components/shared/Map';
 import { LocationNavRow, NavAppButtons } from '@/components/courier/NavAppButtons';
+import { HoldConfirmButton } from '@/components/courier/HoldConfirmButton';
 import { formatToman } from '@barrow/types';
 import {
   courierNavTarget,
@@ -178,9 +179,13 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           markers={markers}
           polyline={polyline}
           distanceMeters={distanceMeters || undefined}
-          fitPaddingBottom={72}
+          fitPaddingBottom={48}
           interactive={false}
-          zoom={13}
+          fitTight
+          orientRouteVertical
+          maxFitZoom={17}
+          showRouteChip={false}
+          zoom={14}
         />
         <div className="bx-courier-order-map-veil" aria-hidden="true" />
         <div className="bx-courier-order-map-fade" aria-hidden="true" />
@@ -245,14 +250,14 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
         <div className="bx-courier-order-actions">
           {order.status === 'matched' ? (
             <>
-              <button
-                type="button"
-                className="bx-btn"
+              <HoldConfirmButton
+                label="بسته را تحویل گرفتم — ۲ ثانیه نگه دار"
+                holdingLabel="همان‌طور نگه دار…"
+                doneLabel="ثبت شد"
+                holdMs={2000}
                 disabled={advance.isPending}
-                onClick={() => advance.mutate('picked_up')}
-              >
-                تأیید دریافت بار
-              </button>
+                onConfirm={() => advance.mutate('picked_up')}
+              />
               <Link
                 href={`/courier/orders/${id}/dispute`}
                 className="bx-btn bx-btn-ghost"
@@ -264,14 +269,14 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           ) : null}
 
           {order.status === 'picked_up' || order.status === 'weight_dispute_pending' ? (
-            <button
-              type="button"
-              className="bx-btn"
+            <HoldConfirmButton
+              label="حرکت به مقصد — ۲ ثانیه نگه دار"
+              holdingLabel="همان‌طور نگه دار…"
+              doneLabel="ثبت شد"
+              holdMs={2000}
               disabled={advance.isPending}
-              onClick={() => advance.mutate('in_transit')}
-            >
-              حرکت به مقصد
-            </button>
+              onConfirm={() => advance.mutate('in_transit')}
+            />
           ) : null}
 
           {order.status === 'in_transit' ? (

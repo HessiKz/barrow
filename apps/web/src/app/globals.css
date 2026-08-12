@@ -1858,10 +1858,11 @@ body {
 }
 .bx-courier-order-map {
   position: relative;
-  flex: 0 0 38dvh;
-  min-height: 200px;
-  max-height: 300px;
+  flex: 0 0 42dvh;
+  min-height: 220px;
+  max-height: 340px;
   isolation: isolate;
+  overflow: hidden;
 }
 .bx-courier-order-map.is-locked {
   user-select: none;
@@ -2108,13 +2109,58 @@ body {
   display: grid;
   gap: 8px;
   margin-top: auto;
-  padding-top: 6px;
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  padding: 10px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, transparent 0%, var(--cream-50) 28%);
 }
 .bx-courier-order-actions .bx-btn {
   min-height: 48px;
   padding: 12px 14px;
   font-size: 0.9rem;
   border-radius: 14px;
+}
+.bx-hold-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 14px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent-600) 14%, var(--cream-50));
+  color: var(--accent-600);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-600) 45%, transparent);
+}
+.bx-hold-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.bx-hold-btn-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: right center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--accent-500), var(--accent-600));
+  pointer-events: none;
+}
+.bx-hold-btn-label {
+  position: relative;
+  z-index: 1;
+  color: var(--accent-600);
+}
+.bx-hold-btn.is-armed .bx-hold-btn-label {
+  color: var(--cream-50);
 }
 .courier-shell:has(.bx-courier-order) {
   padding-bottom: 0;
