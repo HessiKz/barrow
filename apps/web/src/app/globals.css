@@ -1741,6 +1741,111 @@ body {
   animation: sheetRise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Connected order progress (track sheet) */
+.bx-order-progress {
+  position: relative;
+  padding: 6px 2px 2px;
+  margin-bottom: 4px;
+}
+.bx-order-progress-rail {
+  position: absolute;
+  top: 18px;
+  inset-inline: 18px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cream-300) 85%, var(--ink-300));
+  overflow: hidden;
+  pointer-events: none;
+}
+.bx-order-progress-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent-400) 70%, var(--accent-600)),
+    var(--accent-600)
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-600) 35%, transparent);
+  transform: scaleX(0);
+  transform-origin: right center;
+  will-change: transform;
+}
+.bx-order-progress-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px;
+  position: relative;
+  z-index: 1;
+}
+.bx-order-progress-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: center;
+}
+.bx-order-progress-node {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--cream-50);
+  border: 2px solid var(--cream-300);
+  color: var(--cream-50);
+  box-shadow: 0 0 0 4px var(--cream-50);
+  transition: background 0.35s ease, border-color 0.35s ease, transform 0.35s ease, box-shadow 0.35s ease;
+}
+.bx-order-progress-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cream-400);
+}
+.bx-order-progress-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-500);
+  line-height: 1.2;
+}
+.bx-order-progress-step.is-done .bx-order-progress-node {
+  background: var(--accent-600);
+  border-color: var(--accent-600);
+}
+.bx-order-progress-step.is-current .bx-order-progress-node {
+  background: var(--cream-50);
+  border-color: var(--accent-600);
+  color: var(--accent-600);
+  box-shadow:
+    0 0 0 4px var(--cream-50),
+    0 0 0 7px color-mix(in srgb, var(--accent-600) 22%, transparent);
+  animation: orderProgressPulse 1.8s ease-in-out infinite;
+}
+.bx-order-progress-step.is-current .bx-order-progress-dot {
+  background: var(--accent-600);
+}
+.bx-order-progress-step.is-done .bx-order-progress-label,
+.bx-order-progress-step.is-current .bx-order-progress-label {
+  color: var(--accent-600);
+  font-weight: 800;
+}
+@keyframes orderProgressPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bx-order-progress-step.is-current .bx-order-progress-node {
+    animation: none;
+  }
+}
+
 /* Courier active-order: compact map + scrollable sheet, full action buttons */
 .bx-courier-order {
   display: flex;

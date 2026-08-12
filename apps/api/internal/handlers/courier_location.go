@@ -71,7 +71,7 @@ func UpdateCourierLocation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch order.Status {
-	case "matched", "picked_up", "in_transit":
+	case "matched", "picked_up", "weight_dispute_pending", "in_transit":
 	default:
 		writeErr(w, http.StatusConflict, "order is not active")
 		return

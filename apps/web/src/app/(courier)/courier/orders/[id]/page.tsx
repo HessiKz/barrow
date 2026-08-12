@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useMemo } from 'react';
+import { use, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
@@ -57,6 +57,32 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
       { lat: order.destLat, lng: order.destLng, label: 'مقصد', icon: 'end' as const },
     ];
   }, [order]);
+
+  // Keep publishing GPS while the courier stays on the active order screen.
+  useEffect(() => {
+    if (!order?.id || !isCourierActiveStatus(order.status) || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        void fetch('/api/courier/location', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: order.id,
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+            heading: typeof position.coords.heading === 'number' ? position.coords.heading : null,
+            speed: typeof position.coords.speed === 'number' ? position.coords.speed : null,
+            accuracy: position.coords.accuracy,
+          }),
+        });
+      },
+      () => {
+        /* permission denied / unavailable — tracking page simply won't show a live pin */
+      },
+      { enableHighAccuracy: true, maximumAge: 8_000, timeout: 15_000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [order?.id, order?.status]);
 
   const polyline = useMemo((): [number, number][] => {
     if (!order) return [];

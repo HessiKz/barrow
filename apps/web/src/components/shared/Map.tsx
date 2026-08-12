@@ -15,6 +15,8 @@ interface MapProps {
   picking?: boolean;
   fitPaddingBottom?: number;
   interactive?: boolean;
+  /** Soft-pan map when courier marker moves */
+  followCourier?: boolean;
 }
 
 type LeafletNS = typeof import('leaflet');
@@ -32,6 +34,22 @@ function pinHtml(kind: 'start' | 'end', label: string) {
   `;
 }
 
+function courierHtml(label = 'سفیر') {
+  return `
+    <div class="bx-courier-marker">
+      <span class="bx-courier-marker-pulse"></span>
+      <span class="bx-courier-marker-pulse is-delay"></span>
+      <span class="bx-courier-marker-core">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="8" r="3.2" fill="#f8fcff"/>
+          <path d="M6.5 19c.8-3.2 2.8-5 5.5-5s4.7 1.8 5.5 5" stroke="#f8fcff" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="bx-courier-marker-label">${label}</span>
+    </div>
+  `;
+}
+
 export function Map({
   center,
   zoom = 15,
@@ -44,6 +62,7 @@ export function Map({
   picking = false,
   fitPaddingBottom = 40,
   interactive = true,
+  followCourier = false,
 }: MapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<import('leaflet').Map | null>(null);
@@ -55,6 +74,8 @@ export function Map({
   const onMoveEndRef = useRef(onMoveEnd);
   onClickRef.current = onMapClick;
   onMoveEndRef.current = onMoveEnd;
+  const markersRef = useRef(markers);
+  markersRef.current = markers;
   const [ready, setReady] = useState(false);
   const skipNextCenter = useRef(false);
   const fitPaddingRef = useRef(fitPaddingBottom);
@@ -189,17 +210,24 @@ export function Map({
   useEffect(() => {
     if (!ready || !mapInstance.current || !markersLayer.current || !LRef.current) return;
     const L = LRef.current;
+    const map = mapInstance.current;
     markersLayer.current.clearLayers();
 
+    const points: [number, number][] = [];
+
     markers?.forEach((m) => {
+      points.push([m.lat, m.lng]);
+
       if (m.icon === 'courier') {
         const icon = L.divIcon({
-          html: `<div class="bx-pin-courier"></div>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
+          html: courierHtml(m.label || 'سفیر'),
+          iconSize: [72, 72],
+          iconAnchor: [36, 36],
           className: 'bx-map-pin',
         });
-        markersLayer.current!.addLayer(L.marker([m.lat, m.lng], { icon }));
+        markersLayer.current!.addLayer(
+          L.marker([m.lat, m.lng], { icon, zIndexOffset: 900 }),
+        );
         return;
       }
 
@@ -213,7 +241,29 @@ export function Map({
       });
       markersLayer.current!.addLayer(L.marker([m.lat, m.lng], { icon, interactive: false }));
     });
-  }, [markers, ready]);
+
+    const courier = markers?.find((m) => m.icon === 'courier');
+    if (followCourier && courier) {
+      skipNextCenter.current = true;
+      map.panTo([courier.lat, courier.lng], { animate: true, duration: 0.55 });
+      return;
+    }
+
+    // First time courier appears (or no polyline yet): fit all markers into view.
+    if (courier && points.length >= 2 && (!polyline || polyline.length < 2)) {
+      try {
+        skipNextCenter.current = true;
+        map.fitBounds(L.latLngBounds(points).pad(0.18), {
+          paddingTopLeft: [28, 96],
+          paddingBottomRight: [28, Math.min(fitPaddingRef.current, 320)],
+          maxZoom: 15,
+          animate: false,
+        });
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [markers, ready, followCourier, polyline]);
 
   useEffect(() => {
     if (!ready || !mapInstance.current || !routeLayer.current || !LRef.current) return;
@@ -249,11 +299,15 @@ export function Map({
     const sizeY = map.getSize().y || 600;
     const padBottom = Math.min(fitPaddingRef.current, Math.max(180, Math.round(sizeY * 0.42)));
 
+    const courier = markersRef.current?.find((m) => m.icon === 'courier');
+    const fitPoints: [number, number][] = [...polyline];
+    if (courier) fitPoints.push([courier.lat, courier.lng]);
+
     const fit = () => {
       refreshTiles(map);
       skipNextCenter.current = true;
       try {
-        map.fitBounds(routeLine.getBounds().pad(0.08), {
+        map.fitBounds(L.latLngBounds(fitPoints).pad(0.08), {
           paddingTopLeft: [28, 96],
           paddingBottomRight: [28, padBottom],
           maxZoom: 15,
@@ -380,6 +434,54 @@ export function Map({
           background: #1a1a1a;
           border: 3px solid #fff;
           box-shadow: 0 2px 10px rgba(0,0,0,.28);
+        }
+        .bx-courier-marker {
+          position: relative;
+          width: 72px;
+          height: 72px;
+          display: grid;
+          place-items: center;
+          pointer-events: none;
+          font-family: 'Vazirmatn', Tahoma, sans-serif;
+        }
+        .bx-courier-marker-pulse {
+          position: absolute;
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          background: rgba(22, 119, 187, 0.28);
+          animation: bxCourierPulse 2s ease-out infinite;
+        }
+        .bx-courier-marker-pulse.is-delay { animation-delay: 0.7s; }
+        .bx-courier-marker-core {
+          position: relative;
+          z-index: 2;
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          display: grid;
+          place-items: center;
+          background: linear-gradient(145deg, #359fe0, #1677bb);
+          border: 3px solid #fff;
+          box-shadow: 0 4px 14px rgba(22, 119, 187, 0.45);
+        }
+        .bx-courier-marker-label {
+          position: absolute;
+          z-index: 3;
+          bottom: 2px;
+          padding: 2px 8px;
+          border-radius: 999px;
+          background: #12354d;
+          color: #f8fcff;
+          font-size: 10px;
+          font-weight: 800;
+          line-height: 1.3;
+          white-space: nowrap;
+          box-shadow: 0 2px 8px rgba(0,0,0,.2);
+        }
+        @keyframes bxCourierPulse {
+          0% { transform: scale(0.7); opacity: 0.85; }
+          100% { transform: scale(2.4); opacity: 0; }
         }
         .bx-route-chip {
           background: #1C1915;

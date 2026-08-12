@@ -39,17 +39,22 @@ func OrderLocationSSE(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "data: {\"event\":\"connected\"}\n\n")
 	flusher.Flush()
 
+	sendLatest := func() {
+		locJSON, err := db.GetLatestLocationForOrder(context.Background(), db.Pool, orderID)
+		if err != nil {
+			return
+		}
+		fmt.Fprintf(w, "data: %s\n\n", locJSON)
+		flusher.Flush()
+	}
+	sendLatest()
+
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			locJSON, err := db.GetLatestLocationForOrder(context.Background(), db.Pool, orderID)
-			if err != nil {
-				continue
-			}
-			fmt.Fprintf(w, "data: %s\n\n", locJSON)
-			flusher.Flush()
+			sendLatest()
 		}
 	}
 }

@@ -1,33 +1,45 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Map from '@/components/shared/Map';
 import { AppHeader } from '@/components/snapp/AppHeader';
-
-const STEPS = ['ثبت', 'تخصیص', 'دریافت', 'مسیر', 'تحویل'];
+import { OrderProgress } from '@/components/order/OrderProgress';
 
 function statusBadgeText(s: string) {
   const map: Record<string, string> = {
     placed: 'در انتظار سفیر',
     matched: 'سفیر یافت شد',
     picked_up: 'دریافت بار',
+    weight_dispute_pending: 'اختلاف وزن',
     in_transit: 'در مسیر',
     delivered: 'تحویل شد',
   };
   return map[s] || s;
 }
 
+function statusHint(s: string) {
+  if (s === 'placed') return 'در حال پیدا کردن نزدیک‌ترین سفیر…';
+  if (s === 'matched') return 'سفیر به سمت مبدأ حرکت می‌کند';
+  if (s === 'picked_up' || s === 'weight_dispute_pending') return 'بار دریافت شد — آماده حرکت به مقصد';
+  if (s === 'in_transit') return 'سفیر در مسیر مقصد است';
+  if (s === 'delivered') return 'مرسوله تحویل داده شد';
+  return 'وضعیت سفارش را لحظه‌ای دنبال کنید';
+}
+
 export default function TrackPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [courierLocation, setCourierLocation] = useState<{ lat: number; lng: number } | null>(null);
+
   const { data: order } = useQuery({
     queryKey: ['order', id],
     queryFn: async () => (await fetch(`/api/orders/${id}`)).json(),
+    refetchInterval: 12_000,
   });
+
   const { data: route } = useQuery({
     queryKey: ['route', id],
-    enabled: !!order,
+    enabled: !!order?.originLat,
     queryFn: async () =>
       (
         await fetch(
@@ -51,26 +63,37 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
     return () => stream.close();
   }, [id]);
 
+  const markers = useMemo(() => {
+    if (!order) return [];
+    return [
+      { lat: order.originLat, lng: order.originLng, label: 'مبدأ', icon: 'start' as const },
+      { lat: order.destLat, lng: order.destLng, label: 'مقصد', icon: 'end' as const },
+      ...(courierLocation
+        ? [{ lat: courierLocation.lat, lng: courierLocation.lng, label: 'سفیر', icon: 'courier' as const }]
+        : []),
+    ];
+  }, [order, courierLocation]);
+
+  const polyline: [number, number][] = route?.coords ?? [];
+
   if (!order) {
     return <div className="bx-page" style={{ textAlign: 'center', color: 'var(--ink-500)' }}>در حال بارگذاری…</div>;
   }
-
-  const stepIdx = ['placed', 'matched', 'picked_up', 'in_transit', 'delivered'].indexOf(order.status);
-  const polyline: [number, number][] = route?.coords ?? [];
 
   return (
     <div className="bx-track-shell">
       <div className="bx-track-map">
         <Map
-          center={[order.originLat, order.originLng]}
-          markers={[
-            { lat: order.originLat, lng: order.originLng, icon: 'start' },
-            { lat: order.destLat, lng: order.destLng, icon: 'end' },
-            ...(courierLocation ? [{ lat: courierLocation.lat, lng: courierLocation.lng, icon: 'courier' as const }] : []),
-          ]}
+          center={
+            courierLocation
+              ? [courierLocation.lat, courierLocation.lng]
+              : [order.originLat, order.originLng]
+          }
+          markers={markers}
           polyline={polyline}
           distanceMeters={order.walkingDistanceM}
           fitPaddingBottom={360}
+          followCourier={Boolean(courierLocation)}
         />
       </div>
 
@@ -89,46 +112,23 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
           <div className="bx-row-title" style={{ marginBottom: 4 }}>
             {order.originAddress} → {order.destinationAddress}
           </div>
-          <div className="bx-row-sub" style={{ marginBottom: 14 }}>
-            {order.status === 'placed' ? 'در حال پیدا کردن نزدیک‌ترین سفیر…' : 'وضعیت سفارش را لحظه‌ای دنبال کنید'}
+          <div className="bx-row-sub" style={{ marginBottom: 16 }}>
+            {statusHint(order.status)}
+            {courierLocation ? ' · موقعیت سفیر روی نقشه زنده است' : ''}
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, marginBottom: 16 }}>
-            {STEPS.map((label, i) => {
-              const done = stepIdx >= i;
-              const current = stepIdx === i;
-              return (
-                <div key={label} style={{ flex: 1, textAlign: 'center' }}>
-                  <div
-                    style={{
-                      width: 18,
-                      height: 18,
-                      margin: '0 auto 6px',
-                      borderRadius: 6,
-                      background: done || current ? 'var(--accent-600)' : 'var(--cream-200)',
-                      color: 'var(--cream-50)',
-                      fontSize: '0.6rem',
-                      fontWeight: 800,
-                      display: 'grid',
-                      placeItems: 'center',
-                    }}
-                  >
-                    {done ? '✓' : ''}
-                  </div>
-                  <div style={{ fontSize: '0.62rem', fontWeight: current ? 800 : 600, color: current ? 'var(--accent-600)' : 'var(--ink-500)' }}>
-                    {label}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <OrderProgress status={order.status} />
 
-          {order.status !== 'placed' && (
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="bx-btn" style={{ flex: 1 }}>تماس با سفیر</button>
-              <button type="button" className="bx-btn bx-btn-ghost" style={{ flex: 1 }}>پیام</button>
+          {order.status !== 'placed' && order.status !== 'delivered' ? (
+            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+              <button type="button" className="bx-btn" style={{ flex: 1, minHeight: 46, fontSize: '0.88rem' }}>
+                تماس با سفیر
+              </button>
+              <button type="button" className="bx-btn bx-btn-ghost" style={{ flex: 1, minHeight: 46, fontSize: '0.88rem' }}>
+                پیام
+              </button>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
