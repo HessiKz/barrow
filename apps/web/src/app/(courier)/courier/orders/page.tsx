@@ -23,6 +23,10 @@ export default function AvailableOrders() {
   const { data: orders, isLoading } = useQuery({
     queryKey: ['orders-available'],
     queryFn: async () => (await fetch('/api/orders/available')).json(),
+    staleTime: 0,
+    refetchInterval: 10_000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
   const { data: courierOrders } = useQuery({
     queryKey: ['courier-orders'],
@@ -31,6 +35,18 @@ export default function AvailableOrders() {
   });
 
   const activeOrder = findCourierActiveOrder(courierOrders);
+  const hadActiveOrder = useRef(false);
+
+  useEffect(() => {
+    if (activeOrder) {
+      hadActiveOrder.current = true;
+      return;
+    }
+    if (hadActiveOrder.current) {
+      hadActiveOrder.current = false;
+      void qc.invalidateQueries({ queryKey: ['orders-available'] });
+    }
+  }, [activeOrder, qc]);
 
   const accept = useMutation({
     mutationFn: async (id: string) => {

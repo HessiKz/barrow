@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
 import { formatToman } from '@barrow/types';
@@ -15,8 +15,10 @@ import {
 
 export default function CourierDashboard() {
   const router = useRouter();
+  const qc = useQueryClient();
   const [online, setOnline] = useState(false);
   const [locationStatus, setLocationStatus] = useState('');
+  const hadActiveOrder = useRef(false);
   const { data: profile, isLoading } = useQuery({
     queryKey: ['auth-me'],
     queryFn: async () => (await fetch('/api/auth/me')).json(),
@@ -31,6 +33,11 @@ export default function CourierDashboard() {
     queryKey: ['orders-available'],
     queryFn: async () => (await fetch('/api/orders/available')).json(),
     enabled: online && kycOk,
+    // Keep pool fresh while online so orders placed during a trip appear after free.
+    staleTime: 0,
+    refetchInterval: online && kycOk ? 10_000 : false,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
   const { data: courierOrders } = useQuery({
     queryKey: ['courier-orders'],
@@ -55,6 +62,18 @@ export default function CourierDashboard() {
   }, [profile?.courier?.isOnline]);
 
   const activeOrder = findCourierActiveOrder(courierOrders);
+
+  // When a trip ends, immediately reload the open `placed` pool (not after 30s cache).
+  useEffect(() => {
+    if (activeOrder) {
+      hadActiveOrder.current = true;
+      return;
+    }
+    if (hadActiveOrder.current && online && kycOk) {
+      hadActiveOrder.current = false;
+      void qc.invalidateQueries({ queryKey: ['orders-available'] });
+    }
+  }, [activeOrder, online, kycOk, qc]);
 
   useEffect(() => {
     if (!online || !activeOrder || !navigator.geolocation) return;
@@ -93,6 +112,9 @@ export default function CourierDashboard() {
     if (response.ok) {
       setOnline(nextOnline);
       setLocationStatus(nextOnline ? 'برای ارسال موقعیت، اجازهٔ GPS را تأیید کنید' : '');
+      if (nextOnline) {
+        void qc.invalidateQueries({ queryKey: ['orders-available'] });
+      }
     } else {
       setLocationStatus('تغییر وضعیت ناموفق بود');
     }
