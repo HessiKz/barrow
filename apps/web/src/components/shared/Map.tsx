@@ -162,7 +162,7 @@ export function Map({
       });
 
       // ?v= busts long-lived browser/CDN caches when basemap style changes.
-      const tiles = L.tileLayer('/api/maps/tiles/{z}/{x}/{y}?v=snapp4', {
+      const tiles = L.tileLayer('/api/maps/tiles/{z}/{x}/{y}?v=snapp5', {
         maxZoom: 20,
         tileSize: 256,
         zoomOffset: 0,
@@ -430,17 +430,6 @@ export function Map({
           overflow: hidden;
           position: relative;
         }
-        .map-shell::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          z-index: 450;
-          pointer-events: none;
-          background:
-            linear-gradient(180deg, rgba(22, 119, 187, 0.10) 0%, rgba(22, 119, 187, 0.04) 42%, rgba(232, 242, 248, 0.22) 100%),
-            radial-gradient(120% 80% at 50% 0%, rgba(53, 159, 224, 0.14), transparent 58%);
-          mix-blend-mode: multiply;
-        }
         .map-shell,
         .map-shell .map-root,
         .map-shell .leaflet-container {
@@ -451,8 +440,18 @@ export function Map({
           z-index: 0;
         }
         .map-shell .leaflet-tile-pane {
-          /* Soft blue wash + hush streets; no reliance on tile label fonts. */
-          filter: saturate(0.78) brightness(1.05) contrast(0.94) hue-rotate(8deg);
+          /* Keep park greens vivid; only a light blue cast on the basemap. */
+          filter: saturate(1.18) brightness(1.02) contrast(0.98) hue-rotate(2deg);
+        }
+        .map-shell .leaflet-tile-pane::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          z-index: 1;
+          background:
+            linear-gradient(180deg, rgba(22, 119, 187, 0.07) 0%, rgba(22, 119, 187, 0.02) 50%, rgba(200, 224, 240, 0.08) 100%);
+          mix-blend-mode: soft-light;
         }
         .map-shell img.leaflet-tile {
           max-width: none !important;
@@ -472,10 +471,6 @@ export function Map({
         .map-shell .bx-map-pin {
           background: transparent !important;
           border: none !important;
-        }
-        .map-shell .leaflet-marker-pane,
-        .map-shell .leaflet-overlay-pane {
-          z-index: 600;
         }
         .bx-pin {
           width: 58px;
