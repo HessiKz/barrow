@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import Map from '@/components/shared/Map';
-import { NavAppButtons } from '@/components/courier/NavAppButtons';
+import { LocationNavRow, NavAppButtons } from '@/components/courier/NavAppButtons';
 import { formatToman } from '@barrow/types';
 import {
   courierNavTarget,
@@ -88,13 +88,12 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
   const navTarget = courierNavTarget(order.status);
   const primaryLat = navTarget === 'origin' ? order.originLat : order.destLat;
   const primaryLng = navTarget === 'origin' ? order.originLng : order.destLng;
-  const primaryLabel =
-    navTarget === 'origin' ? 'مسیریابی به مبدأ' : 'مسیریابی به مقصد';
+  const primaryLabel = navTarget === 'origin' ? 'مسیریابی به مبدأ' : 'مسیریابی به مقصد';
   const active = isCourierActiveStatus(order.status);
 
   return (
-    <div className="bx-track-shell">
-      <div className="bx-track-map" style={{ height: '42dvh', minHeight: 220 }}>
+    <div className="bx-courier-order">
+      <div className="bx-courier-order-map">
         <Map
           center={[
             (order.originLat + order.destLat) / 2,
@@ -103,110 +102,102 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           markers={markers}
           polyline={polyline}
           distanceMeters={order.walkingDistanceM}
-          fitPaddingBottom={80}
+          fitPaddingBottom={48}
           interactive={false}
           zoom={13}
         />
+        <div style={{ position: 'absolute', top: 0, insetInline: 0, zIndex: 25 }}>
+          <AppHeader
+            title={order.orderNumber || 'سفارش'}
+            brand={false}
+            backHref="/courier"
+            right={
+              <span className="bx-badge bx-badge-live">{courierStatusLabel(order.status)}</span>
+            }
+          />
+        </div>
       </div>
 
-      <div style={{ position: 'absolute', top: 0, insetInline: 0, zIndex: 25 }}>
-        <AppHeader
-          title={order.orderNumber || 'سفارش'}
-          brand={false}
-          backHref="/courier"
-          right={
-            <span className="bx-badge bx-badge-live">{courierStatusLabel(order.status)}</span>
-          }
-        />
-      </div>
-
-      <div
-        className="bx-page"
-        style={{
-          position: 'relative',
-          zIndex: 20,
-          marginTop: '-28px',
-          borderRadius: '18px 18px 0 0',
-          background: 'var(--cream-50)',
-          boxShadow: '0 -8px 28px rgba(28,25,21,.08)',
-          paddingBottom: 'calc(28px + env(safe-area-inset-bottom, 0px))',
-        }}
-      >
-        <div className="bx-panel" style={{ marginBottom: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-            <span className="bx-badge">{tierLabel(order.tier)}</span>
-            <span className="bx-price">{formatToman(order.quotedPrice)}</span>
-          </div>
-          <div className="bx-row-sub" style={{ marginBottom: 8 }}>
-            {order.walkingDistanceM
-              ? `${(order.walkingDistanceM / 1000).toFixed(1)} ک.م · `
-              : ''}
+      <div className="bx-courier-order-sheet">
+        <div className="bx-courier-order-meta">
+          <span className="bx-badge">{tierLabel(order.tier)}</span>
+          <span className="bx-price" style={{ fontSize: '0.95rem' }}>
+            {formatToman(order.quotedPrice)}
+          </span>
+          <span className="bx-courier-order-meta-sub">
+            {order.walkingDistanceM ? `${(order.walkingDistanceM / 1000).toFixed(1)} ک.م · ` : ''}
             {order.declaredWeightKg} کیلو
-            {order.parcelDescription ? ` · ${order.parcelDescription}` : ''}
-          </div>
+          </span>
         </div>
 
-        <div className="bx-section-title" style={{ marginTop: 0 }}>
-          <span>آدرس‌ها</span>
-        </div>
-
-        <div className="bx-panel" style={{ marginBottom: 12 }}>
-          <div style={{ fontWeight: 800, marginBottom: 4 }}>مبدأ</div>
-          <div className="bx-row-sub" style={{ marginBottom: 10 }}>{order.originAddress}</div>
-          <NavAppButtons lat={order.originLat} lng={order.originLng} tier={order.tier} label="مسیریابی به مبدأ" />
-        </div>
-
-        <div className="bx-panel" style={{ marginBottom: 14 }}>
-          <div style={{ fontWeight: 800, marginBottom: 4 }}>مقصد</div>
-          <div className="bx-row-sub" style={{ marginBottom: 10 }}>{order.destinationAddress}</div>
-          <NavAppButtons lat={order.destLat} lng={order.destLng} tier={order.tier} label="مسیریابی به مقصد" />
+        <div className="bx-courier-order-stops">
+          <LocationNavRow
+            title="مبدأ"
+            address={order.originAddress}
+            lat={order.originLat}
+            lng={order.originLng}
+            tier={order.tier}
+            emphasized={active && navTarget === 'origin'}
+          />
+          <LocationNavRow
+            title="مقصد"
+            address={order.destinationAddress}
+            lat={order.destLat}
+            lng={order.destLng}
+            tier={order.tier}
+            emphasized={active && navTarget === 'destination'}
+          />
         </div>
 
         {active ? (
-          <div className="bx-panel" style={{ marginBottom: 14, borderColor: 'color-mix(in srgb, var(--accent-600) 35%, var(--cream-200))' }}>
-            <div style={{ fontWeight: 800, marginBottom: 8 }}>{primaryLabel}</div>
-            <div className="bx-row-sub" style={{ marginBottom: 10 }}>
-              {navTarget === 'origin'
-                ? 'الان باید به مبدأ بروی و بار را بگیری.'
-                : 'بار را گرفته‌ای — به مقصد برو و تحویل بده.'}
-            </div>
-            <NavAppButtons lat={primaryLat} lng={primaryLng} tier={order.tier} />
+          <div className="bx-courier-order-nav">
+            <div className="bx-courier-order-nav-title">{primaryLabel}</div>
+            <NavAppButtons lat={primaryLat} lng={primaryLng} tier={order.tier} compact />
           </div>
         ) : null}
 
-        {order.status === 'matched' ? (
-          <div style={{ display: 'grid', gap: 8 }}>
+        <div className="bx-courier-order-actions">
+          {order.status === 'matched' ? (
+            <>
+              <button
+                type="button"
+                className="bx-btn"
+                disabled={advance.isPending}
+                onClick={() => advance.mutate('picked_up')}
+              >
+                تأیید دریافت بار
+              </button>
+              <Link
+                href={`/courier/orders/${id}/dispute`}
+                className="bx-btn bx-btn-ghost"
+                style={{ textAlign: 'center', textDecoration: 'none' }}
+              >
+                اعلام اختلاف وزن
+              </Link>
+            </>
+          ) : null}
+
+          {order.status === 'picked_up' || order.status === 'weight_dispute_pending' ? (
             <button
               type="button"
               className="bx-btn"
               disabled={advance.isPending}
-              onClick={() => advance.mutate('picked_up')}
+              onClick={() => advance.mutate('in_transit')}
             >
-              تأیید دریافت بار
+              حرکت به مقصد
             </button>
-            <Link href={`/courier/orders/${id}/dispute`} className="bx-btn" style={{ textAlign: 'center', textDecoration: 'none', background: 'var(--cream-50)', color: 'var(--ink-900)', border: '1px solid var(--accent-600)' }}>
-              اعلام اختلاف وزن
+          ) : null}
+
+          {order.status === 'in_transit' ? (
+            <Link
+              href={`/courier/orders/${id}/deliver`}
+              className="bx-btn"
+              style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
+            >
+              ثبت تحویل بار
             </Link>
-          </div>
-        ) : null}
-
-        {order.status === 'picked_up' || order.status === 'weight_dispute_pending' ? (
-          <button
-            type="button"
-            className="bx-btn"
-            disabled={advance.isPending}
-            onClick={() => advance.mutate('in_transit')}
-            style={{ width: '100%' }}
-          >
-            حرکت به مقصد
-          </button>
-        ) : null}
-
-        {order.status === 'in_transit' ? (
-          <Link href={`/courier/orders/${id}/deliver`} className="bx-btn" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>
-            ثبت تحویل بار
-          </Link>
-        ) : null}
+          ) : null}
+        </div>
       </div>
     </div>
   );

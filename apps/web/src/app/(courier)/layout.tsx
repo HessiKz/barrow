@@ -6,7 +6,11 @@ import { CourierBottomNav } from '@/components/layouts/CourierBottomNav';
 
 export default function CourierLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const hideNav = path.startsWith('/courier/register') || path.startsWith('/courier/kyc');
+  // Hide tab bar on focused flows so action buttons (e.g. تأیید دریافت) stay fully visible.
+  const hideNav =
+    path.startsWith('/courier/register') ||
+    path.startsWith('/courier/kyc') ||
+    /^\/courier\/orders\/[^/]+/.test(path);
 
   return (
     <QueryProvider>
