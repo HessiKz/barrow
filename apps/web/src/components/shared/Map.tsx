@@ -102,11 +102,11 @@ function horizontalRouteRotation(polyline: [number, number][]) {
   return Math.abs(norm(toRight)) <= Math.abs(norm(toLeft)) ? norm(toRight) : norm(toLeft);
 }
 
-/** Zoom-in scale after rotation: undo AABB shrink, then a modest fill boost. */
+/** Zoom-in scale after rotation: undo AABB shrink, then a balanced fill boost. */
 function orientedMapScale(rotDeg: number, width: number, height: number) {
   const θ = (Math.abs(rotDeg) * Math.PI) / 180;
-  if (width < 1 || height < 1) return 1.08;
-  if (θ < 0.02) return 1.06;
+  if (width < 1 || height < 1) return 1.14;
+  if (θ < 0.02) return 1.12;
   const cos = Math.abs(Math.cos(θ));
   const sin = Math.abs(Math.sin(θ));
   const fit = Math.min(
@@ -114,8 +114,8 @@ function orientedMapScale(rotDeg: number, width: number, height: number) {
     height / (width * sin + height * cos),
   );
   const restored = fit > 0.05 ? 1 / fit : 1;
-  // Slightly under the previous boost so pin bubbles stay in frame.
-  return Math.min(1.48, Math.max(1.05, restored * 1.04));
+  // Between the clipped zoom-in and the too-far zoom-out.
+  return Math.min(1.58, Math.max(1.1, restored * 1.08));
 }
 
 export function Map({
@@ -413,13 +413,13 @@ export function Map({
     // Tight framing so the route reads large; nudge down for pin bubbles + header.
     const oriented = orientRouteHorizontal && !interactive;
     const padBottom = fitTight
-      ? Math.min(fitPaddingRef.current, oriented ? 44 : 40)
+      ? Math.min(fitPaddingRef.current, oriented ? 38 : 40)
       : Math.min(fitPaddingRef.current, Math.max(120, Math.round(sizeY * 0.36)));
-    const padX = fitTight ? (oriented ? 36 : 52) : 24;
-    const padTop = fitTight ? (oriented ? 88 : 64) : 88;
-    const pad = fitTight ? (oriented ? 0.02 : 0.015) : 0.08;
+    const padX = fitTight ? (oriented ? 28 : 52) : 24;
+    const padTop = fitTight ? (oriented ? 72 : 64) : 88;
+    const pad = fitTight ? (oriented ? 0.012 : 0.015) : 0.08;
     const zoomCap = fitTight
-      ? Math.max(maxFitZoom, oriented ? 17 : 17)
+      ? Math.max(maxFitZoom, oriented ? 17.5 : 17)
       : maxFitZoom;
 
     const fit = () => {
@@ -443,7 +443,7 @@ export function Map({
         shellRef.current.style.setProperty('--map-orient-rot', `${rot}deg`);
         shellRef.current.style.setProperty('--map-orient-scale', String(scale));
         // Shift the framed route a touch downward so start/end labels clear the header.
-        shellRef.current.style.setProperty('--map-orient-y', '10px');
+        shellRef.current.style.setProperty('--map-orient-y', '8px');
         shellRef.current.classList.add('is-oriented');
         softInvalidate(map);
       } else if (shellRef.current) {

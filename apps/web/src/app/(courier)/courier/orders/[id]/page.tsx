@@ -179,11 +179,11 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           markers={markers}
           polyline={polyline}
           distanceMeters={distanceMeters || undefined}
-          fitPaddingBottom={36}
+          fitPaddingBottom={32}
           interactive={false}
           fitTight
           orientRouteHorizontal
-          maxFitZoom={17}
+          maxFitZoom={17.5}
           showRouteChip={false}
           zoom={15}
         />
