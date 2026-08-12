@@ -50,6 +50,7 @@ export default function NewOrderPage() {
   });
   const [routeCoords, setRouteCoords] = useState<[number, number][]>([]);
   const [distanceMeters, setDistanceMeters] = useState(0);
+  const [routeDurationSec, setRouteDurationSec] = useState<number | undefined>();
 
   const picking = step === 'origin' || step === 'dest';
 
@@ -67,6 +68,7 @@ export default function NewOrderPage() {
     if (!origin || !destination) {
       setRouteCoords([]);
       setDistanceMeters(0);
+      setRouteDurationSec(undefined);
       setWalkingDistanceM(0);
       return;
     }
@@ -81,6 +83,11 @@ export default function NewOrderPage() {
           setRouteCoords(data.coords.map((c: number[]) => [c[0], c[1]] as [number, number]));
           const d = data.distanceMeters || 0;
           setDistanceMeters(d);
+          setRouteDurationSec(
+            typeof data.durationSec === 'number' && Number.isFinite(data.durationSec)
+              ? data.durationSec
+              : undefined,
+          );
           setWalkingDistanceM(d);
         }
       })
@@ -186,6 +193,7 @@ export default function NewOrderPage() {
           markers={markers}
           polyline={step === 'service' ? routeCoords : []}
           distanceMeters={step === 'service' ? distanceMeters : undefined}
+          durationSec={step === 'service' ? routeDurationSec : undefined}
           onMoveEnd={onMoveEnd}
           onMapClick={onMapClick}
           picking={picking}

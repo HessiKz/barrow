@@ -103,7 +103,8 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
           center={mapCenter}
           markers={markers}
           polyline={polyline}
-          distanceMeters={order.walkingDistanceM}
+          distanceMeters={route?.distanceMeters ?? order.walkingDistanceM}
+          durationSec={route?.durationSec}
           fitPaddingBottom={360}
           followCourier={Boolean(courierLocation)}
         />

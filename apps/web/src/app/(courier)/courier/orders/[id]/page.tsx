@@ -169,7 +169,10 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
       : 'بار را گرفته‌ای — به مقصد برو';
   const active = isCourierActiveStatus(order.status);
   const km = distanceMeters ? (distanceMeters / 1000).toFixed(1) : null;
-  const mins = distanceMeters ? Math.max(1, Math.round(distanceMeters / 80)) : null;
+  const mins =
+    typeof route?.durationSec === 'number' && Number.isFinite(route.durationSec)
+      ? Math.max(1, Math.round(route.durationSec / 60))
+      : null;
 
   return (
     <div ref={rootRef} className="bx-courier-order">
@@ -179,11 +182,11 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           markers={markers}
           polyline={polyline}
           distanceMeters={distanceMeters || undefined}
-          fitPaddingBottom={32}
+          durationSec={route?.durationSec}
+          fitPaddingBottom={64}
           interactive={false}
           fitTight
-          orientRouteHorizontal
-          maxFitZoom={17.5}
+          maxFitZoom={17}
           showRouteChip={false}
           zoom={15}
         />

@@ -10,6 +10,7 @@ interface MapProps {
   markers?: Array<{ lat: number; lng: number; label?: string; icon?: 'start' | 'end' | 'courier' }>;
   polyline?: [number, number][];
   distanceMeters?: number;
+  durationSec?: number;
   onMapClick?: (lat: number, lng: number) => void;
   onMoveEnd?: (lat: number, lng: number) => void;
   picking?: boolean;
@@ -19,8 +20,6 @@ interface MapProps {
   followCourier?: boolean;
   /** Zoom tighter on the route (courier overview) */
   fitTight?: boolean;
-  /** Rotate locked map so the route reads horizontally on screen */
-  orientRouteHorizontal?: boolean;
   maxFitZoom?: number;
   showRouteChip?: boolean;
 }
@@ -79,45 +78,6 @@ function polylineKey(polyline?: [number, number][]) {
   return `${polyline.length}:${a[0].toFixed(5)},${a[1].toFixed(5)}:${mid[0].toFixed(5)},${mid[1].toFixed(5)}:${b[0].toFixed(5)},${b[1].toFixed(5)}`;
 }
 
-/** Bearing degrees clockwise from north (0–360). */
-function bearingDeg(a: [number, number], b: [number, number]) {
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const φ1 = toRad(a[0]);
-  const φ2 = toRad(b[0]);
-  const Δλ = toRad(b[1] - a[1]);
-  const y = Math.sin(Δλ) * Math.cos(φ2);
-  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-}
-
-/** CSS rotation that lays the path sideways (shortest turn to horizontal). */
-function horizontalRouteRotation(polyline: [number, number][]) {
-  const a = polyline[0];
-  const b = polyline[polyline.length - 1];
-  const bearing = bearingDeg(a, b);
-  // Align travel direction toward screen-right (90°) or screen-left (270°).
-  const toRight = 90 - bearing;
-  const toLeft = 270 - bearing;
-  const norm = (d: number) => ((d + 540) % 360) - 180;
-  return Math.abs(norm(toRight)) <= Math.abs(norm(toLeft)) ? norm(toRight) : norm(toLeft);
-}
-
-/** Zoom-in scale after rotation: undo AABB shrink, then a balanced fill boost. */
-function orientedMapScale(rotDeg: number, width: number, height: number) {
-  const θ = (Math.abs(rotDeg) * Math.PI) / 180;
-  if (width < 1 || height < 1) return 1.14;
-  if (θ < 0.02) return 1.12;
-  const cos = Math.abs(Math.cos(θ));
-  const sin = Math.abs(Math.sin(θ));
-  const fit = Math.min(
-    width / (width * cos + height * sin),
-    height / (width * sin + height * cos),
-  );
-  const restored = fit > 0.05 ? 1 / fit : 1;
-  // Between the clipped zoom-in and the too-far zoom-out.
-  return Math.min(1.58, Math.max(1.1, restored * 1.08));
-}
-
 export function Map({
   center,
   zoom = 15,
@@ -125,6 +85,7 @@ export function Map({
   markers,
   polyline,
   distanceMeters,
+  durationSec,
   onMapClick,
   onMoveEnd,
   picking = false,
@@ -132,12 +93,10 @@ export function Map({
   interactive = true,
   followCourier = false,
   fitTight = false,
-  orientRouteHorizontal = false,
   maxFitZoom = 15,
   showRouteChip = true,
 }: MapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
-  const shellRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<import('leaflet').Map | null>(null);
   const LRef = useRef<LeafletNS | null>(null);
   const markersLayer = useRef<import('leaflet').LayerGroup | null>(null);
@@ -352,6 +311,11 @@ export function Map({
     const L = LRef.current;
     const map = mapInstance.current;
     const key = polylineKey(polyline);
+    const chipKey =
+      showRouteChip && distanceMeters
+        ? `${distanceMeters}:${durationSec ?? ''}`
+        : '';
+    const renderKey = `${key}|${chipKey}`;
 
     if (!polyline || polyline.length < 2) {
       if (lastPolylineKey.current !== '') {
@@ -362,26 +326,35 @@ export function Map({
       return;
     }
 
-    if (key !== lastPolylineKey.current) {
-      lastPolylineKey.current = key;
+    if (renderKey !== lastPolylineKey.current) {
+      lastPolylineKey.current = renderKey;
       routeLayer.current.clearLayers();
 
+      const routeShadow = L.polyline(polyline, {
+        color: '#17324a',
+        weight: 14,
+        opacity: 0.14,
+        lineJoin: 'round',
+        lineCap: 'round',
+        interactive: false,
+      });
       const outline = L.polyline(polyline, {
         color: '#ffffff',
-        weight: 8,
-        opacity: 0.95,
+        weight: 11,
+        opacity: 1,
         lineJoin: 'round',
         lineCap: 'round',
         interactive: false,
       });
       const routeLine = L.polyline(polyline, {
         color: '#1677bb',
-        weight: 5,
+        weight: 5.5,
         opacity: 1,
         lineJoin: 'round',
         lineCap: 'round',
         interactive: false,
       });
+      routeLayer.current.addLayer(routeShadow);
       routeLayer.current.addLayer(outline);
       routeLayer.current.addLayer(routeLine);
 
@@ -389,11 +362,14 @@ export function Map({
         const midIdx = Math.floor(polyline.length / 2);
         const midPt = polyline[midIdx];
         const km = (distanceMeters / 1000).toFixed(1);
-        const mins = Math.max(1, Math.round(distanceMeters / 80));
+        const mins =
+          typeof durationSec === 'number' && Number.isFinite(durationSec)
+            ? Math.max(1, Math.round(durationSec / 60))
+            : null;
         routeLayer.current.addLayer(
           L.marker([midPt[0], midPt[1]], {
             icon: L.divIcon({
-              html: `<div class="bx-route-chip">${km} کیلومتر · ${mins} دقیقه</div>`,
+              html: `<div class="bx-route-chip">${km} کیلومتر${mins ? ` · ${mins} دقیقه` : ''}</div>`,
               iconSize: [150, 32],
               iconAnchor: [75, 16],
               className: 'bx-map-pin',
@@ -409,18 +385,14 @@ export function Map({
 
     const size = map.getSize();
     const sizeY = size.y || 600;
-    const sizeX = size.x || 360;
     // Tight framing so the route reads large; nudge down for pin bubbles + header.
-    const oriented = orientRouteHorizontal && !interactive;
     const padBottom = fitTight
-      ? Math.min(fitPaddingRef.current, oriented ? 38 : 40)
+      ? Math.max(0, fitPaddingRef.current)
       : Math.min(fitPaddingRef.current, Math.max(120, Math.round(sizeY * 0.36)));
-    const padX = fitTight ? (oriented ? 28 : 52) : 24;
-    const padTop = fitTight ? (oriented ? 72 : 64) : 88;
-    const pad = fitTight ? (oriented ? 0.012 : 0.015) : 0.08;
-    const zoomCap = fitTight
-      ? Math.max(maxFitZoom, oriented ? 17.5 : 17)
-      : maxFitZoom;
+    const padX = fitTight ? 40 : 24;
+    const padTop = fitTight ? 80 : 88;
+    const pad = fitTight ? 0.015 : 0.08;
+    const zoomCap = fitTight ? Math.min(maxFitZoom, 17) : maxFitZoom;
 
     const fit = () => {
       softInvalidate(map);
@@ -436,36 +408,17 @@ export function Map({
         /* ignore */
       }
 
-      if (oriented && shellRef.current) {
-        const rot = horizontalRouteRotation(polyline);
-        const mapSize = map.getSize();
-        const scale = orientedMapScale(rot, mapSize.x || sizeX, mapSize.y || sizeY);
-        shellRef.current.style.setProperty('--map-orient-rot', `${rot}deg`);
-        shellRef.current.style.setProperty('--map-orient-scale', String(scale));
-        // Shift framed route down + right so start/end labels stay readable.
-        shellRef.current.style.setProperty('--map-orient-x', '14px');
-        shellRef.current.style.setProperty('--map-orient-y', '16px');
-        shellRef.current.classList.add('is-oriented');
-        softInvalidate(map);
-      } else if (shellRef.current) {
-        shellRef.current.classList.remove('is-oriented');
-        shellRef.current.style.removeProperty('--map-orient-rot');
-        shellRef.current.style.removeProperty('--map-orient-scale');
-        shellRef.current.style.removeProperty('--map-orient-x');
-        shellRef.current.style.removeProperty('--map-orient-y');
-        softInvalidate(map);
-      }
+      softInvalidate(map);
     };
 
     requestAnimationFrame(fit);
     const t = window.setTimeout(fit, 160);
     return () => window.clearTimeout(t);
-  }, [polyline, ready, distanceMeters, fitPaddingBottom, fitTight, orientRouteHorizontal, interactive, maxFitZoom, showRouteChip]);
+  }, [polyline, ready, distanceMeters, durationSec, fitPaddingBottom, fitTight, interactive, maxFitZoom, showRouteChip]);
 
   return (
     <>
       <div
-        ref={shellRef}
         className={`map-shell h-full w-full ${picking ? 'is-picking' : ''} ${!interactive ? 'is-locked' : ''} ${className ?? ''}`}
         style={{ height: '100%', width: '100%' }}
       >
@@ -485,25 +438,8 @@ export function Map({
           font-family: 'Vazirmatn', Tahoma, sans-serif !important;
           z-index: 0;
         }
-        .map-shell.is-oriented .map-root {
-          transform:
-            translate(var(--map-orient-x, 0px), var(--map-orient-y, 0px))
-            rotate(var(--map-orient-rot, 0deg))
-            scale(var(--map-orient-scale, 1.08));
-          transform-origin: center center;
-          will-change: transform;
-        }
-        /* Keep labels/pins readable while the route itself is laid horizontal.
-           Anchor pin counter-rotate at the tip (leaflet iconAnchor) so the
-           bubble does not swing off-screen to the side. */
-        .map-shell.is-oriented .bx-pin,
-        .map-shell.is-oriented .bx-courier-marker,
-        .map-shell.is-oriented .bx-route-chip {
-          transform: rotate(calc(var(--map-orient-rot, 0deg) * -1));
-          transform-origin: center center;
-        }
-        .map-shell.is-oriented .bx-pin {
-          transform-origin: 50% 100%;
+        .map-shell .leaflet-tile-pane {
+          filter: saturate(0.76) brightness(1.04);
         }
         .map-shell img.leaflet-tile {
           max-width: none !important;
