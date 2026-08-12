@@ -392,12 +392,13 @@ export function Map({
     lastFittedPolylineKey.current = key;
 
     const sizeY = map.getSize().y || 600;
+    // Prefer a wider framing so routes read horizontally with more zoom.
     const padBottom = fitTight
-      ? Math.min(fitPaddingRef.current, 56)
+      ? Math.min(fitPaddingRef.current, 40)
       : Math.min(fitPaddingRef.current, Math.max(120, Math.round(sizeY * 0.36)));
-    const padX = fitTight ? 18 : 24;
-    const padTop = fitTight ? 56 : 88;
-    const pad = fitTight ? 0.02 : 0.08;
+    const padX = fitTight ? 52 : 24;
+    const padTop = fitTight ? 64 : 88;
+    const pad = fitTight ? 0.015 : 0.08;
     const zoomCap = fitTight ? Math.max(maxFitZoom, 17) : maxFitZoom;
 
     const fit = () => {
@@ -415,6 +416,7 @@ export function Map({
       }
 
       if (orientRouteHorizontal && !interactive && shellRef.current) {
+        // Disabled path kept for optional use — counter-rotate pins if re-enabled.
         const rot = horizontalRouteRotation(polyline);
         const abs = Math.abs(rot);
         const scale = abs > 55 ? 1.42 : abs > 25 ? 1.28 : 1.12;
@@ -426,6 +428,7 @@ export function Map({
         shellRef.current.classList.remove('is-oriented');
         shellRef.current.style.removeProperty('--map-orient-rot');
         shellRef.current.style.removeProperty('--map-orient-scale');
+        softInvalidate(map);
       }
     };
 

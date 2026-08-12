@@ -128,7 +128,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
         const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
         // Never scale/transform the map shell — Leaflet tiles flicker under CSS transforms.
         tl.from('.bx-courier-order-sheet', { y: 28, opacity: 0, duration: 0.45 }, 0)
-          .from('.bx-courier-order-meta, .bx-stop-card, .bx-courier-order-nav, .bx-courier-order-footer > *', {
+          .from('.bx-courier-order-meta, .bx-stop-card, .bx-courier-order-nav', {
             y: 12,
             opacity: 0,
             duration: 0.34,
@@ -182,7 +182,6 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           fitPaddingBottom={48}
           interactive={false}
           fitTight
-          orientRouteHorizontal
           maxFitZoom={17}
           showRouteChip={false}
           zoom={14}

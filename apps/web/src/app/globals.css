@@ -1848,19 +1848,23 @@ body {
 
 /* Courier active-order: locked route overview + polished sheet */
 .bx-courier-order {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  width: 100%;
   max-width: 420px;
   margin-inline: auto;
+  height: 100dvh;
   background: var(--cream-50);
   overflow: hidden;
 }
 .bx-courier-order-map {
   position: relative;
-  flex: 0 0 42dvh;
-  min-height: 220px;
-  max-height: 340px;
+  flex: 0 0 36dvh;
+  min-height: 200px;
+  max-height: 300px;
   isolation: isolate;
   overflow: hidden;
 }
@@ -1896,7 +1900,7 @@ body {
   border-bottom: 1px solid color-mix(in srgb, var(--cream-200) 70%, transparent);
 }
 .bx-courier-order-sheet {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
@@ -1905,7 +1909,7 @@ body {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--cream-50) 94%, var(--accent-400)) 0%, var(--cream-50) 18%);
   box-shadow: 0 -10px 32px rgba(18, 53, 77, 0.1);
-  padding: 0 16px 14px;
+  padding: 0 16px 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2106,26 +2110,21 @@ body {
   line-height: 1.45;
 }
 .bx-courier-order-footer {
-  flex-shrink: 0;
-  z-index: 30;
+  flex: 0 0 auto;
+  margin-top: auto;
+  z-index: 40;
   display: grid;
   gap: 8px;
+  width: 100%;
   padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid color-mix(in srgb, var(--cream-200) 80%, transparent);
-  background: color-mix(in srgb, var(--cream-50) 96%, transparent);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 -8px 24px rgba(18, 53, 77, 0.06);
+  background: var(--cream-50);
+  box-shadow: 0 -8px 24px rgba(18, 53, 77, 0.08);
 }
-.bx-courier-order-footer .bx-btn {
-  min-height: 48px;
-  padding: 12px 14px;
-  font-size: 0.9rem;
-  border-radius: 14px;
-}
-.bx-courier-order-actions {
+.bx-courier-order-footer:empty {
   display: none;
 }
-.bx-courier-order-actions .bx-btn {
+.bx-courier-order-footer .bx-btn {
   min-height: 48px;
   padding: 12px 14px;
   font-size: 0.9rem;
