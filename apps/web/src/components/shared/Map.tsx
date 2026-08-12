@@ -102,18 +102,20 @@ function horizontalRouteRotation(polyline: [number, number][]) {
   return Math.abs(norm(toRight)) <= Math.abs(norm(toLeft)) ? norm(toRight) : norm(toLeft);
 }
 
-/** Max scale that keeps a W×H layer inside the same viewport after rotation. */
+/** Zoom-in scale after rotation: undo AABB shrink, then push past 1 for a bold route. */
 function orientedMapScale(rotDeg: number, width: number, height: number) {
   const θ = (Math.abs(rotDeg) * Math.PI) / 180;
-  if (θ < 0.02 || width < 1 || height < 1) return 1;
+  if (width < 1 || height < 1) return 1.2;
+  if (θ < 0.02) return 1.18;
   const cos = Math.abs(Math.cos(θ));
   const sin = Math.abs(Math.sin(θ));
   const fit = Math.min(
     width / (width * cos + height * sin),
     height / (width * sin + height * cos),
   );
-  // Underfill so pins/route stay inside overflow:hidden after rotate.
-  return Math.max(0.7, Math.min(1, fit * 0.9));
+  const restored = fit > 0.05 ? 1 / fit : 1;
+  // Fill the frame with the path — clip empty tiles at the edges, not the route.
+  return Math.min(1.72, Math.max(1.15, restored * 1.14));
 }
 
 export function Map({
@@ -408,17 +410,16 @@ export function Map({
     const size = map.getSize();
     const sizeY = size.y || 600;
     const sizeX = size.x || 360;
-    // Prefer a wider framing so routes read horizontally with more zoom.
-    // When orienting, keep padding even so rotation doesn't shove the route off-screen.
+    // Tight framing so the route reads large; orientation then zooms in further.
     const oriented = orientRouteHorizontal && !interactive;
     const padBottom = fitTight
-      ? Math.min(fitPaddingRef.current, oriented ? 56 : 40)
+      ? Math.min(fitPaddingRef.current, oriented ? 32 : 40)
       : Math.min(fitPaddingRef.current, Math.max(120, Math.round(sizeY * 0.36)));
-    const padX = fitTight ? (oriented ? 44 : 52) : 24;
-    const padTop = fitTight ? (oriented ? 78 : 64) : 88;
-    const pad = fitTight ? (oriented ? 0.04 : 0.015) : 0.08;
+    const padX = fitTight ? (oriented ? 22 : 52) : 24;
+    const padTop = fitTight ? (oriented ? 52 : 64) : 88;
+    const pad = fitTight ? (oriented ? 0.006 : 0.015) : 0.08;
     const zoomCap = fitTight
-      ? Math.max(maxFitZoom, oriented ? 16 : 17)
+      ? Math.max(maxFitZoom, oriented ? 18 : 17)
       : maxFitZoom;
 
     const fit = () => {
@@ -466,6 +467,10 @@ export function Map({
         <div ref={mapRef} className="map-root" />
       </div>
       <style>{`
+        .map-shell {
+          overflow: hidden;
+          position: relative;
+        }
         .map-shell,
         .map-shell .map-root,
         .map-shell .leaflet-container {
@@ -476,7 +481,7 @@ export function Map({
           z-index: 0;
         }
         .map-shell.is-oriented .map-root {
-          transform: rotate(var(--map-orient-rot, 0deg)) scale(var(--map-orient-scale, 1));
+          transform: rotate(var(--map-orient-rot, 0deg)) scale(var(--map-orient-scale, 1.2));
           transform-origin: center center;
           will-change: transform;
         }

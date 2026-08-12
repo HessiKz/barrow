@@ -179,13 +179,13 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           markers={markers}
           polyline={polyline}
           distanceMeters={distanceMeters || undefined}
-          fitPaddingBottom={48}
+          fitPaddingBottom={28}
           interactive={false}
           fitTight
           orientRouteHorizontal
-          maxFitZoom={17}
+          maxFitZoom={18}
           showRouteChip={false}
-          zoom={14}
+          zoom={15}
         />
         <div className="bx-courier-order-map-veil" aria-hidden="true" />
         <div className="bx-courier-order-map-fade" aria-hidden="true" />

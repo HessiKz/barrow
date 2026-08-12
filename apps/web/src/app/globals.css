@@ -1862,9 +1862,9 @@ body {
 }
 .bx-courier-order-map {
   position: relative;
-  flex: 0 0 36dvh;
-  min-height: 200px;
-  max-height: 300px;
+  flex: 0 0 40dvh;
+  min-height: 220px;
+  max-height: 340px;
   isolation: isolate;
   overflow: hidden;
 }
