@@ -161,7 +161,8 @@ export function Map({
         markerZoomAnimation: false,
       });
 
-      const tiles = L.tileLayer('/api/maps/tiles/{z}/{x}/{y}', {
+      // ?v= busts long-lived browser/CDN caches when basemap style changes.
+      const tiles = L.tileLayer('/api/maps/tiles/{z}/{x}/{y}?v=snapp3', {
         maxZoom: 20,
         tileSize: 256,
         zoomOffset: 0,
@@ -172,7 +173,7 @@ export function Map({
         errorTileUrl:
           'data:image/svg+xml,' +
           encodeURIComponent(
-            `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect fill="#E8F0E2" width="256" height="256"/></svg>`,
+            `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect fill="#F3F1EA" width="256" height="256"/></svg>`,
           ),
       }).addTo(map);
       tileLayerRef.current = tiles;
@@ -331,24 +332,24 @@ export function Map({
       routeLayer.current.clearLayers();
 
       const routeShadow = L.polyline(polyline, {
-        color: '#17324a',
-        weight: 14,
-        opacity: 0.14,
+        color: '#0b1f2e',
+        weight: 16,
+        opacity: 0.18,
         lineJoin: 'round',
         lineCap: 'round',
         interactive: false,
       });
       const outline = L.polyline(polyline, {
         color: '#ffffff',
-        weight: 11,
+        weight: 13,
         opacity: 1,
         lineJoin: 'round',
         lineCap: 'round',
         interactive: false,
       });
       const routeLine = L.polyline(polyline, {
-        color: '#1677bb',
-        weight: 5.5,
+        color: '#1a7fd4',
+        weight: 6.5,
         opacity: 1,
         lineJoin: 'round',
         lineCap: 'round',
@@ -434,12 +435,12 @@ export function Map({
         .map-shell .leaflet-container {
           height: 100% !important;
           width: 100% !important;
-          background: #E8F0E2 !important;
+          background: #F3F1EA !important;
           font-family: 'Vazirmatn', Tahoma, sans-serif !important;
           z-index: 0;
         }
         .map-shell .leaflet-tile-pane {
-          filter: saturate(0.76) brightness(1.04);
+          filter: saturate(0.52) brightness(1.07) contrast(0.96);
         }
         .map-shell img.leaflet-tile {
           max-width: none !important;

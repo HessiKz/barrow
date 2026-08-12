@@ -34,7 +34,8 @@ export async function GET(_req: Request, ctx: Ctx) {
           'User-Agent': 'BarrowMapProxy/1.0 (ai-barrow.ir)',
           Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
         },
-        next: { revalidate: 86400 },
+        // Style changes must not reuse an old upstream PNG for a day.
+        cache: 'no-store',
       });
       if (!upstream.ok) continue;
       const ctype = upstream.headers.get('content-type') || '';
@@ -45,7 +46,8 @@ export async function GET(_req: Request, ctx: Ctx) {
         status: 200,
         headers: {
           'Content-Type': ctype.includes('png') ? 'image/png' : ctype,
-          'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
+          // Versioned tile URLs (?v=) are the real cache key; keep CDN-friendly TTL.
+          'Cache-Control': 'public, max-age=604800, s-maxage=604800, stale-while-revalidate=86400',
           'Access-Control-Allow-Origin': '*',
         },
       });
