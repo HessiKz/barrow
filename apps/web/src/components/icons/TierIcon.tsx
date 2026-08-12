@@ -63,7 +63,7 @@ export function GariIcon({ size = 48, className }: IconProps) {
 }
 
 export function HandCartIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.5);
+  const rendered = Math.round(size * 1.85);
   return <ServiceImg src={themedSource(SRC.handCart, useSkyTheme())} size={rendered} className={className} alt="چرخ‌دستی" />;
 }
 
