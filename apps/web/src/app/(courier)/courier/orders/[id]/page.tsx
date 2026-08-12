@@ -74,7 +74,15 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
       { lat: order.originLat, lng: order.originLng, label: 'مبدأ', icon: 'start' as const },
       { lat: order.destLat, lng: order.destLng, label: 'مقصد', icon: 'end' as const },
     ];
-  }, [order]);
+  }, [order?.originLat, order?.originLng, order?.destLat, order?.destLng]);
+
+  const mapCenter = useMemo((): [number, number] | undefined => {
+    if (!order) return undefined;
+    return [
+      (order.originLat + order.destLat) / 2,
+      (order.originLng + order.destLng) / 2,
+    ];
+  }, [order?.originLat, order?.originLng, order?.destLat, order?.destLng]);
 
   const polyline = useMemo((): [number, number][] => {
     const coords = route?.coords as [number, number][] | undefined;
@@ -84,7 +92,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
       [order.originLat, order.originLng],
       [order.destLat, order.destLng],
     ];
-  }, [order, route?.coords]);
+  }, [order?.originLat, order?.originLng, order?.destLat, order?.destLng, route?.coords]);
 
   const distanceMeters = route?.distanceMeters ?? order?.walkingDistanceM ?? 0;
 
@@ -117,14 +125,14 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
-        tl.from('.bx-courier-order-map', { opacity: 0.35, scale: 1.04, duration: 0.55 }, 0)
-          .from('.bx-courier-order-sheet', { y: 36, opacity: 0, duration: 0.5 }, 0.08)
+        // Never scale/transform the map shell — Leaflet tiles flicker under CSS transforms.
+        tl.from('.bx-courier-order-sheet', { y: 28, opacity: 0, duration: 0.45 }, 0)
           .from('.bx-courier-order-meta, .bx-stop-card, .bx-courier-order-nav, .bx-courier-order-actions > *', {
-            y: 14,
+            y: 12,
             opacity: 0,
-            duration: 0.38,
-            stagger: 0.06,
-          }, 0.22);
+            duration: 0.34,
+            stagger: 0.05,
+          }, 0.12);
       });
       return () => mm.revert();
     },
@@ -166,10 +174,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
     <div ref={rootRef} className="bx-courier-order">
       <div className="bx-courier-order-map is-locked">
         <Map
-          center={[
-            (order.originLat + order.destLat) / 2,
-            (order.originLng + order.destLng) / 2,
-          ]}
+          center={mapCenter}
           markers={markers}
           polyline={polyline}
           distanceMeters={distanceMeters || undefined}

@@ -20,6 +20,7 @@ interface MapProps {
 }
 
 type LeafletNS = typeof import('leaflet');
+type MarkerIcon = 'start' | 'end' | 'courier';
 
 function pinHtml(kind: 'start' | 'end', label: string) {
   const color = kind === 'start' ? '#22A45A' : '#1677bb';
@@ -50,6 +51,28 @@ function courierHtml(label = 'سفیر') {
   `;
 }
 
+function near(a: number, b: number, eps = 1e-7) {
+  return Math.abs(a - b) < eps;
+}
+
+function markersKey(
+  markers?: Array<{ lat: number; lng: number; label?: string; icon?: MarkerIcon }>,
+) {
+  if (!markers?.length) return '';
+  return markers
+    .map((m) => `${m.icon ?? 'end'}:${m.lat.toFixed(5)},${m.lng.toFixed(5)}:${m.label ?? ''}`)
+    .join('|');
+}
+
+function polylineKey(polyline?: [number, number][]) {
+  if (!polyline || polyline.length < 2) return '';
+  // Sample ends + length — enough to detect real route changes without huge strings.
+  const a = polyline[0];
+  const b = polyline[polyline.length - 1];
+  const mid = polyline[Math.floor(polyline.length / 2)];
+  return `${polyline.length}:${a[0].toFixed(5)},${a[1].toFixed(5)}:${mid[0].toFixed(5)},${mid[1].toFixed(5)}:${b[0].toFixed(5)},${b[1].toFixed(5)}`;
+}
+
 export function Map({
   center,
   zoom = 15,
@@ -74,25 +97,29 @@ export function Map({
   const onMoveEndRef = useRef(onMoveEnd);
   onClickRef.current = onMapClick;
   onMoveEndRef.current = onMoveEnd;
-  const markersRef = useRef(markers);
-  markersRef.current = markers;
+
   const [ready, setReady] = useState(false);
   const skipNextCenter = useRef(false);
   const fitPaddingRef = useRef(fitPaddingBottom);
   fitPaddingRef.current = fitPaddingBottom;
 
-  const refreshTiles = (map: import('leaflet').Map) => {
+  const lastMarkersKey = useRef('');
+  const lastPolylineKey = useRef('');
+  const lastFittedPolylineKey = useRef('');
+  const lastCourierPos = useRef<{ lat: number; lng: number } | null>(null);
+  const lastCenterRef = useRef<[number, number] | null>(null);
+  const sizeOnceRef = useRef(false);
+
+  const softInvalidate = (map: import('leaflet').Map) => {
+    // invalidateSize alone is enough; redraw() forces a full tile blink.
     map.invalidateSize({ animate: false });
-    tileLayerRef.current?.redraw();
   };
 
   useEffect(() => {
     const onStageSettled = () => {
       const map = mapInstance.current;
       if (!map) return;
-      refreshTiles(map);
-      setTimeout(() => refreshTiles(map), 80);
-      setTimeout(() => refreshTiles(map), 280);
+      softInvalidate(map);
     };
     window.addEventListener('barrow:stage-settled', onStageSettled);
     return () => window.removeEventListener('barrow:stage-settled', onStageSettled);
@@ -120,18 +147,18 @@ export function Map({
         boxZoom: interactive,
         keyboard: interactive,
         bounceAtZoomLimits: false,
-        fadeAnimation: true,
-        zoomAnimation: interactive,
+        fadeAnimation: false,
+        zoomAnimation: false,
+        markerZoomAnimation: false,
       });
 
-      // تایل از دامنهٔ خودمان (پروکسی) — CDNهای خارجی در کلاینت ایران اغلب لود نمی‌شوند
       const tiles = L.tileLayer('/api/maps/tiles/{z}/{x}/{y}', {
         maxZoom: 20,
         tileSize: 256,
         zoomOffset: 0,
-        updateWhenIdle: false,
-        updateWhenZooming: true,
-        keepBuffer: 6,
+        updateWhenIdle: true,
+        updateWhenZooming: false,
+        keepBuffer: 8,
         crossOrigin: true,
         errorTileUrl:
           'data:image/svg+xml,' +
@@ -154,6 +181,7 @@ export function Map({
       mapInstance.current = map;
       markersLayer.current = L.layerGroup().addTo(map);
       routeLayer.current = L.layerGroup().addTo(map);
+      if (center) lastCenterRef.current = center;
       setReady(true);
 
       if (interactive) {
@@ -161,9 +189,8 @@ export function Map({
         onMoveEndRef.current?.(c.lat, c.lng);
       }
 
-      requestAnimationFrame(() => refreshTiles(map));
-      setTimeout(() => refreshTiles(map), 150);
-      setTimeout(() => refreshTiles(map), 450);
+      requestAnimationFrame(() => softInvalidate(map));
+      setTimeout(() => softInvalidate(map), 200);
     })().catch((err) => console.error('map init failed', err));
 
     return () => {
@@ -174,51 +201,73 @@ export function Map({
       markersLayer.current = null;
       routeLayer.current = null;
       tileLayerRef.current = null;
+      lastMarkersKey.current = '';
+      lastPolylineKey.current = '';
+      lastFittedPolylineKey.current = '';
+      lastCourierPos.current = null;
+      lastCenterRef.current = null;
+      sizeOnceRef.current = false;
       setReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Center updates — only when the point actually moves.
   useEffect(() => {
     if (!mapInstance.current || !center) return;
     if (skipNextCenter.current) {
       skipNextCenter.current = false;
+      lastCenterRef.current = center;
+      return;
+    }
+    const prev = lastCenterRef.current;
+    if (prev && near(prev[0], center[0], 1e-5) && near(prev[1], center[1], 1e-5)) {
       return;
     }
     if (picking && mapInstance.current.getBounds().contains(center)) {
       const cur = mapInstance.current.getCenter();
-      const dLat = Math.abs(cur.lat - center[0]);
-      const dLng = Math.abs(cur.lng - center[1]);
-      if (dLat < 0.00015 && dLng < 0.00015) return;
+      if (near(cur.lat, center[0], 1.5e-4) && near(cur.lng, center[1], 1.5e-4)) {
+        lastCenterRef.current = center;
+        return;
+      }
     }
-    mapInstance.current.setView(center, zoom, { animate: true });
+    lastCenterRef.current = center;
+    mapInstance.current.setView(center, zoom, { animate: false });
   }, [center, zoom, picking]);
 
+  // Size invalidate once when sheet padding changes — not a tile redraw storm.
   useEffect(() => {
     const map = mapInstance.current;
     if (!map) return;
     map.getContainer().style.cursor = picking ? 'crosshair' : '';
-    // After origin/dest confirm, sheet grows and fitBounds runs — tiles need
-    // several redraws once the GSAP stage compositing layer is gone.
-    const timers = [0, 60, 200, 400, 700].map((ms) =>
-      setTimeout(() => refreshTiles(map), ms),
-    );
-    return () => {
-      timers.forEach(clearTimeout);
-    };
+    const t = window.setTimeout(() => softInvalidate(map), picking || !sizeOnceRef.current ? 80 : 0);
+    sizeOnceRef.current = true;
+    return () => window.clearTimeout(t);
   }, [picking, fitPaddingBottom]);
 
+  // Markers — skip full rebuild when signature unchanged; pan courier gently.
   useEffect(() => {
     if (!ready || !mapInstance.current || !markersLayer.current || !LRef.current) return;
     const L = LRef.current;
     const map = mapInstance.current;
+    const key = markersKey(markers);
+    const courier = markers?.find((m) => m.icon === 'courier');
+
+    if (key === lastMarkersKey.current) {
+      if (followCourier && courier && interactive) {
+        const prev = lastCourierPos.current;
+        if (!prev || !near(prev.lat, courier.lat, 1e-5) || !near(prev.lng, courier.lng, 1e-5)) {
+          lastCourierPos.current = { lat: courier.lat, lng: courier.lng };
+          skipNextCenter.current = true;
+          map.panTo([courier.lat, courier.lng], { animate: true, duration: 0.4 });
+        }
+      }
+      return;
+    }
+    lastMarkersKey.current = key;
+
     markersLayer.current.clearLayers();
-
-    const points: [number, number][] = [];
-
     markers?.forEach((m) => {
-      points.push([m.lat, m.lng]);
-
       if (m.icon === 'courier') {
         const icon = L.divIcon({
           html: courierHtml(m.label || 'سفیر'),
@@ -226,12 +275,10 @@ export function Map({
           iconAnchor: [36, 36],
           className: 'bx-map-pin',
         });
-        markersLayer.current!.addLayer(
-          L.marker([m.lat, m.lng], { icon, zIndexOffset: 900 }),
-        );
+        markersLayer.current!.addLayer(L.marker([m.lat, m.lng], { icon, zIndexOffset: 900 }));
+        lastCourierPos.current = { lat: m.lat, lng: m.lng };
         return;
       }
-
       const kind = m.icon === 'start' ? 'start' : 'end';
       const label = m.label || (kind === 'start' ? 'مبدأ' : 'مقصد');
       const icon = L.divIcon({
@@ -243,105 +290,94 @@ export function Map({
       markersLayer.current!.addLayer(L.marker([m.lat, m.lng], { icon, interactive: false }));
     });
 
-    const courier = markers?.find((m) => m.icon === 'courier');
-    if (followCourier && courier) {
+    if (followCourier && courier && interactive) {
       skipNextCenter.current = true;
-      map.panTo([courier.lat, courier.lng], { animate: true, duration: 0.55 });
-      return;
+      map.panTo([courier.lat, courier.lng], { animate: true, duration: 0.4 });
     }
+  }, [markers, ready, followCourier, interactive]);
 
-    // First time courier appears (or no polyline yet): fit all markers into view.
-    if (courier && points.length >= 2 && (!polyline || polyline.length < 2)) {
-      try {
-        skipNextCenter.current = true;
-        map.fitBounds(L.latLngBounds(points).pad(0.18), {
-          paddingTopLeft: [28, 96],
-          paddingBottomRight: [28, Math.min(fitPaddingRef.current, 320)],
-          maxZoom: 15,
-          animate: false,
-        });
-      } catch {
-        /* ignore */
-      }
-    }
-  }, [markers, ready, followCourier, polyline]);
-
+  // Route — fit bounds only when geometry actually changes.
   useEffect(() => {
     if (!ready || !mapInstance.current || !routeLayer.current || !LRef.current) return;
     const L = LRef.current;
     const map = mapInstance.current;
-    routeLayer.current.clearLayers();
+    const key = polylineKey(polyline);
 
     if (!polyline || polyline.length < 2) {
-      refreshTiles(map);
+      if (lastPolylineKey.current !== '') {
+        routeLayer.current.clearLayers();
+        lastPolylineKey.current = '';
+        lastFittedPolylineKey.current = '';
+      }
       return;
     }
 
-    // خط مسیر دو لایه مثل اسنپ (سایه + رنگ اصلی)
-    const outline = L.polyline(polyline, {
-      color: '#ffffff',
-      weight: 8,
-      opacity: 0.95,
-      lineJoin: 'round',
-      lineCap: 'round',
-      interactive: false,
-    });
-    const routeLine = L.polyline(polyline, {
-      color: '#1677bb',
-      weight: 5,
-      opacity: 1,
-      lineJoin: 'round',
-      lineCap: 'round',
-      interactive: false,
-    });
-    routeLayer.current.addLayer(outline);
-    routeLayer.current.addLayer(routeLine);
+    if (key !== lastPolylineKey.current) {
+      lastPolylineKey.current = key;
+      routeLayer.current.clearLayers();
+
+      const outline = L.polyline(polyline, {
+        color: '#ffffff',
+        weight: 8,
+        opacity: 0.95,
+        lineJoin: 'round',
+        lineCap: 'round',
+        interactive: false,
+      });
+      const routeLine = L.polyline(polyline, {
+        color: '#1677bb',
+        weight: 5,
+        opacity: 1,
+        lineJoin: 'round',
+        lineCap: 'round',
+        interactive: false,
+      });
+      routeLayer.current.addLayer(outline);
+      routeLayer.current.addLayer(routeLine);
+
+      if (distanceMeters) {
+        const midIdx = Math.floor(polyline.length / 2);
+        const midPt = polyline[midIdx];
+        const km = (distanceMeters / 1000).toFixed(1);
+        const mins = Math.max(1, Math.round(distanceMeters / 80));
+        routeLayer.current.addLayer(
+          L.marker([midPt[0], midPt[1]], {
+            icon: L.divIcon({
+              html: `<div class="bx-route-chip">${km} کیلومتر · ${mins} دقیقه</div>`,
+              iconSize: [150, 32],
+              iconAnchor: [75, 16],
+              className: 'bx-map-pin',
+            }),
+            interactive: false,
+          }),
+        );
+      }
+    }
+
+    if (key === lastFittedPolylineKey.current) return;
+    lastFittedPolylineKey.current = key;
 
     const sizeY = map.getSize().y || 600;
-    const padBottom = Math.min(fitPaddingRef.current, Math.max(180, Math.round(sizeY * 0.42)));
-
-    const courier = markersRef.current?.find((m) => m.icon === 'courier');
-    const fitPoints: [number, number][] = [...polyline];
-    if (courier) fitPoints.push([courier.lat, courier.lng]);
+    const padBottom = Math.min(fitPaddingRef.current, Math.max(120, Math.round(sizeY * 0.36)));
 
     const fit = () => {
-      refreshTiles(map);
+      softInvalidate(map);
       skipNextCenter.current = true;
       try {
-        map.fitBounds(L.latLngBounds(fitPoints).pad(0.08), {
-          paddingTopLeft: [28, 96],
-          paddingBottomRight: [28, padBottom],
+        map.fitBounds(L.latLngBounds(polyline).pad(0.08), {
+          paddingTopLeft: [24, 88],
+          paddingBottomRight: [24, padBottom],
           maxZoom: 15,
           animate: false,
         });
       } catch {
         /* ignore */
       }
-      // بعد از جابه‌جایی ویو، تایل‌ها را دوباره بکش
-      setTimeout(() => refreshTiles(map), 40);
-      setTimeout(() => refreshTiles(map), 200);
     };
 
     requestAnimationFrame(fit);
-    setTimeout(fit, 120);
-    setTimeout(fit, 360);
-
-    if (distanceMeters) {
-      const midIdx = Math.floor(polyline.length / 2);
-      const midPt = polyline[midIdx];
-      const km = (distanceMeters / 1000).toFixed(1);
-      const mins = Math.max(1, Math.round(distanceMeters / 80));
-      const chip = L.marker([midPt[0], midPt[1]], {
-        icon: L.divIcon({
-          html: `<div class="bx-route-chip">${km} کیلومتر · ${mins} دقیقه</div>`,
-          iconSize: [150, 32],
-          iconAnchor: [75, 16],
-          className: 'bx-map-pin',
-        }),
-        interactive: false,
-      });
-      routeLayer.current.addLayer(chip);
-    }
+    const t = window.setTimeout(fit, 160);
+    return () => window.clearTimeout(t);
   }, [polyline, ready, distanceMeters, fitPaddingBottom]);
 
   return (
@@ -350,11 +386,6 @@ export function Map({
         className={`map-shell h-full w-full ${picking ? 'is-picking' : ''} ${!interactive ? 'is-locked' : ''} ${className ?? ''}`}
         style={{ height: '100%', width: '100%' }}
       >
-        {/*
-          Leaflet mutates this node's classList (adds leaflet-container, etc.).
-          Never bind React className here — re-renders (e.g. picking flip) would
-          wipe those classes and Tailwind img{max-width:100%} collapses tiles to 0 width.
-        */}
         <div ref={mapRef} className="map-root" />
       </div>
       <style>{`
@@ -368,8 +399,6 @@ export function Map({
           z-index: 0;
         }
         .map-shell img.leaflet-tile {
-          /* Tailwind preflight sets img{max-width:100%} which zeros tile width
-             inside Leaflet's 0-sized tile-container ancestors. */
           max-width: none !important;
           max-height: none !important;
           width: 256px !important;
@@ -433,14 +462,6 @@ export function Map({
           border-radius: 50%;
           background: rgba(0,0,0,.22);
           filter: blur(1px);
-        }
-        .bx-pin-courier {
-          width: 26px;
-          height: 26px;
-          border-radius: 50%;
-          background: #1a1a1a;
-          border: 3px solid #fff;
-          box-shadow: 0 2px 10px rgba(0,0,0,.28);
         }
         .bx-courier-marker {
           position: relative;

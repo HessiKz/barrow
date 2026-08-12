@@ -72,9 +72,25 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
         ? [{ lat: courierLocation.lat, lng: courierLocation.lng, label: 'سفیر', icon: 'courier' as const }]
         : []),
     ];
-  }, [order, courierLocation]);
+  }, [
+    order?.originLat,
+    order?.originLng,
+    order?.destLat,
+    order?.destLng,
+    courierLocation?.lat,
+    courierLocation?.lng,
+  ]);
 
-  const polyline: [number, number][] = route?.coords ?? [];
+  const polyline = useMemo((): [number, number][] => {
+    const coords = route?.coords as [number, number][] | undefined;
+    return coords && coords.length >= 2 ? coords : [];
+  }, [route?.coords]);
+
+  const mapCenter = useMemo((): [number, number] | undefined => {
+    if (courierLocation) return [courierLocation.lat, courierLocation.lng];
+    if (!order) return undefined;
+    return [order.originLat, order.originLng];
+  }, [courierLocation?.lat, courierLocation?.lng, order?.originLat, order?.originLng]);
 
   if (!order) {
     return <div className="bx-page" style={{ textAlign: 'center', color: 'var(--ink-500)' }}>در حال بارگذاری…</div>;
@@ -84,11 +100,7 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
     <div className="bx-track-shell">
       <div className="bx-track-map">
         <Map
-          center={
-            courierLocation
-              ? [courierLocation.lat, courierLocation.lng]
-              : [order.originLat, order.originLng]
-          }
+          center={mapCenter}
           markers={markers}
           polyline={polyline}
           distanceMeters={order.walkingDistanceM}

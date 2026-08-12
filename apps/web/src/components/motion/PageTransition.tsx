@@ -29,7 +29,8 @@ function isMapHeavyPath(path: string): boolean {
     p === '/order' ||
     p.startsWith('/order/track') ||
     p.startsWith('/order/dispute') ||
-    p.startsWith('/admin/map')
+    p.startsWith('/admin/map') ||
+    /^\/courier\/orders\/[^/]+/.test(p)
   );
 }
 
