@@ -172,15 +172,13 @@ func AcceptOrder(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, "courier profile required")
 		return
 	}
-	order, err := db.GetOrder(ctx, dbPool(), id)
-	if err != nil {
+	if _, err := db.GetOrder(ctx, dbPool(), id); err != nil {
 		writeErr(w, http.StatusNotFound, "order not found")
 		return
 	}
-	if order.Tier != profile.Tier {
-		writeErr(w, http.StatusConflict, "order tier does not match courier tier")
-		return
-	}
+	// Prefer matching tier at list-time; do not hard-block accept on mismatch
+	// (thin courier pool + wrong vehicle selection made the panel look empty).
+	_ = profile.Tier
 	busy, err := db.CourierHasActiveOrder(ctx, dbPool(), c.Sub)
 	if err != nil {
 		writeErr(w, 500, "query failed")

@@ -129,7 +129,14 @@ func ResolveDispute(ctx context.Context, pool *pgxpool.Pool, orderID string, dec
 }
 
 func ListAvailableOrders(ctx context.Context, pool *pgxpool.Pool, tier string) ([]types.Order, error) {
-	rows, err := pool.Query(ctx, `SELECT `+orderColumns+` FROM orders WHERE status='placed' AND tier=$1 ORDER BY created_at DESC LIMIT 50`, tier)
+	// Show every open `placed` order. Prefer the courier's own tier first so
+	// a four_wheel courier still sees a two_wheel job instead of an empty panel.
+	rows, err := pool.Query(ctx, `
+		SELECT `+orderColumns+`
+		FROM orders
+		WHERE status='placed'
+		ORDER BY CASE WHEN tier=$1 THEN 0 ELSE 1 END, created_at DESC
+		LIMIT 50`, tier)
 	if err != nil {
 		return nil, err
 	}
