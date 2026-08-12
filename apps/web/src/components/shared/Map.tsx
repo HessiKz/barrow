@@ -416,7 +416,6 @@ export function Map({
       }
 
       if (orientRouteHorizontal && !interactive && shellRef.current) {
-        // Disabled path kept for optional use — counter-rotate pins if re-enabled.
         const rot = horizontalRouteRotation(polyline);
         const abs = Math.abs(rot);
         const scale = abs > 55 ? 1.42 : abs > 25 ? 1.28 : 1.12;
@@ -460,6 +459,16 @@ export function Map({
           transform: rotate(var(--map-orient-rot, 0deg)) scale(var(--map-orient-scale, 1));
           transform-origin: center center;
           will-change: transform;
+        }
+        /* Keep labels/pins readable while the route itself is laid horizontal. */
+        .map-shell.is-oriented .bx-pin,
+        .map-shell.is-oriented .bx-courier-marker,
+        .map-shell.is-oriented .bx-route-chip {
+          transform: rotate(calc(var(--map-orient-rot, 0deg) * -1));
+          transform-origin: center center;
+        }
+        .map-shell.is-oriented .bx-pin {
+          transform-origin: 50% 85%;
         }
         .map-shell img.leaflet-tile {
           max-width: none !important;
