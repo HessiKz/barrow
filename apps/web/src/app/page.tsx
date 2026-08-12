@@ -17,7 +17,7 @@ export default function LandingPage() {
         <div className="bx-landing-brand">
           <Logo size={72} />
           <h1>بارو</h1>
-          <p>ارسال بار با سفیر پیاده، گاری دوچرخ، چرخ‌دستی و گاری</p>
+          <p>ارسال بار با سفیر پیاده، دوچرخه، چرخ‌دستی و گاری</p>
         </div>
 
         <div className="bx-service-grid" style={{ marginBottom: 22 }}>
@@ -31,7 +31,7 @@ export default function LandingPage() {
           </div>
           <div className="bx-service">
             <span className="bx-service-icon"><DollyIcon size={34} /></span>
-            گاری دوچرخ
+            دوچرخه
           </div>
           <div className="bx-service">
             <span className="bx-service-icon"><WalkIcon size={34} /></span>

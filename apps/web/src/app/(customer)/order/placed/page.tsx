@@ -71,7 +71,7 @@ export default function OrderPlacedPage() {
 
         <div className="bx-panel" style={{ marginTop: 12, textAlign: 'right' }}>
           {[
-            ['نوع سفیر', order?.tier === 'four_wheel' ? 'گاری' : order?.tier === 'hand_cart' ? 'چرخ‌دستی' : order?.tier === 'two_wheel' ? 'گاری دوچرخ' : 'پیاده'],
+            ['نوع سفیر', order?.tier === 'four_wheel' ? 'گاری' : order?.tier === 'hand_cart' ? 'چرخ‌دستی' : order?.tier === 'two_wheel' ? 'دوچرخه' : 'پیاده'],
             ['مسافت', order?.walkingDistanceM ? `${Math.round(order.walkingDistanceM / 10) / 100} کیلومتر` : '—'],
             ['وزن', order?.declaredWeightKg ? `${order.declaredWeightKg} کیلوگرم` : '—'],
             ['مجموع', order ? formatToman(order.quotedPrice) : '—'],

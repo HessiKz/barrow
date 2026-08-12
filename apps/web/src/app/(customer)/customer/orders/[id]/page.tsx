@@ -33,7 +33,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     { title: 'تحویل بار', meta: order.deliveredAt || '—' },
   ];
 
-  const tierLabel = (t: string) => t === 'four_wheel' ? 'گاری' : t === 'hand_cart' ? 'چرخ‌دستی' : t === 'two_wheel' ? 'گاری دوچرخ' : t === 'on_foot' ? 'پیاده' : '—';
+  const tierLabel = (t: string) => t === 'four_wheel' ? 'گاری' : t === 'hand_cart' ? 'چرخ‌دستی' : t === 'two_wheel' ? 'دوچرخه' : t === 'on_foot' ? 'پیاده' : '—';
 
   const items = [
     { label: 'نوع سفیر', value: tierLabel(order.tier) },
