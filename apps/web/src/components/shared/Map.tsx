@@ -460,7 +460,9 @@ export function Map({
           transform-origin: center center;
           will-change: transform;
         }
-        /* Keep labels/pins readable while the route itself is laid horizontal. */
+        /* Keep labels/pins readable while the route itself is laid horizontal.
+           Anchor pin counter-rotate at the tip (leaflet iconAnchor) so the
+           bubble does not swing off-screen to the side. */
         .map-shell.is-oriented .bx-pin,
         .map-shell.is-oriented .bx-courier-marker,
         .map-shell.is-oriented .bx-route-chip {
@@ -468,7 +470,7 @@ export function Map({
           transform-origin: center center;
         }
         .map-shell.is-oriented .bx-pin {
-          transform-origin: 50% 85%;
+          transform-origin: 50% 100%;
         }
         .map-shell img.leaflet-tile {
           max-width: none !important;
@@ -499,6 +501,7 @@ export function Map({
         }
         .bx-pin-bubble {
           margin-bottom: 5px;
+          margin-inline-end: 10px;
           padding: 5px 11px;
           border-radius: 999px;
           background: #1C1915;
@@ -508,7 +511,11 @@ export function Map({
           letter-spacing: -0.01em;
           line-height: 1.2;
           white-space: nowrap;
+          text-align: center;
+          direction: rtl;
           box-shadow: 0 4px 14px rgba(0,0,0,.2);
+          /* Nudge label left so «مبدأ» / «مقصد» stay inside the map frame. */
+          transform: translateX(-8px);
         }
         .bx-pin-glyph {
           position: relative;
