@@ -21,6 +21,8 @@ interface MapProps {
   followCourier?: boolean;
   /** Zoom tighter on the route (courier overview) */
   fitTight?: boolean;
+  /** Rotate camera so the route reads left–right (courier overview) */
+  orientRouteHorizontal?: boolean;
   maxFitZoom?: number;
   showRouteChip?: boolean;
 }
@@ -85,6 +87,32 @@ function toLngLat(center: [number, number]): [number, number] {
   return [center[1], center[0]];
 }
 
+/** Geographic bearing 0–360 clockwise from north. */
+function bearingDeg(a: [number, number], b: [number, number]) {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const φ1 = toRad(a[0]);
+  const φ2 = toRad(b[0]);
+  const Δλ = toRad(b[1] - a[1]);
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/**
+ * MapLibre bearing that lays the route horizontally.
+ * Bearing = compass direction that points "up" on screen.
+ */
+function horizontalMapBearing(polyline: [number, number][]) {
+  const a = polyline[0];
+  const b = polyline[polyline.length - 1];
+  const travel = bearingDeg(a, b);
+  // Travel to screen-right ⇒ up = travel − 90°; to screen-left ⇒ up = travel + 90°.
+  const toRight = ((travel - 90) % 360 + 360) % 360;
+  const toLeft = ((travel + 90) % 360 + 360) % 360;
+  const norm = (d: number) => ((d + 540) % 360) - 180;
+  return Math.abs(norm(toRight)) <= Math.abs(norm(toLeft)) ? toRight : toLeft;
+}
+
 export function Map({
   center,
   zoom = 15,
@@ -100,6 +128,7 @@ export function Map({
   interactive = true,
   followCourier = false,
   fitTight = false,
+  orientRouteHorizontal = false,
   maxFitZoom = 15,
   showRouteChip = true,
 }: MapProps) {
@@ -386,15 +415,18 @@ export function Map({
       }
     }
 
-    if (key === lastFittedPolylineKey.current) return;
-    lastFittedPolylineKey.current = key;
+    const oriented = orientRouteHorizontal && !interactive;
+    const fitKey = `${key}|h:${oriented ? '1' : '0'}`;
+    if (fitKey === lastFittedPolylineKey.current) return;
+    lastFittedPolylineKey.current = fitKey;
 
     const padBottom = fitTight
       ? Math.max(0, fitPaddingRef.current)
       : Math.min(fitPaddingRef.current, Math.max(120, Math.round((map.getContainer().clientHeight || 600) * 0.36)));
-    const padX = fitTight ? 40 : 24;
-    const padTop = fitTight ? 80 : 88;
-    const zoomCap = fitTight ? Math.min(maxFitZoom, 17) : maxFitZoom;
+    const padX = fitTight ? (oriented ? 48 : 40) : 24;
+    const padTop = fitTight ? (oriented ? 72 : 80) : 88;
+    const zoomCap = fitTight ? Math.min(maxFitZoom, oriented ? 16.5 : 17) : maxFitZoom;
+    const bearing = oriented ? horizontalMapBearing(polyline) : 0;
 
     const bounds = new maplibregl.LngLatBounds();
     polyline.forEach(([lat, lng]) => bounds.extend([lng, lat]));
@@ -406,6 +438,8 @@ export function Map({
         map.fitBounds(bounds, {
           padding: { top: padTop, bottom: padBottom, left: padX, right: padX },
           maxZoom: zoomCap,
+          bearing,
+          pitch: 0,
           duration: 0,
         });
       } catch {
@@ -424,6 +458,7 @@ export function Map({
     durationSec,
     fitPaddingBottom,
     fitTight,
+    orientRouteHorizontal,
     interactive,
     maxFitZoom,
     showRouteChip,

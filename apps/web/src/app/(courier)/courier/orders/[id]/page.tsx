@@ -187,6 +187,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           fitPaddingBottom={64}
           interactive={false}
           fitTight
+          orientRouteHorizontal
           maxFitZoom={17}
           showRouteChip={false}
           zoom={15}
