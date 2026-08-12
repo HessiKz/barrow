@@ -89,21 +89,7 @@ body {
   --sidebar-ring: var(--accent-600);
 }
 
-html[data-color-theme='sky'] {
-  --cream-50: #f8fcff;
-  --cream-100: #eff8ff;
-  --cream-200: #dff0ff;
-  --cream-300: #c5e4fa;
-  --cream-400: #8fc5ed;
-  --ink-300: #7ba5c0;
-  --ink-500: #46718e;
-  --ink-700: #254c67;
-  --ink-900: #12354d;
-  --accent-400: #72c6f4;
-  --accent-500: #359fe0;
-  --accent-600: #1677bb;
-  --info: #1677bb;
-}
+/* Orange theme removed — palette lives in @barrow/config/tokens.css (:root sky). */
 
 .dark {
   --background: oklch(0.145 0 0);
@@ -270,8 +256,8 @@ html[data-color-theme='sky'] {
   border-radius: 13px;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
-.theme-option-preview span:first-child { background: #fdfcf8; }
-.theme-option-preview span:last-child { background: #c8862e; }
+.theme-option-preview span:first-child { background: #f8fcff; }
+.theme-option-preview span:last-child { background: #1677bb; }
 .theme-option-preview--sky span:first-child { background: #f8fcff; }
 .theme-option-preview--sky span:last-child { background: #1677bb; }
 .theme-option-copy {
@@ -1486,7 +1472,7 @@ html[data-color-theme='sky'] {
 }
 .bx-ad-mark.is-light {
   background: rgba(255, 255, 255, 0.12);
-  color: rgba(253, 252, 248, 0.85);
+  color: rgba(248, 252, 255, 0.85);
   border-color: rgba(255, 255, 255, 0.18);
 }
 .bx-ad-empty {
@@ -1548,7 +1534,7 @@ html[data-color-theme='sky'] {
   pointer-events: none;
   background:
     linear-gradient(180deg, rgba(44, 36, 24, 0.08) 0%, transparent 18%),
-    linear-gradient(180deg, transparent 42%, rgba(253, 252, 248, 0.55) 68%, var(--cream-50) 92%);
+    linear-gradient(180deg, transparent 42%, rgba(248, 252, 255, 0.55) 68%, var(--cream-50) 92%);
 }
 .bx-auth-sheet {
   position: relative;

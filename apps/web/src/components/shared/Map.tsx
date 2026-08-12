@@ -20,7 +20,7 @@ interface MapProps {
 type LeafletNS = typeof import('leaflet');
 
 function pinHtml(kind: 'start' | 'end', label: string) {
-  const color = kind === 'start' ? '#22A45A' : '#C8862E';
+  const color = kind === 'start' ? '#22A45A' : '#1677bb';
   return `
     <div class="bx-pin" style="--pin:${color}">
       <div class="bx-pin-bubble">${label}</div>
@@ -236,7 +236,7 @@ export function Map({
       interactive: false,
     });
     const routeLine = L.polyline(polyline, {
-      color: '#C8862E',
+      color: '#1677bb',
       weight: 5,
       opacity: 1,
       lineJoin: 'round',
@@ -340,7 +340,7 @@ export function Map({
           padding: 5px 11px;
           border-radius: 999px;
           background: #1C1915;
-          color: #FDFCF8;
+          color: #f8fcff;
           font-size: 11px;
           font-weight: 800;
           letter-spacing: -0.01em;
@@ -360,7 +360,7 @@ export function Map({
           height: 22px;
           border-radius: 50% 50% 50% 0;
           transform: rotate(-45deg);
-          background: var(--pin, #C8862E);
+          background: var(--pin, #1677bb);
           border: 3px solid #fff;
           box-shadow: 0 3px 10px rgba(0,0,0,.22);
         }
@@ -383,7 +383,7 @@ export function Map({
         }
         .bx-route-chip {
           background: #1C1915;
-          color: #FDFCF8;
+          color: #f8fcff;
           padding: 6px 12px;
           border-radius: 999px;
           font-family: 'Vazirmatn', Tahoma, sans-serif;

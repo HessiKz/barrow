@@ -40,7 +40,7 @@ function CallbackContent() {
         {status === 'loading' && <p style={{ color: 'var(--ink-500)' }}>در حال بررسی پرداخت...</p>}
         {status === 'success' && <>
           <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'var(--success)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FDFCF8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l4 4L19 7"/></svg>
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f8fcff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l4 4L19 7"/></svg>
           </div>
           <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: 8 }}>پرداخت موفق</h2>
           <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)', marginBottom: 4 }}>کد پیگیری: <b style={{ color: 'var(--ink-900)' }}>{refId}</b></p>
@@ -56,7 +56,7 @@ function CallbackContent() {
         </>}
         {status === 'failed' && <>
           <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FDFCF8" strokeWidth="2.5" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="8" x2="16" y2="16"/><line x1="8" y1="16" x2="16" y2="8"/></svg>
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f8fcff" strokeWidth="2.5" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="8" x2="16" y2="16"/><line x1="8" y1="16" x2="16" y2="8"/></svg>
           </div>
           <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: 8 }}>پرداخت ناموفق</h2>
           <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)' }}>خطا در پردازش پرداخت. لطفاً مجدداً تلاش کنید.</p>

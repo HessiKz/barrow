@@ -51,7 +51,7 @@ export default function KycPending() {
 
       <div className="bx-creg-body" style={{ textAlign: 'center', paddingTop: 28 }}>
         <div className="bx-kyc-circle">
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FDFCF8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#f8fcff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M6 3h12" />
             <path d="M6 21h12" />
             <path d="M6 3c0 5 3 5 6 9 3-4 6-4 6-9" />

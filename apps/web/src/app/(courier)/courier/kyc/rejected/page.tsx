@@ -41,7 +41,7 @@ export default function KycRejected() {
 
       <div className="bx-creg-body" style={{ textAlign: 'center', paddingTop: 28 }}>
         <div className="bx-kyc-circle danger">
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FDFCF8">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#f8fcff">
             <circle cx="12" cy="12" r="9" strokeWidth="1.6" />
             <line x1="6" y1="6" x2="18" y2="18" strokeWidth="2.4" strokeLinecap="round" />
           </svg>

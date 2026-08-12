@@ -47,7 +47,7 @@ export default function TicketChatPage({ params }: { params: Promise<{ id: strin
         ))}
       </div>
       <div className="chat-input">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8862E" strokeWidth="1.8"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1677bb" strokeWidth="1.8"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
         <input className="input" type="text" placeholder="پیام خود را بنویسید…" value={msg} onChange={e => setMsg(e.target.value)} style={{ background: 'var(--cream-50)', flex: 1, padding: '10px 14px' }} />
         <button className="btn-sm-mustard" style={{ padding: '10px 14px' }} onClick={() => send.mutate()}>ارسال</button>
       </div>

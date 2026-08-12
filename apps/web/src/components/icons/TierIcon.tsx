@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import type { SVGProps } from 'react';
-import { useEffect, useState } from 'react';
 
 type IconProps = { size?: number; className?: string } & Omit<SVGProps<SVGSVGElement>, 'width' | 'height'>;
 
@@ -16,21 +15,9 @@ const SRC = {
   walk: '/icons/services/walk.webp',
 } as const;
 
-function useSkyTheme() {
-  const [sky, setSky] = useState(false);
-
-  useEffect(() => {
-    const updateTheme = () => setSky(document.documentElement.dataset.colorTheme === 'sky');
-    updateTheme();
-    window.addEventListener('barrow-theme-change', updateTheme);
-    return () => window.removeEventListener('barrow-theme-change', updateTheme);
-  }, []);
-
-  return sky;
-}
-
-function themedSource(source: string, sky: boolean) {
-  return sky ? source.replace('.webp', '-sky.webp') : source;
+/** App is sky-only; always use blue service art (avoids peach flash before hydrate). */
+function themedSource(source: string) {
+  return source.replace('.webp', '-sky.webp');
 }
 
 function ServiceImg({
@@ -59,22 +46,22 @@ function ServiceImg({
 
 export function GariIcon({ size = 48, className }: IconProps) {
   const rendered = Math.round(size * 1.72);
-  return <ServiceImg src={themedSource(SRC.gari, useSkyTheme())} size={rendered} className={className} alt="گاری چهارچرخ" />;
+  return <ServiceImg src={themedSource(SRC.gari)} size={rendered} className={className} alt="گاری چهارچرخ" />;
 }
 
 export function HandCartIcon({ size = 48, className }: IconProps) {
   const rendered = Math.round(size * 1.85);
-  return <ServiceImg src={themedSource(SRC.handCart, useSkyTheme())} size={rendered} className={className} alt="چرخ‌دستی" />;
+  return <ServiceImg src={themedSource(SRC.handCart)} size={rendered} className={className} alt="چرخ‌دستی" />;
 }
 
 export function DollyIcon({ size = 48, className }: IconProps) {
   const rendered = Math.round(size * 1.18);
-  return <ServiceImg src={themedSource(SRC.dolly, useSkyTheme())} size={rendered} className={className} alt="دوچرخه" />;
+  return <ServiceImg src={themedSource(SRC.dolly)} size={rendered} className={className} alt="دوچرخه" />;
 }
 
 export function WalkIcon({ size = 48, className }: IconProps) {
   const rendered = Math.round(size * 1.2);
-  return <ServiceImg src={themedSource(SRC.walk, useSkyTheme())} size={rendered} className={className} alt="پیاده" />;
+  return <ServiceImg src={themedSource(SRC.walk)} size={rendered} className={className} alt="پیاده" />;
 }
 
 export type TierVisual = 'gari' | 'hand_cart' | 'dolly' | 'walk' | 'four_wheel' | 'two_wheel' | 'on_foot';

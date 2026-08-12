@@ -39,7 +39,7 @@ export default function NewTicketPage() {
         <textarea className="input" placeholder="مشکل خود را شرح دهید" style={{ minHeight: 120 }} value={desc} onChange={e => setDesc(e.target.value)} />
         <div className="label">پیوست</div>
         <div className="upload-area">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8862E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: 4 }}><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1677bb" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: 4 }}><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
           <div>افزودن تصویر یا فایل</div>
         </div>
         <button className="btn-primary" style={{ marginTop: 18 }} onClick={() => create.mutate()} disabled={!subject || !title || !desc}>ارسال تیکت ←</button>

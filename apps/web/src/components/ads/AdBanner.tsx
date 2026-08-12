@@ -12,7 +12,7 @@ type Props = {
 const TONE: Record<AdCreative['tone'], string> = {
   sand: 'linear-gradient(135deg, #F3E6C8 0%, #E8D4A8 48%, #DCC08A 100%)',
   sage: 'linear-gradient(135deg, #E4EDE4 0%, #D2E0D2 50%, #B9CDB9 100%)',
-  ink: 'linear-gradient(135deg, #3A342C 0%, #2C2418 55%, #1A1612 100%)',
+  ink: 'linear-gradient(135deg, #254c67 0%, #12354d 55%, #0a2233 100%)',
   rose: 'linear-gradient(135deg, #F0E0D8 0%, #E5C9BC 50%, #D4A994 100%)',
 };
 
@@ -34,7 +34,7 @@ export function AdBanner({ slot, className = '', hideWhenEmpty = true }: Props) 
     <>
       <div className="bx-ad-label">تبلیغات</div>
       <div className="bx-ad-body" style={{ background: TONE[ad.tone] }}>
-        <div className="bx-ad-copy" style={{ color: dark ? '#FDFCF8' : 'var(--ink-900)' }}>
+        <div className="bx-ad-copy" style={{ color: dark ? '#f8fcff' : 'var(--ink-900)' }}>
           <div className="bx-ad-sponsor" style={{ color: dark ? 'rgba(253,252,248,0.72)' : 'var(--ink-500)' }}>
             {ad.sponsor}
           </div>
