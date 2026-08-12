@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import 'leaflet/dist/leaflet.css';
+import maplibregl from '@neshan-maps-platform/maplibre-sdk';
+import '@neshan-maps-platform/maplibre-sdk/style.css';
 
 interface MapProps {
   center?: [number, number];
@@ -24,8 +25,10 @@ interface MapProps {
   showRouteChip?: boolean;
 }
 
-type LeafletNS = typeof import('leaflet');
 type MarkerIcon = 'start' | 'end' | 'courier';
+
+const NESHAN_STYLE = 'https://static.neshan.org/sdk/maplibre/styles/light.json';
+const NESHAN_KEY = process.env.NEXT_PUBLIC_NESHAN_API_KEY || '';
 
 function pinHtml(kind: 'start' | 'end', label: string) {
   const color = kind === 'start' ? '#22A45A' : '#1677bb';
@@ -71,11 +74,15 @@ function markersKey(
 
 function polylineKey(polyline?: [number, number][]) {
   if (!polyline || polyline.length < 2) return '';
-  // Sample ends + length — enough to detect real route changes without huge strings.
   const a = polyline[0];
   const b = polyline[polyline.length - 1];
   const mid = polyline[Math.floor(polyline.length / 2)];
   return `${polyline.length}:${a[0].toFixed(5)},${a[1].toFixed(5)}:${mid[0].toFixed(5)},${mid[1].toFixed(5)}:${b[0].toFixed(5)},${b[1].toFixed(5)}`;
+}
+
+function toLngLat(center: [number, number]): [number, number] {
+  // App uses [lat, lng]; MapLibre uses [lng, lat].
+  return [center[1], center[0]];
 }
 
 export function Map({
@@ -97,11 +104,9 @@ export function Map({
   showRouteChip = true,
 }: MapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstance = useRef<import('leaflet').Map | null>(null);
-  const LRef = useRef<LeafletNS | null>(null);
-  const markersLayer = useRef<import('leaflet').LayerGroup | null>(null);
-  const routeLayer = useRef<import('leaflet').LayerGroup | null>(null);
-  const tileLayerRef = useRef<import('leaflet').TileLayer | null>(null);
+  const mapInstance = useRef<maplibregl.Map | null>(null);
+  const markerObjs = useRef<maplibregl.Marker[]>([]);
+  const chipMarker = useRef<maplibregl.Marker | null>(null);
   const onClickRef = useRef(onMapClick);
   const onMoveEndRef = useRef(onMoveEnd);
   onClickRef.current = onMapClick;
@@ -119,16 +124,15 @@ export function Map({
   const lastCenterRef = useRef<[number, number] | null>(null);
   const sizeOnceRef = useRef(false);
 
-  const softInvalidate = (map: import('leaflet').Map) => {
-    // invalidateSize alone is enough; redraw() forces a full tile blink.
-    map.invalidateSize({ animate: false });
+  const softResize = (map: maplibregl.Map) => {
+    map.resize();
   };
 
   useEffect(() => {
     const onStageSettled = () => {
       const map = mapInstance.current;
       if (!map) return;
-      softInvalidate(map);
+      softResize(map);
     };
     window.addEventListener('barrow:stage-settled', onStageSettled);
     return () => window.removeEventListener('barrow:stage-settled', onStageSettled);
@@ -136,81 +140,61 @@ export function Map({
 
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
-    let cancelled = false;
+    if (!NESHAN_KEY) {
+      console.error('NEXT_PUBLIC_NESHAN_API_KEY missing — Persian basemap unavailable');
+      return;
+    }
 
-    (async () => {
-      const mod = await import('leaflet');
-      const L = (mod.default ?? mod) as LeafletNS;
-      if (cancelled || !mapRef.current) return;
-      LRef.current = L;
+    const map = new maplibregl.Map({
+      container: mapRef.current,
+      style: NESHAN_STYLE,
+      center: toLngLat(center ?? [35.6892, 51.389]),
+      zoom,
+      apiKey: NESHAN_KEY,
+      attributionControl: false,
+      logoPosition: 'bottom-left',
+      copyRightPosition: 'bottom-right',
+      interactive,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      fadeDuration: 0,
+    });
 
-      const map = L.map(mapRef.current, {
-        center: center ?? [35.6892, 51.389],
-        zoom,
-        attributionControl: false,
-        zoomControl: false,
-        dragging: interactive,
-        touchZoom: interactive,
-        scrollWheelZoom: interactive,
-        doubleClickZoom: interactive,
-        boxZoom: interactive,
-        keyboard: interactive,
-        bounceAtZoomLimits: false,
-        fadeAnimation: false,
-        zoomAnimation: false,
-        markerZoomAnimation: false,
-      });
+    mapInstance.current = map;
+    if (center) lastCenterRef.current = center;
 
-      // ?v= busts long-lived browser/CDN caches when basemap style changes.
-      const tiles = L.tileLayer('/api/maps/tiles/{z}/{x}/{y}?v=snapp5', {
-        maxZoom: 20,
-        tileSize: 256,
-        zoomOffset: 0,
-        updateWhenIdle: true,
-        updateWhenZooming: false,
-        keepBuffer: 8,
-        crossOrigin: true,
-        errorTileUrl:
-          'data:image/svg+xml,' +
-          encodeURIComponent(
-            `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect fill="#E8F2F8" width="256" height="256"/></svg>`,
-          ),
-      }).addTo(map);
-      tileLayerRef.current = tiles;
+    const onClick = (e: maplibregl.MapMouseEvent) => {
+      onClickRef.current?.(e.lngLat.lat, e.lngLat.lng);
+    };
+    const onMove = () => {
+      const c = map.getCenter();
+      onMoveEndRef.current?.(c.lat, c.lng);
+    };
 
-      if (interactive) {
-        map.on('click', (e: import('leaflet').LeafletMouseEvent) => {
-          onClickRef.current?.(e.latlng.lat, e.latlng.lng);
-        });
-        map.on('moveend', () => {
-          const c = map.getCenter();
-          onMoveEndRef.current?.(c.lat, c.lng);
-        });
-      }
+    if (interactive) {
+      map.on('click', onClick);
+      map.on('moveend', onMove);
+    }
 
-      mapInstance.current = map;
-      markersLayer.current = L.layerGroup().addTo(map);
-      routeLayer.current = L.layerGroup().addTo(map);
-      if (center) lastCenterRef.current = center;
+    map.once('load', () => {
       setReady(true);
-
+      softResize(map);
       if (interactive) {
         const c = map.getCenter();
         onMoveEndRef.current?.(c.lat, c.lng);
       }
-
-      requestAnimationFrame(() => softInvalidate(map));
-      setTimeout(() => softInvalidate(map), 200);
-    })().catch((err) => console.error('map init failed', err));
+    });
 
     return () => {
-      cancelled = true;
-      mapInstance.current?.remove();
+      map.off('click', onClick);
+      map.off('moveend', onMove);
+      markerObjs.current.forEach((m) => m.remove());
+      markerObjs.current = [];
+      chipMarker.current?.remove();
+      chipMarker.current = null;
+      map.remove();
       mapInstance.current = null;
-      LRef.current = null;
-      markersLayer.current = null;
-      routeLayer.current = null;
-      tileLayerRef.current = null;
       lastMarkersKey.current = '';
       lastPolylineKey.current = '';
       lastFittedPolylineKey.current = '';
@@ -222,7 +206,34 @@ export function Map({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Center updates — only when the point actually moves.
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!map) return;
+    try {
+      if (interactive) {
+        map.dragPan.enable();
+        map.scrollZoom.enable();
+        map.doubleClickZoom.enable();
+        map.touchZoomRotate.enable();
+        map.boxZoom.enable();
+        map.getCanvas().style.cursor = picking ? 'crosshair' : '';
+      } else {
+        map.dragPan.disable();
+        map.scrollZoom.disable();
+        map.doubleClickZoom.disable();
+        map.touchZoomRotate.disable();
+        map.boxZoom.disable();
+        map.keyboard.disable();
+        map.getCanvas().style.cursor = 'default';
+      }
+    } catch {
+      /* map may be mid-destroy */
+    }
+    const t = window.setTimeout(() => softResize(map), picking || !sizeOnceRef.current ? 80 : 0);
+    sizeOnceRef.current = true;
+    return () => window.clearTimeout(t);
+  }, [picking, fitPaddingBottom, interactive]);
+
   useEffect(() => {
     if (!mapInstance.current || !center) return;
     if (skipNextCenter.current) {
@@ -234,31 +245,22 @@ export function Map({
     if (prev && near(prev[0], center[0], 1e-5) && near(prev[1], center[1], 1e-5)) {
       return;
     }
-    if (picking && mapInstance.current.getBounds().contains(center)) {
-      const cur = mapInstance.current.getCenter();
-      if (near(cur.lat, center[0], 1.5e-4) && near(cur.lng, center[1], 1.5e-4)) {
-        lastCenterRef.current = center;
-        return;
+    if (picking) {
+      const b = mapInstance.current.getBounds();
+      if (b.contains(toLngLat(center))) {
+        const cur = mapInstance.current.getCenter();
+        if (near(cur.lat, center[0], 1.5e-4) && near(cur.lng, center[1], 1.5e-4)) {
+          lastCenterRef.current = center;
+          return;
+        }
       }
     }
     lastCenterRef.current = center;
-    mapInstance.current.setView(center, zoom, { animate: false });
+    mapInstance.current.jumpTo({ center: toLngLat(center), zoom });
   }, [center, zoom, picking]);
 
-  // Size invalidate once when sheet padding changes — not a tile redraw storm.
   useEffect(() => {
-    const map = mapInstance.current;
-    if (!map) return;
-    map.getContainer().style.cursor = picking ? 'crosshair' : '';
-    const t = window.setTimeout(() => softInvalidate(map), picking || !sizeOnceRef.current ? 80 : 0);
-    sizeOnceRef.current = true;
-    return () => window.clearTimeout(t);
-  }, [picking, fitPaddingBottom]);
-
-  // Markers — skip full rebuild when signature unchanged; pan courier gently.
-  useEffect(() => {
-    if (!ready || !mapInstance.current || !markersLayer.current || !LRef.current) return;
-    const L = LRef.current;
+    if (!ready || !mapInstance.current) return;
     const map = mapInstance.current;
     const key = markersKey(markers);
     const courier = markers?.find((m) => m.icon === 'courier');
@@ -269,47 +271,44 @@ export function Map({
         if (!prev || !near(prev.lat, courier.lat, 1e-5) || !near(prev.lng, courier.lng, 1e-5)) {
           lastCourierPos.current = { lat: courier.lat, lng: courier.lng };
           skipNextCenter.current = true;
-          map.panTo([courier.lat, courier.lng], { animate: true, duration: 0.4 });
+          map.easeTo({ center: [courier.lng, courier.lat], duration: 400 });
         }
       }
       return;
     }
     lastMarkersKey.current = key;
 
-    markersLayer.current.clearLayers();
+    markerObjs.current.forEach((m) => m.remove());
+    markerObjs.current = [];
+
     markers?.forEach((m) => {
+      const el = document.createElement('div');
       if (m.icon === 'courier') {
-        const icon = L.divIcon({
-          html: courierHtml(m.label || 'سفیر'),
-          iconSize: [72, 72],
-          iconAnchor: [36, 36],
-          className: 'bx-map-pin',
-        });
-        markersLayer.current!.addLayer(L.marker([m.lat, m.lng], { icon, zIndexOffset: 900 }));
+        el.innerHTML = courierHtml(m.label || 'سفیر');
+        const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+          .setLngLat([m.lng, m.lat])
+          .addTo(map);
+        markerObjs.current.push(marker);
         lastCourierPos.current = { lat: m.lat, lng: m.lng };
         return;
       }
       const kind = m.icon === 'start' ? 'start' : 'end';
       const label = m.label || (kind === 'start' ? 'مبدأ' : 'مقصد');
-      const icon = L.divIcon({
-        html: pinHtml(kind, label),
-        iconSize: [58, 50],
-        iconAnchor: [29, 48],
-        className: 'bx-map-pin',
-      });
-      markersLayer.current!.addLayer(L.marker([m.lat, m.lng], { icon, interactive: false }));
+      el.innerHTML = pinHtml(kind, label);
+      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([m.lng, m.lat])
+        .addTo(map);
+      markerObjs.current.push(marker);
     });
 
     if (followCourier && courier && interactive) {
       skipNextCenter.current = true;
-      map.panTo([courier.lat, courier.lng], { animate: true, duration: 0.4 });
+      map.easeTo({ center: [courier.lng, courier.lat], duration: 400 });
     }
   }, [markers, ready, followCourier, interactive]);
 
-  // Route — fit bounds only when geometry actually changes.
   useEffect(() => {
-    if (!ready || !mapInstance.current || !routeLayer.current || !LRef.current) return;
-    const L = LRef.current;
+    if (!ready || !mapInstance.current) return;
     const map = mapInstance.current;
     const key = polylineKey(polyline);
     const chipKey =
@@ -318,9 +317,18 @@ export function Map({
         : '';
     const renderKey = `${key}|${chipKey}`;
 
+    const clearRoute = () => {
+      if (map.getLayer('bx-route-line')) map.removeLayer('bx-route-line');
+      if (map.getLayer('bx-route-casing')) map.removeLayer('bx-route-casing');
+      if (map.getLayer('bx-route-shadow')) map.removeLayer('bx-route-shadow');
+      if (map.getSource('bx-route')) map.removeSource('bx-route');
+      chipMarker.current?.remove();
+      chipMarker.current = null;
+    };
+
     if (!polyline || polyline.length < 2) {
       if (lastPolylineKey.current !== '') {
-        routeLayer.current.clearLayers();
+        clearRoute();
         lastPolylineKey.current = '';
         lastFittedPolylineKey.current = '';
       }
@@ -329,35 +337,38 @@ export function Map({
 
     if (renderKey !== lastPolylineKey.current) {
       lastPolylineKey.current = renderKey;
-      routeLayer.current.clearLayers();
+      clearRoute();
 
-      const routeShadow = L.polyline(polyline, {
-        color: '#0b1f2e',
-        weight: 16,
-        opacity: 0.18,
-        lineJoin: 'round',
-        lineCap: 'round',
-        interactive: false,
+      const coords = polyline.map(([lat, lng]) => [lng, lat]);
+      map.addSource('bx-route', {
+        type: 'geojson',
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'LineString', coordinates: coords },
+        },
       });
-      const outline = L.polyline(polyline, {
-        color: '#ffffff',
-        weight: 13,
-        opacity: 1,
-        lineJoin: 'round',
-        lineCap: 'round',
-        interactive: false,
+      map.addLayer({
+        id: 'bx-route-shadow',
+        type: 'line',
+        source: 'bx-route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#0b1f2e', 'line-width': 16, 'line-opacity': 0.16 },
       });
-      const routeLine = L.polyline(polyline, {
-        color: '#1a7fd4',
-        weight: 6.5,
-        opacity: 1,
-        lineJoin: 'round',
-        lineCap: 'round',
-        interactive: false,
+      map.addLayer({
+        id: 'bx-route-casing',
+        type: 'line',
+        source: 'bx-route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 12, 'line-opacity': 1 },
       });
-      routeLayer.current.addLayer(routeShadow);
-      routeLayer.current.addLayer(outline);
-      routeLayer.current.addLayer(routeLine);
+      map.addLayer({
+        id: 'bx-route-line',
+        type: 'line',
+        source: 'bx-route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#1a7fd4', 'line-width': 6, 'line-opacity': 1 },
+      });
 
       if (distanceMeters && showRouteChip) {
         const midIdx = Math.floor(polyline.length / 2);
@@ -367,55 +378,56 @@ export function Map({
           typeof durationSec === 'number' && Number.isFinite(durationSec)
             ? Math.max(1, Math.round(durationSec / 60))
             : null;
-        routeLayer.current.addLayer(
-          L.marker([midPt[0], midPt[1]], {
-            icon: L.divIcon({
-              html: `<div class="bx-route-chip">${km} کیلومتر${mins ? ` · ${mins} دقیقه` : ''}</div>`,
-              iconSize: [150, 32],
-              iconAnchor: [75, 16],
-              className: 'bx-map-pin',
-            }),
-            interactive: false,
-          }),
-        );
+        const el = document.createElement('div');
+        el.innerHTML = `<div class="bx-route-chip">${km} کیلومتر${mins ? ` · ${mins} دقیقه` : ''}</div>`;
+        chipMarker.current = new maplibregl.Marker({ element: el, anchor: 'center' })
+          .setLngLat([midPt[1], midPt[0]])
+          .addTo(map);
       }
     }
 
     if (key === lastFittedPolylineKey.current) return;
     lastFittedPolylineKey.current = key;
 
-    const size = map.getSize();
-    const sizeY = size.y || 600;
-    // Tight framing so the route reads large; nudge down for pin bubbles + header.
     const padBottom = fitTight
       ? Math.max(0, fitPaddingRef.current)
-      : Math.min(fitPaddingRef.current, Math.max(120, Math.round(sizeY * 0.36)));
+      : Math.min(fitPaddingRef.current, Math.max(120, Math.round((map.getContainer().clientHeight || 600) * 0.36)));
     const padX = fitTight ? 40 : 24;
     const padTop = fitTight ? 80 : 88;
-    const pad = fitTight ? 0.015 : 0.08;
     const zoomCap = fitTight ? Math.min(maxFitZoom, 17) : maxFitZoom;
 
+    const bounds = new maplibregl.LngLatBounds();
+    polyline.forEach(([lat, lng]) => bounds.extend([lng, lat]));
+
     const fit = () => {
-      softInvalidate(map);
+      softResize(map);
       skipNextCenter.current = true;
       try {
-        map.fitBounds(L.latLngBounds(polyline).pad(pad), {
-          paddingTopLeft: [padX, padTop],
-          paddingBottomRight: [padX, padBottom],
+        map.fitBounds(bounds, {
+          padding: { top: padTop, bottom: padBottom, left: padX, right: padX },
           maxZoom: zoomCap,
-          animate: false,
+          duration: 0,
         });
       } catch {
         /* ignore */
       }
-
-      softInvalidate(map);
+      softResize(map);
     };
 
     requestAnimationFrame(fit);
     const t = window.setTimeout(fit, 160);
     return () => window.clearTimeout(t);
-  }, [polyline, ready, distanceMeters, durationSec, fitPaddingBottom, fitTight, interactive, maxFitZoom, showRouteChip]);
+  }, [
+    polyline,
+    ready,
+    distanceMeters,
+    durationSec,
+    fitPaddingBottom,
+    fitTight,
+    interactive,
+    maxFitZoom,
+    showRouteChip,
+  ]);
 
   return (
     <>
@@ -424,60 +436,64 @@ export function Map({
         style={{ height: '100%', width: '100%' }}
       >
         <div ref={mapRef} className="map-root" />
+        {!NESHAN_KEY ? (
+          <div className="bx-map-missing-key">کلید نقشه نشان تنظیم نشده</div>
+        ) : null}
       </div>
       <style>{`
         .map-shell {
           overflow: hidden;
           position: relative;
+          background: #E8F2F8;
         }
         .map-shell,
-        .map-shell .map-root,
-        .map-shell .leaflet-container {
+        .map-shell .map-root {
           height: 100% !important;
           width: 100% !important;
-          background: #E8F2F8 !important;
           font-family: 'Vazirmatn', Tahoma, sans-serif !important;
-          z-index: 0;
         }
-        .map-shell .leaflet-tile-pane {
-          /* Keep park greens vivid; only a light blue cast on the basemap. */
-          filter: saturate(1.18) brightness(1.02) contrast(0.98) hue-rotate(2deg);
+        .map-shell .map-root,
+        .map-shell .maplibregl-map,
+        .map-shell .maplibregl-canvas-container,
+        .map-shell canvas.maplibregl-canvas {
+          height: 100% !important;
+          width: 100% !important;
         }
-        .map-shell .leaflet-tile-pane::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          z-index: 1;
-          background:
-            linear-gradient(180deg, rgba(22, 119, 187, 0.07) 0%, rgba(22, 119, 187, 0.02) 50%, rgba(200, 224, 240, 0.08) 100%);
-          mix-blend-mode: soft-light;
+        /* Soft blue wash without killing park greens / Persian labels. */
+        .map-shell .maplibregl-canvas {
+          filter: saturate(1.08) brightness(1.02) hue-rotate(4deg);
         }
-        .map-shell img.leaflet-tile {
-          max-width: none !important;
-          max-height: none !important;
-          width: 256px !important;
-          height: 256px !important;
-        }
-        .map-shell.is-picking .leaflet-container { cursor: crosshair !important; }
         .map-shell.is-locked,
-        .map-shell.is-locked .leaflet-container {
+        .map-shell.is-locked .maplibregl-canvas {
           pointer-events: none !important;
           touch-action: none !important;
           cursor: default !important;
         }
-        .map-shell .leaflet-control-zoom,
-        .map-shell .leaflet-control-attribution { display: none !important; }
-        .map-shell .bx-map-pin {
-          background: transparent !important;
-          border: none !important;
+        .map-shell.is-picking .maplibregl-canvas {
+          cursor: crosshair !important;
+        }
+        .map-shell .maplibregl-ctrl,
+        .map-shell .maplibregl-ctrl-attrib {
+          display: none !important;
+        }
+        .bx-map-missing-key {
+          position: absolute;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          background: #E8F2F8;
+          color: #12354d;
+          font-family: 'Vazirmatn', Tahoma, sans-serif;
+          font-weight: 700;
+          font-size: 0.85rem;
+          z-index: 2;
         }
         .bx-pin {
           width: 58px;
           display: flex;
           flex-direction: column;
           align-items: center;
-          font-family: 'Vazirmatn', 'IRANSansX', Tahoma, sans-serif;
+          font-family: 'Vazirmatn', Tahoma, sans-serif;
           pointer-events: none;
         }
         .bx-pin-bubble {
@@ -488,7 +504,6 @@ export function Map({
           color: #f8fcff;
           font-size: 10px;
           font-weight: 700;
-          letter-spacing: 0;
           line-height: 1.25;
           white-space: nowrap;
           box-shadow: 0 3px 10px rgba(18, 53, 77, 0.28);
@@ -567,7 +582,7 @@ export function Map({
           100% { transform: scale(2.4); opacity: 0; }
         }
         .bx-route-chip {
-          background: #1C1915;
+          background: #12354d;
           color: #f8fcff;
           padding: 6px 12px;
           border-radius: 999px;
