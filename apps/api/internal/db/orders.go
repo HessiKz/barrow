@@ -30,7 +30,32 @@ func CreateOrder(ctx context.Context, pool *pgxpool.Pool, o *types.Order) error 
 }
 
 func TransitionOrderStatus(ctx context.Context, pool *pgxpool.Pool, orderID, from, to string) error {
-	tag, err := pool.Exec(ctx, `UPDATE orders SET status=$1, updated_at=now() WHERE id=$2 AND status=$3`, to, orderID, from)
+	allowed := map[string]map[string]bool{
+		"placed":                 {"matched": true, "cancelled": true},
+		"matched":                {"picked_up": true, "weight_dispute_pending": true, "cancelled": true},
+		"picked_up":              {"in_transit": true, "weight_dispute_pending": true, "cancelled": true},
+		"weight_dispute_pending": {"in_transit": true, "cancelled": true, "picked_up": true},
+		"in_transit":             {"delivered": true, "cancelled": true},
+	}
+	if !allowed[from][to] {
+		return pgx.ErrNoRows
+	}
+
+	var query string
+	switch to {
+	case "matched":
+		query = `UPDATE orders SET status=$1, matched_at=COALESCE(matched_at, now()), updated_at=now() WHERE id=$2 AND status=$3`
+	case "picked_up":
+		query = `UPDATE orders SET status=$1, picked_up_at=COALESCE(picked_up_at, now()), updated_at=now() WHERE id=$2 AND status=$3`
+	case "delivered":
+		query = `UPDATE orders SET status=$1, delivered_at=COALESCE(delivered_at, now()), updated_at=now() WHERE id=$2 AND status=$3`
+	case "cancelled":
+		query = `UPDATE orders SET status=$1, cancelled_at=COALESCE(cancelled_at, now()), updated_at=now() WHERE id=$2 AND status=$3`
+	default:
+		query = `UPDATE orders SET status=$1, updated_at=now() WHERE id=$2 AND status=$3`
+	}
+
+	tag, err := pool.Exec(ctx, query, to, orderID, from)
 	if err != nil {
 		return err
 	}

@@ -258,7 +258,12 @@ func UpdateOrderStatus(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 403, "only cancellation allowed")
 		return
 	}
-	if o.CustomerID != c.Sub && c.Role != "admin" && c.Role != "courier" {
+	if c.Role == "courier" {
+		if o.CourierID == nil || *o.CourierID != c.Sub {
+			writeErr(w, 403, "order is not assigned to this courier")
+			return
+		}
+	} else if o.CustomerID != c.Sub && c.Role != "admin" {
 		writeErr(w, 403, "forbidden")
 		return
 	}

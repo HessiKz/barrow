@@ -1,11 +1,135 @@
-'use client';import{use}from'react';import{useRouter}from'@/lib/motion/navigation';
-export default function Deliver({params}:{params:Promise<{id:string}>}){const{id}=use(params);const router=useRouter();
-return(<><div className="hdr"><button className="back" type="button" onClick={()=>router.back()}>‹</button><span className="hdr-title">تأیید تحویل</span></div><div className="body">
-<div className="confirm-circle" style={{fontSize:0}}><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#f8fcff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l4 4L19 7"/></svg></div>
-<p className="text-sm text-center" style={{marginTop:'-8px',marginBottom:16}}>سفارش <b style={{color:'var(--accent-600)',fontWeight:900,letterSpacing:'0.04em'}}>PB-{id}</b> آماده تحویل به مقصد است.</p>
-<div className="card"><div className="card-row"><span className="lbl">مسیر</span><span className="val">میدان آزادی → سهروردی</span></div><div className="card-row"><span className="lbl">گیرنده</span><span className="val">علی رضایی</span></div><div className="card-row" style={{border:'none'}}><span className="lbl">کرایه دریافتی</span><span className="val text-mustard" style={{fontSize:'1rem'}}>۶۵٬۰۰۰ ت</span></div></div>
-<div className="label first">امضای گیرنده</div><div className="sig-area"><span className="sig-mark">عـ. رضایی</span></div>
-<div className="label">عکس تأیید تحویل (اختیاری)</div>
-<div className="upload-area"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1677bb" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7a2 2 0 0 1 2-2h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z"/><circle cx="12" cy="13" r="4"/></svg><div>گرفتن عکس از محل تحویل</div></div>
-<button className="btn-primary" style={{marginTop:18}} onClick={()=>router.push('/courier')}>تأیید تحویل و پایان سفارش ←</button></div>
-<style>{`.hdr{display:flex;align-items:center;padding:8px 20px 12px;border-bottom:1px solid var(--cream-200);gap:8px}.back{font-size:1.8rem;font-weight:600;color:var(--accent-600);cursor:pointer;line-height:1}.hdr-title{font-size:1rem;font-weight:800;color:var(--ink-900);flex:1}.body{padding:20px}.confirm-circle{width:88px;height:88px;border-radius:50%;background:var(--accent-600);display:flex;align-items:center;justify-content:center;margin:24px auto 16px;color:var(--cream-50)}.text-sm{font-size:.82rem;color:var(--ink-700);line-height:1.5}.card{background:var(--cream-100);border:1px solid var(--cream-200);border-radius:8px;padding:16px;margin-bottom:14px}.card-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:.85rem}.lbl{color:var(--ink-500);font-weight:500}.val{color:var(--ink-900);font-weight:700;font-variant-numeric:tabular-nums}.text-mustard{color:var(--accent-600);font-weight:700}.label{font-size:.72rem;font-weight:700;color:var(--ink-500);letter-spacing:.08em;margin:16px 0 10px}.label.first{margin-top:0}.sig-area{border:1px solid var(--cream-300);border-radius:12px;padding:28px 16px;text-align:center;margin-bottom:14px}.sig-mark{font-size:1.2rem;font-weight:800;color:var(--ink-900);font-family:cursive;letter-spacing:.04em}.upload-area{border:2px dashed var(--accent-600);background:rgba(200,134,46,0.04);border-radius:8px;padding:18px 16px;text-align:center;color:var(--ink-500);font-size:.82rem;cursor:pointer}.btn-primary{width:100%;padding:16px;background:var(--accent-600);color:var(--cream-50);font-family:'Vazirmatn',sans-serif;font-size:.95rem;font-weight:700;border:none;border-radius:8px;cursor:pointer}`}</style></>);}
+'use client';
+
+import { use, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@/lib/motion/navigation';
+import { AppHeader } from '@/components/snapp/AppHeader';
+import { formatToman } from '@barrow/types';
+
+export default function DeliverPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const router = useRouter();
+  const qc = useQueryClient();
+  const [error, setError] = useState('');
+
+  const { data: order, isLoading } = useQuery({
+    queryKey: ['order', id],
+    queryFn: async () => {
+      const r = await fetch(`/api/orders/${id}`);
+      if (!r.ok) throw new Error('load failed');
+      return r.json();
+    },
+  });
+
+  const deliver = useMutation({
+    mutationFn: async () => {
+      const r = await fetch(`/api/orders/${id}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'delivered' }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        throw new Error(data?.error || 'تحویل ثبت نشد');
+      }
+      return data;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['order', id] }),
+        qc.invalidateQueries({ queryKey: ['courier-orders'] }),
+        qc.invalidateQueries({ queryKey: ['courier-stats'] }),
+      ]);
+      router.replace('/courier');
+    },
+    onError: (err: Error) => setError(err.message || 'خطا در ثبت تحویل'),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="bx-page" style={{ textAlign: 'center', color: 'var(--ink-500)', paddingTop: 48 }}>
+        در حال بارگذاری…
+      </div>
+    );
+  }
+
+  if (!order?.id) {
+    return (
+      <>
+        <AppHeader title="تأیید تحویل" brand={false} backHref="/courier" />
+        <div className="bx-page">
+          <div className="bx-empty">سفارش پیدا نشد</div>
+        </div>
+      </>
+    );
+  }
+
+  const canDeliver = order.status === 'in_transit';
+
+  return (
+    <>
+      <AppHeader title="تأیید تحویل" brand={false} backHref={`/courier/orders/${id}`} />
+      <div className="bx-page">
+        <div className="bx-panel" style={{ textAlign: 'center', marginBottom: 14 }}>
+          <div
+            style={{
+              width: 72,
+              height: 72,
+              margin: '8px auto 12px',
+              borderRadius: '50%',
+              display: 'grid',
+              placeItems: 'center',
+              background: 'var(--accent-600)',
+              color: 'var(--cream-50)',
+            }}
+          >
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12l4 4L19 7" />
+            </svg>
+          </div>
+          <div style={{ fontWeight: 900, color: 'var(--accent-600)', marginBottom: 6 }}>
+            {order.orderNumber || id.slice(0, 8)}
+          </div>
+          <div className="bx-row-sub">
+            {canDeliver
+              ? 'با تأیید، سفارش به‌عنوان تحویل‌شده ثبت می‌شود.'
+              : `وضعیت فعلی «${order.status}» است و قابل تحویل نیست.`}
+          </div>
+        </div>
+
+        <div className="bx-panel" style={{ marginBottom: 14 }}>
+          <div className="bx-row" style={{ padding: '8px 0' }}>
+            <span className="bx-row-sub">مبدأ</span>
+            <span style={{ fontWeight: 700, textAlign: 'left', maxWidth: '62%' }}>{order.originAddress}</span>
+          </div>
+          <div className="bx-row" style={{ padding: '8px 0' }}>
+            <span className="bx-row-sub">مقصد</span>
+            <span style={{ fontWeight: 700, textAlign: 'left', maxWidth: '62%' }}>{order.destinationAddress}</span>
+          </div>
+          <div className="bx-row" style={{ padding: '8px 0', borderBottom: 'none' }}>
+            <span className="bx-row-sub">کرایه</span>
+            <span className="bx-price">{formatToman(order.quotedPrice)}</span>
+          </div>
+        </div>
+
+        {error ? (
+          <div className="bx-panel" style={{ marginBottom: 12, borderColor: 'var(--danger)', color: 'var(--danger)' }}>
+            {error}
+          </div>
+        ) : null}
+
+        <button
+          type="button"
+          className="bx-btn"
+          disabled={!canDeliver || deliver.isPending}
+          onClick={() => {
+            setError('');
+            deliver.mutate();
+          }}
+        >
+          {deliver.isPending ? 'در حال ثبت…' : 'تأیید تحویل و پایان سفارش'}
+        </button>
+      </div>
+    </>
+  );
+}
