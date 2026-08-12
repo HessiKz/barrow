@@ -154,21 +154,22 @@ In `Map.tsx`, if `legs` present: draw N polylines with Snapp palette; else singl
 
 ## Suggested execution order
 
-| Order | Phase | Depends on | Risk |
-|------:|-------|------------|------|
-| 1 | Phase 1 visual chrome | — | Low |
-| 2 | Phase 2 camera (drop CSS rotate) | 1 | Medium (re-tune padding) |
-| 3 | Phase 3 duration ETA | — | Low |
-| 4 | Phase 4 traffic | Spike pass | High (provider) |
-| 5 | Phase 5 verify | 1–3 (4 if any) | — |
+| Order | Phase | Depends on | Risk | Status |
+|------:|-------|------------|------|--------|
+| 1 | Phase 1 visual chrome | — | Low | **DONE** |
+| 2 | Phase 2 camera (drop CSS rotate) | 1 | Medium | **DONE** |
+| 3 | Phase 3 duration ETA | — | Low | **DONE** |
+| 4 | Phase 4 traffic | Spike pass | High | **FAIL gate** — `plans/01-snapp-map-traffic-spike.md` |
+| 5 | Phase 5 verify | 1–3 | — | **DONE** (build + restart) |
 
 ## Out of scope
 - Rebuilding full Snapp nav turn-by-turn inside Barrow (deep link to Neshan/Balad stays).
 - Replacing Leaflet with Neshan JS SDK unless tiles/search require it later.
 - Dark-mode map theme.
+- Fake per-segment traffic colors without provider fields (Phase 4 blocked).
 
 ## Success criteria (Snapp parity bar)
-- Quiet map, loud route, tiny pins
-- North-up camera framed for sheet
-- Real walk duration on UI
-- Traffic colors only with real segment data
+- Quiet map, loud route, tiny pins ✅
+- North-up camera framed for sheet ✅
+- Real walk duration on UI ✅
+- Traffic colors only with real segment data ❌ blocked (no provider field)
