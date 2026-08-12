@@ -16,7 +16,7 @@ import {
 function tierLabel(t: string) {
   if (t === 'four_wheel') return 'گاری';
   if (t === 'hand_cart') return 'چرخ‌دستی';
-  if (t === 'two_wheel') return 'دوچرخه';
+  if (t === 'two_wheel') return 'گاری دوچرخ';
   return 'پیاده';
 }
 
