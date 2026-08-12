@@ -128,7 +128,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
         const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
         // Never scale/transform the map shell — Leaflet tiles flicker under CSS transforms.
         tl.from('.bx-courier-order-sheet', { y: 28, opacity: 0, duration: 0.45 }, 0)
-          .from('.bx-courier-order-meta, .bx-stop-card, .bx-courier-order-nav, .bx-courier-order-actions > *', {
+          .from('.bx-courier-order-meta, .bx-stop-card, .bx-courier-order-nav, .bx-courier-order-footer > *', {
             y: 12,
             opacity: 0,
             duration: 0.34,
@@ -182,7 +182,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           fitPaddingBottom={48}
           interactive={false}
           fitTight
-          orientRouteVertical
+          orientRouteHorizontal
           maxFitZoom={17}
           showRouteChip={false}
           zoom={14}
@@ -246,49 +246,49 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
             <NavAppButtons lat={primaryLat} lng={primaryLng} tier={order.tier} compact />
           </div>
         ) : null}
+      </div>
 
-        <div className="bx-courier-order-actions">
-          {order.status === 'matched' ? (
-            <>
-              <HoldConfirmButton
-                label="بسته را تحویل گرفتم — ۲ ثانیه نگه دار"
-                holdingLabel="همان‌طور نگه دار…"
-                doneLabel="ثبت شد"
-                holdMs={2000}
-                disabled={advance.isPending}
-                onConfirm={() => advance.mutate('picked_up')}
-              />
-              <Link
-                href={`/courier/orders/${id}/dispute`}
-                className="bx-btn bx-btn-ghost"
-                style={{ textAlign: 'center', textDecoration: 'none' }}
-              >
-                اعلام اختلاف وزن
-              </Link>
-            </>
-          ) : null}
-
-          {order.status === 'picked_up' || order.status === 'weight_dispute_pending' ? (
+      <div className="bx-courier-order-footer">
+        {order.status === 'matched' ? (
+          <>
             <HoldConfirmButton
-              label="حرکت به مقصد — ۲ ثانیه نگه دار"
+              label="بسته را تحویل گرفتم — ۲ ثانیه نگه دار"
               holdingLabel="همان‌طور نگه دار…"
               doneLabel="ثبت شد"
               holdMs={2000}
               disabled={advance.isPending}
-              onConfirm={() => advance.mutate('in_transit')}
+              onConfirm={() => advance.mutate('picked_up')}
             />
-          ) : null}
-
-          {order.status === 'in_transit' ? (
             <Link
-              href={`/courier/orders/${id}/deliver`}
-              className="bx-btn"
-              style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
+              href={`/courier/orders/${id}/dispute`}
+              className="bx-btn bx-btn-ghost"
+              style={{ textAlign: 'center', textDecoration: 'none' }}
             >
-              ثبت تحویل بار
+              اعلام اختلاف وزن
             </Link>
-          ) : null}
-        </div>
+          </>
+        ) : null}
+
+        {order.status === 'picked_up' || order.status === 'weight_dispute_pending' ? (
+          <HoldConfirmButton
+            label="حرکت به مقصد — ۲ ثانیه نگه دار"
+            holdingLabel="همان‌طور نگه دار…"
+            doneLabel="ثبت شد"
+            holdMs={2000}
+            disabled={advance.isPending}
+            onConfirm={() => advance.mutate('in_transit')}
+          />
+        ) : null}
+
+        {order.status === 'in_transit' ? (
+          <Link
+            href={`/courier/orders/${id}/deliver`}
+            className="bx-btn"
+            style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
+          >
+            ثبت تحویل بار
+          </Link>
+        ) : null}
       </div>
     </div>
   );

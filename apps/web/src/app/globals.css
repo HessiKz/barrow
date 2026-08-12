@@ -1905,7 +1905,7 @@ body {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--cream-50) 94%, var(--accent-400)) 0%, var(--cream-50) 18%);
   box-shadow: 0 -10px 32px rgba(18, 53, 77, 0.1);
-  padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  padding: 0 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2105,15 +2105,25 @@ body {
   color: var(--ink-500);
   line-height: 1.45;
 }
-.bx-courier-order-actions {
+.bx-courier-order-footer {
+  flex-shrink: 0;
+  z-index: 30;
   display: grid;
   gap: 8px;
-  margin-top: auto;
-  position: sticky;
-  bottom: 0;
-  z-index: 6;
-  padding: 10px 0 calc(6px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, transparent 0%, var(--cream-50) 28%);
+  padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid color-mix(in srgb, var(--cream-200) 80%, transparent);
+  background: color-mix(in srgb, var(--cream-50) 96%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 -8px 24px rgba(18, 53, 77, 0.06);
+}
+.bx-courier-order-footer .bx-btn {
+  min-height: 48px;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  border-radius: 14px;
+}
+.bx-courier-order-actions {
+  display: none;
 }
 .bx-courier-order-actions .bx-btn {
   min-height: 48px;

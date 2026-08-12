@@ -19,8 +19,8 @@ interface MapProps {
   followCourier?: boolean;
   /** Zoom tighter on the route (courier overview) */
   fitTight?: boolean;
-  /** Rotate locked map so the route reads vertically on screen */
-  orientRouteVertical?: boolean;
+  /** Rotate locked map so the route reads horizontally on screen */
+  orientRouteHorizontal?: boolean;
   maxFitZoom?: number;
   showRouteChip?: boolean;
 }
@@ -90,17 +90,16 @@ function bearingDeg(a: [number, number], b: [number, number]) {
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
-/** CSS rotation that stands the path upright (shortest turn to vertical). */
-function verticalRouteRotation(polyline: [number, number][]) {
+/** CSS rotation that lays the path sideways (shortest turn to horizontal). */
+function horizontalRouteRotation(polyline: [number, number][]) {
   const a = polyline[0];
   const b = polyline[polyline.length - 1];
   const bearing = bearingDeg(a, b);
-  // Align travel direction toward screen-up (0°) or screen-down (180°), whichever is shorter.
-  let rot = -bearing;
-  const alt = 180 - bearing;
+  // Align travel direction toward screen-right (90°) or screen-left (270°).
+  const toRight = 90 - bearing;
+  const toLeft = 270 - bearing;
   const norm = (d: number) => ((d + 540) % 360) - 180;
-  if (Math.abs(norm(alt)) < Math.abs(norm(rot))) rot = alt;
-  return norm(rot);
+  return Math.abs(norm(toRight)) <= Math.abs(norm(toLeft)) ? norm(toRight) : norm(toLeft);
 }
 
 export function Map({
@@ -117,7 +116,7 @@ export function Map({
   interactive = true,
   followCourier = false,
   fitTight = false,
-  orientRouteVertical = false,
+  orientRouteHorizontal = false,
   maxFitZoom = 15,
   showRouteChip = true,
 }: MapProps) {
@@ -415,10 +414,9 @@ export function Map({
         /* ignore */
       }
 
-      if (orientRouteVertical && !interactive && shellRef.current) {
-        const rot = verticalRouteRotation(polyline);
+      if (orientRouteHorizontal && !interactive && shellRef.current) {
+        const rot = horizontalRouteRotation(polyline);
         const abs = Math.abs(rot);
-        // Extra scale so rotated corners don't flash empty map chrome.
         const scale = abs > 55 ? 1.42 : abs > 25 ? 1.28 : 1.12;
         shellRef.current.style.setProperty('--map-orient-rot', `${rot}deg`);
         shellRef.current.style.setProperty('--map-orient-scale', String(scale));
@@ -434,7 +432,7 @@ export function Map({
     requestAnimationFrame(fit);
     const t = window.setTimeout(fit, 160);
     return () => window.clearTimeout(t);
-  }, [polyline, ready, distanceMeters, fitPaddingBottom, fitTight, orientRouteVertical, interactive, maxFitZoom, showRouteChip]);
+  }, [polyline, ready, distanceMeters, fitPaddingBottom, fitTight, orientRouteHorizontal, interactive, maxFitZoom, showRouteChip]);
 
   return (
     <>
