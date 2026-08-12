@@ -162,7 +162,7 @@ export function Map({
       });
 
       // ?v= busts long-lived browser/CDN caches when basemap style changes.
-      const tiles = L.tileLayer('/api/maps/tiles/{z}/{x}/{y}?v=snapp3', {
+      const tiles = L.tileLayer('/api/maps/tiles/{z}/{x}/{y}?v=snapp4', {
         maxZoom: 20,
         tileSize: 256,
         zoomOffset: 0,
@@ -173,7 +173,7 @@ export function Map({
         errorTileUrl:
           'data:image/svg+xml,' +
           encodeURIComponent(
-            `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect fill="#F3F1EA" width="256" height="256"/></svg>`,
+            `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect fill="#E8F2F8" width="256" height="256"/></svg>`,
           ),
       }).addTo(map);
       tileLayerRef.current = tiles;
@@ -430,17 +430,29 @@ export function Map({
           overflow: hidden;
           position: relative;
         }
+        .map-shell::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          z-index: 450;
+          pointer-events: none;
+          background:
+            linear-gradient(180deg, rgba(22, 119, 187, 0.10) 0%, rgba(22, 119, 187, 0.04) 42%, rgba(232, 242, 248, 0.22) 100%),
+            radial-gradient(120% 80% at 50% 0%, rgba(53, 159, 224, 0.14), transparent 58%);
+          mix-blend-mode: multiply;
+        }
         .map-shell,
         .map-shell .map-root,
         .map-shell .leaflet-container {
           height: 100% !important;
           width: 100% !important;
-          background: #F3F1EA !important;
+          background: #E8F2F8 !important;
           font-family: 'Vazirmatn', Tahoma, sans-serif !important;
           z-index: 0;
         }
         .map-shell .leaflet-tile-pane {
-          filter: saturate(0.52) brightness(1.07) contrast(0.96);
+          /* Soft blue wash + hush streets; no reliance on tile label fonts. */
+          filter: saturate(0.78) brightness(1.05) contrast(0.94) hue-rotate(8deg);
         }
         .map-shell img.leaflet-tile {
           max-width: none !important;
@@ -461,26 +473,30 @@ export function Map({
           background: transparent !important;
           border: none !important;
         }
+        .map-shell .leaflet-marker-pane,
+        .map-shell .leaflet-overlay-pane {
+          z-index: 600;
+        }
         .bx-pin {
           width: 58px;
           display: flex;
           flex-direction: column;
           align-items: center;
-          font-family: 'Vazirmatn', Tahoma, sans-serif;
+          font-family: 'Vazirmatn', 'IRANSansX', Tahoma, sans-serif;
           pointer-events: none;
         }
         .bx-pin-bubble {
           margin-bottom: 3px;
-          padding: 3px 8px;
+          padding: 4px 9px;
           border-radius: 999px;
-          background: #1C1915;
+          background: #12354d;
           color: #f8fcff;
-          font-size: 9.5px;
-          font-weight: 800;
-          letter-spacing: -0.01em;
-          line-height: 1.2;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0;
+          line-height: 1.25;
           white-space: nowrap;
-          box-shadow: 0 3px 10px rgba(0,0,0,.18);
+          box-shadow: 0 3px 10px rgba(18, 53, 77, 0.28);
         }
         .bx-pin-glyph {
           position: relative;

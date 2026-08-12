@@ -21,9 +21,12 @@ export async function GET(_req: Request, ctx: Ctx) {
     return NextResponse.json({ error: 'out of range' }, { status: 400 });
   }
 
+  // Quiet unlabeled basemap — baked-in Latin tile fonts look bad in-app.
+  // Fallback keeps streets visible if Carto nolabels is blocked.
   const sources = [
+    `https://a.basemaps.cartocdn.com/light_nolabels/${zi}/${xi}/${yi}@2x.png`,
+    `https://b.basemaps.cartocdn.com/light_nolabels/${zi}/${xi}/${yi}.png`,
     `https://a.basemaps.cartocdn.com/light_all/${zi}/${xi}/${yi}@2x.png`,
-    `https://b.basemaps.cartocdn.com/light_all/${zi}/${xi}/${yi}.png`,
     `https://tile.openstreetmap.org/${zi}/${xi}/${yi}.png`,
   ];
 
