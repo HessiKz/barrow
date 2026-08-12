@@ -1942,13 +1942,14 @@ body {
   position: relative;
   display: grid;
   gap: 10px;
-  padding-inline-start: 4px;
+  /* Keep kickers clear of the timeline rail (RTL start = right). */
+  padding-inline-start: 16px;
 }
 .bx-courier-order-rail {
   position: absolute;
   top: 28px;
   bottom: 28px;
-  inset-inline-start: 17px;
+  inset-inline-start: 6px;
   width: 2px;
   border-radius: 999px;
   background: linear-gradient(
@@ -1962,7 +1963,9 @@ body {
 .bx-stop-card {
   position: relative;
   z-index: 1;
-  padding: 12px 12px 12px 14px;
+  padding-block: 12px;
+  padding-inline-start: 18px;
+  padding-inline-end: 12px;
   border-radius: 16px;
   border: 1px solid var(--cream-200);
   background: color-mix(in srgb, var(--cream-50) 92%, #fff);
@@ -2005,9 +2008,12 @@ body {
 }
 .bx-stop-card-kicker {
   margin-bottom: 3px;
+  margin-inline-start: 2px;
   font-size: 0.7rem;
   font-weight: 800;
   color: var(--ink-500);
+  text-align: start;
+  line-height: 1.35;
 }
 .bx-stop-card.is-emphasized .bx-stop-card-kicker {
   color: var(--accent-600);

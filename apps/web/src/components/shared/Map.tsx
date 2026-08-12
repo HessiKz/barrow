@@ -102,6 +102,20 @@ function horizontalRouteRotation(polyline: [number, number][]) {
   return Math.abs(norm(toRight)) <= Math.abs(norm(toLeft)) ? norm(toRight) : norm(toLeft);
 }
 
+/** Max scale that keeps a W×H layer inside the same viewport after rotation. */
+function orientedMapScale(rotDeg: number, width: number, height: number) {
+  const θ = (Math.abs(rotDeg) * Math.PI) / 180;
+  if (θ < 0.02 || width < 1 || height < 1) return 1;
+  const cos = Math.abs(Math.cos(θ));
+  const sin = Math.abs(Math.sin(θ));
+  const fit = Math.min(
+    width / (width * cos + height * sin),
+    height / (width * sin + height * cos),
+  );
+  // Underfill so pins/route stay inside overflow:hidden after rotate.
+  return Math.max(0.7, Math.min(1, fit * 0.9));
+}
+
 export function Map({
   center,
   zoom = 15,
@@ -391,15 +405,21 @@ export function Map({
     if (key === lastFittedPolylineKey.current) return;
     lastFittedPolylineKey.current = key;
 
-    const sizeY = map.getSize().y || 600;
+    const size = map.getSize();
+    const sizeY = size.y || 600;
+    const sizeX = size.x || 360;
     // Prefer a wider framing so routes read horizontally with more zoom.
+    // When orienting, keep padding even so rotation doesn't shove the route off-screen.
+    const oriented = orientRouteHorizontal && !interactive;
     const padBottom = fitTight
-      ? Math.min(fitPaddingRef.current, 40)
+      ? Math.min(fitPaddingRef.current, oriented ? 56 : 40)
       : Math.min(fitPaddingRef.current, Math.max(120, Math.round(sizeY * 0.36)));
-    const padX = fitTight ? 52 : 24;
-    const padTop = fitTight ? 64 : 88;
-    const pad = fitTight ? 0.015 : 0.08;
-    const zoomCap = fitTight ? Math.max(maxFitZoom, 17) : maxFitZoom;
+    const padX = fitTight ? (oriented ? 44 : 52) : 24;
+    const padTop = fitTight ? (oriented ? 78 : 64) : 88;
+    const pad = fitTight ? (oriented ? 0.04 : 0.015) : 0.08;
+    const zoomCap = fitTight
+      ? Math.max(maxFitZoom, oriented ? 16 : 17)
+      : maxFitZoom;
 
     const fit = () => {
       softInvalidate(map);
@@ -415,10 +435,10 @@ export function Map({
         /* ignore */
       }
 
-      if (orientRouteHorizontal && !interactive && shellRef.current) {
+      if (oriented && shellRef.current) {
         const rot = horizontalRouteRotation(polyline);
-        const abs = Math.abs(rot);
-        const scale = abs > 55 ? 1.42 : abs > 25 ? 1.28 : 1.12;
+        const mapSize = map.getSize();
+        const scale = orientedMapScale(rot, mapSize.x || sizeX, mapSize.y || sizeY);
         shellRef.current.style.setProperty('--map-orient-rot', `${rot}deg`);
         shellRef.current.style.setProperty('--map-orient-scale', String(scale));
         shellRef.current.classList.add('is-oriented');
@@ -501,7 +521,6 @@ export function Map({
         }
         .bx-pin-bubble {
           margin-bottom: 5px;
-          margin-inline-end: 10px;
           padding: 5px 11px;
           border-radius: 999px;
           background: #1C1915;
@@ -511,11 +530,7 @@ export function Map({
           letter-spacing: -0.01em;
           line-height: 1.2;
           white-space: nowrap;
-          text-align: center;
-          direction: rtl;
           box-shadow: 0 4px 14px rgba(0,0,0,.2);
-          /* Nudge label left so «مبدأ» / «مقصد» stay inside the map frame. */
-          transform: translateX(-8px);
         }
         .bx-pin-glyph {
           position: relative;
