@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import {
   baladPlaceUrl,
   neshanNavigateUrl,
@@ -8,13 +10,14 @@ import {
   type NavVehicle,
 } from '@/lib/maps/nav-links';
 
+gsap.registerPlugin(useGSAP);
+
 type NavAppButtonsProps = {
   lat: number;
   lng: number;
   tier?: string | null;
   vehicle?: NavVehicle;
   className?: string;
-  /** Smaller side-by-side links */
   compact?: boolean;
 };
 
@@ -29,49 +32,19 @@ export function NavAppButtons({
   const mode = vehicle ?? vehicleForTier(tier);
   const neshan = neshanNavigateUrl(lat, lng, mode);
   const balad = baladPlaceUrl(lat, lng);
-  const pad = compact ? '8px 10px' : '10px 10px';
-  const size = compact ? '0.78rem' : '0.82rem';
 
   return (
-    <div
-      className={className}
-      style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}
-    >
-      <a
-        href={neshan}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="bx-btn"
-        data-no-transition="true"
-        style={{ textAlign: 'center', textDecoration: 'none', padding: pad, fontSize: size, minHeight: compact ? 40 : undefined, boxShadow: compact ? 'none' : undefined }}
-      >
+    <div className={`bx-nav-apps${compact ? ' is-compact' : ''}${className ? ` ${className}` : ''}`}>
+      <a href={neshan} target="_blank" rel="noopener noreferrer" className="bx-nav-app bx-nav-app--primary" data-no-transition="true">
         نشان
       </a>
-      <a
-        href={balad}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="bx-btn"
-        data-no-transition="true"
-        style={{
-          textAlign: 'center',
-          textDecoration: 'none',
-          padding: pad,
-          fontSize: size,
-          minHeight: compact ? 40 : undefined,
-          boxShadow: compact ? 'none' : undefined,
-          background: 'var(--cream-50)',
-          color: 'var(--ink-900)',
-          border: '1px solid var(--accent-600)',
-        }}
-      >
+      <a href={balad} target="_blank" rel="noopener noreferrer" className="bx-nav-app bx-nav-app--ghost" data-no-transition="true">
         بلد
       </a>
     </div>
   );
 }
 
-/** Address row with a “show location” toggle → Neshan / Balad. */
 export function LocationNavRow({
   title,
   address,
@@ -79,6 +52,7 @@ export function LocationNavRow({
   lng,
   tier,
   emphasized = false,
+  index = 0,
 }: {
   title: string;
   address: string;
@@ -86,74 +60,54 @@ export function LocationNavRow({
   lng: number;
   tier?: string | null;
   emphasized?: boolean;
+  index?: number;
 }) {
   const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      if (open) {
+        gsap.set(panel, { height: 'auto', overflow: 'hidden' });
+        const h = panel.offsetHeight;
+        gsap.fromTo(
+          panel,
+          { height: 0, opacity: 0, y: -4 },
+          { height: h, opacity: 1, y: 0, duration: 0.32, ease: 'power2.out', clearProps: 'height' },
+        );
+      } else {
+        gsap.to(panel, { height: 0, opacity: 0, y: -4, duration: 0.22, ease: 'power1.in', overwrite: 'auto' });
+      }
+    },
+    { scope: rootRef, dependencies: [open] },
+  );
 
   return (
     <div
-      style={{
-        padding: '10px 12px',
-        borderRadius: 12,
-        border: emphasized
-          ? '1.5px solid color-mix(in srgb, var(--accent-600) 45%, var(--cream-200))'
-          : '1px solid var(--cream-200)',
-        background: emphasized
-          ? 'color-mix(in srgb, var(--accent-600) 6%, var(--cream-50))'
-          : 'var(--cream-50)',
-      }}
+      ref={rootRef}
+      className={`bx-stop-card${emphasized ? ' is-emphasized' : ''}${open ? ' is-open' : ''}`}
+      data-stop-index={index}
     >
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              fontSize: '0.72rem',
-              fontWeight: 800,
-              color: emphasized ? 'var(--accent-600)' : 'var(--ink-700)',
-              marginBottom: 2,
-            }}
-          >
-            {title}
-          </div>
-          <div
-            style={{
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              color: 'var(--ink-900)',
-              lineHeight: 1.45,
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-            }}
-          >
-            {address}
-          </div>
+      <div className="bx-stop-card-main">
+        <div className="bx-stop-card-copy">
+          <div className="bx-stop-card-kicker">{title}</div>
+          <div className="bx-stop-card-address">{address}</div>
         </div>
         <button
           type="button"
+          className="bx-stop-card-action"
+          aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          style={{
-            flexShrink: 0,
-            border: '1px solid var(--accent-600)',
-            background: open ? 'var(--accent-600)' : 'var(--cream-50)',
-            color: open ? 'var(--cream-50)' : 'var(--accent-600)',
-            borderRadius: 10,
-            padding: '7px 10px',
-            fontSize: '0.7rem',
-            fontWeight: 800,
-            fontFamily: 'inherit',
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
         >
           {open ? 'بستن' : 'نمایش لوکیشن'}
         </button>
       </div>
-      {open ? (
-        <div style={{ marginTop: 8 }}>
-          <NavAppButtons lat={lat} lng={lng} tier={tier} compact />
-        </div>
-      ) : null}
+      <div ref={panelRef} className="bx-stop-card-panel" style={{ height: 0, overflow: 'hidden', opacity: 0 }}>
+        <NavAppButtons lat={lat} lng={lng} tier={tier} compact />
+      </div>
     </div>
   );
 }

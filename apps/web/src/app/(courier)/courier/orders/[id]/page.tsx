@@ -1,8 +1,10 @@
 'use client';
 
-import { use, useEffect, useMemo } from 'react';
+import { use, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import Map from '@/components/shared/Map';
 import { LocationNavRow, NavAppButtons } from '@/components/courier/NavAppButtons';
@@ -12,6 +14,8 @@ import {
   courierStatusLabel,
   isCourierActiveStatus,
 } from '@/lib/courier/active-order';
+
+gsap.registerPlugin(useGSAP);
 
 function tierLabel(t: string) {
   if (t === 'four_wheel') return 'گاری';
@@ -23,6 +27,7 @@ function tierLabel(t: string) {
 export default function CourierOrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const qc = useQueryClient();
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const { data: order, isLoading, error } = useQuery({
     queryKey: ['order', id],
@@ -32,6 +37,19 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
       return r.json();
     },
     refetchInterval: 12_000,
+  });
+
+  const { data: route } = useQuery({
+    queryKey: ['courier-route', id, order?.originLat, order?.destLat],
+    enabled: Boolean(order?.originLat && order?.destLat),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const r = await fetch(
+        `/api/maps/direction?originLat=${order.originLat}&originLng=${order.originLng}&destLat=${order.destLat}&destLng=${order.destLng}`,
+      );
+      if (!r.ok) throw new Error('route failed');
+      return r.json();
+    },
   });
 
   const advance = useMutation({
@@ -58,7 +76,18 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
     ];
   }, [order]);
 
-  // Keep publishing GPS while the courier stays on the active order screen.
+  const polyline = useMemo((): [number, number][] => {
+    const coords = route?.coords as [number, number][] | undefined;
+    if (coords && coords.length >= 2) return coords;
+    if (!order) return [];
+    return [
+      [order.originLat, order.originLng],
+      [order.destLat, order.destLng],
+    ];
+  }, [order, route?.coords]);
+
+  const distanceMeters = route?.distanceMeters ?? order?.walkingDistanceM ?? 0;
+
   useEffect(() => {
     if (!order?.id || !isCourierActiveStatus(order.status) || !navigator.geolocation) return;
     const watchId = navigator.geolocation.watchPosition(
@@ -76,21 +105,31 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           }),
         });
       },
-      () => {
-        /* permission denied / unavailable — tracking page simply won't show a live pin */
-      },
+      () => undefined,
       { enableHighAccuracy: true, maximumAge: 8_000, timeout: 15_000 },
     );
     return () => navigator.geolocation.clearWatch(watchId);
   }, [order?.id, order?.status]);
 
-  const polyline = useMemo((): [number, number][] => {
-    if (!order) return [];
-    return [
-      [order.originLat, order.originLng],
-      [order.destLat, order.destLng],
-    ];
-  }, [order]);
+  useGSAP(
+    () => {
+      if (!order?.id) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
+        tl.from('.bx-courier-order-map', { opacity: 0.35, scale: 1.04, duration: 0.55 }, 0)
+          .from('.bx-courier-order-sheet', { y: 36, opacity: 0, duration: 0.5 }, 0.08)
+          .from('.bx-courier-order-meta, .bx-stop-card, .bx-courier-order-nav, .bx-courier-order-actions > *', {
+            y: 14,
+            opacity: 0,
+            duration: 0.38,
+            stagger: 0.06,
+          }, 0.22);
+      });
+      return () => mm.revert();
+    },
+    { scope: rootRef, dependencies: [order?.id] },
+  );
 
   if (isLoading) {
     return (
@@ -115,11 +154,17 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
   const primaryLat = navTarget === 'origin' ? order.originLat : order.destLat;
   const primaryLng = navTarget === 'origin' ? order.originLng : order.destLng;
   const primaryLabel = navTarget === 'origin' ? 'مسیریابی به مبدأ' : 'مسیریابی به مقصد';
+  const primaryHint =
+    navTarget === 'origin'
+      ? 'الان به مبدأ برو و بار را بگیر'
+      : 'بار را گرفته‌ای — به مقصد برو';
   const active = isCourierActiveStatus(order.status);
+  const km = distanceMeters ? (distanceMeters / 1000).toFixed(1) : null;
+  const mins = distanceMeters ? Math.max(1, Math.round(distanceMeters / 80)) : null;
 
   return (
-    <div className="bx-courier-order">
-      <div className="bx-courier-order-map">
+    <div ref={rootRef} className="bx-courier-order">
+      <div className="bx-courier-order-map is-locked">
         <Map
           center={[
             (order.originLat + order.destLat) / 2,
@@ -127,36 +172,41 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           ]}
           markers={markers}
           polyline={polyline}
-          distanceMeters={order.walkingDistanceM}
-          fitPaddingBottom={48}
+          distanceMeters={distanceMeters || undefined}
+          fitPaddingBottom={72}
           interactive={false}
           zoom={13}
         />
-        <div style={{ position: 'absolute', top: 0, insetInline: 0, zIndex: 25 }}>
+        <div className="bx-courier-order-map-veil" aria-hidden="true" />
+        <div className="bx-courier-order-map-fade" aria-hidden="true" />
+        <div className="bx-courier-order-header">
           <AppHeader
             title={order.orderNumber || 'سفارش'}
             brand={false}
             backHref="/courier"
-            right={
-              <span className="bx-badge bx-badge-live">{courierStatusLabel(order.status)}</span>
-            }
+            right={<span className="bx-badge bx-badge-live">{courierStatusLabel(order.status)}</span>}
           />
         </div>
       </div>
 
       <div className="bx-courier-order-sheet">
+        <div className="order-sheet-handle" />
+
         <div className="bx-courier-order-meta">
-          <span className="bx-badge">{tierLabel(order.tier)}</span>
-          <span className="bx-price" style={{ fontSize: '0.95rem' }}>
-            {formatToman(order.quotedPrice)}
-          </span>
-          <span className="bx-courier-order-meta-sub">
-            {order.walkingDistanceM ? `${(order.walkingDistanceM / 1000).toFixed(1)} ک.م · ` : ''}
-            {order.declaredWeightKg} کیلو
-          </span>
+          <div className="bx-courier-order-meta-top">
+            <span className="bx-badge">{tierLabel(order.tier)}</span>
+            <span className="bx-price">{formatToman(order.quotedPrice)}</span>
+          </div>
+          <div className="bx-courier-order-meta-sub">
+            {km ? `${km} ک.م` : null}
+            {mins ? ` · حدود ${mins} دقیقه` : null}
+            {order.declaredWeightKg != null ? ` · ${order.declaredWeightKg} کیلو` : null}
+            {order.parcelDescription ? ` · ${order.parcelDescription}` : null}
+          </div>
         </div>
 
         <div className="bx-courier-order-stops">
+          <div className="bx-courier-order-rail" aria-hidden="true" />
           <LocationNavRow
             title="مبدأ"
             address={order.originAddress}
@@ -164,6 +214,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
             lng={order.originLng}
             tier={order.tier}
             emphasized={active && navTarget === 'origin'}
+            index={0}
           />
           <LocationNavRow
             title="مقصد"
@@ -172,12 +223,16 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
             lng={order.destLng}
             tier={order.tier}
             emphasized={active && navTarget === 'destination'}
+            index={1}
           />
         </div>
 
         {active ? (
           <div className="bx-courier-order-nav">
-            <div className="bx-courier-order-nav-title">{primaryLabel}</div>
+            <div className="bx-courier-order-nav-copy">
+              <div className="bx-courier-order-nav-title">{primaryLabel}</div>
+              <div className="bx-courier-order-nav-hint">{primaryHint}</div>
+            </div>
             <NavAppButtons lat={primaryLat} lng={primaryLng} tier={order.tier} compact />
           </div>
         ) : null}

@@ -119,8 +119,9 @@ export function Map({
         doubleClickZoom: interactive,
         boxZoom: interactive,
         keyboard: interactive,
+        bounceAtZoomLimits: false,
         fadeAnimation: true,
-        zoomAnimation: true,
+        zoomAnimation: interactive,
       });
 
       // تایل از دامنهٔ خودمان (پروکسی) — CDNهای خارجی در کلاینت ایران اغلب لود نمی‌شوند
@@ -346,7 +347,7 @@ export function Map({
   return (
     <>
       <div
-        className={`map-shell h-full w-full ${picking ? 'is-picking' : ''} ${className ?? ''}`}
+        className={`map-shell h-full w-full ${picking ? 'is-picking' : ''} ${!interactive ? 'is-locked' : ''} ${className ?? ''}`}
         style={{ height: '100%', width: '100%' }}
       >
         {/*
@@ -375,6 +376,12 @@ export function Map({
           height: 256px !important;
         }
         .map-shell.is-picking .leaflet-container { cursor: crosshair !important; }
+        .map-shell.is-locked,
+        .map-shell.is-locked .leaflet-container {
+          pointer-events: none !important;
+          touch-action: none !important;
+          cursor: default !important;
+        }
         .map-shell .leaflet-control-zoom,
         .map-shell .leaflet-control-attribution { display: none !important; }
         .map-shell .bx-map-pin {
