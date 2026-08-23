@@ -156,6 +156,11 @@ func ListAvailableOrders(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, orders)
 }
 
+// canAcceptOrders enforces the product rule: only KYC-approved couriers take trips.
+func canAcceptOrders(kycStatus string) bool {
+	return kycStatus == "approved"
+}
+
 func AcceptOrder(w http.ResponseWriter, r *http.Request) {
 	c, ok := requireAuth(w, r)
 	if !ok {
@@ -170,6 +175,10 @@ func AcceptOrder(w http.ResponseWriter, r *http.Request) {
 	profile, err := db.GetCourierProfile(ctx, dbPool(), c.Sub)
 	if err != nil {
 		writeErr(w, http.StatusForbidden, "courier profile required")
+		return
+	}
+	if !canAcceptOrders(profile.KycStatus) {
+		writeErr(w, http.StatusForbidden, "kyc_not_approved")
 		return
 	}
 	if _, err := db.GetOrder(ctx, dbPool(), id); err != nil {
