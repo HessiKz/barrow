@@ -51,6 +51,9 @@ export default function KycPage() {
     try {
       const res = await fetch(`/api/admin/kyc?status=${encodeURIComponent(s)}`);
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error ?? 'خطا در دریافت اطلاعات');
+      }
       if (seq !== loadSeq.current) return;
       setItems(Array.isArray(data.items) ? data.items : []);
       if (typeof data.pendingCount === 'number') {

@@ -57,7 +57,9 @@ export default function AvailableOrders() {
         const msg =
           body?.error === 'courier has active order'
             ? 'سفارش فعال داری؛ اول همان را تمام کن'
-            : 'پذیرش سفارش ناموفق بود';
+            : body?.error === 'kyc_not_approved'
+              ? 'احراز هویت شما تایید نشده؛ ابتدا مدارک را تکمیل کنید'
+              : 'پذیرش سفارش ناموفق بود';
         throw new Error(msg);
       }
       return { id, ...body };
