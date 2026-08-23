@@ -1,5 +1,292 @@
-export default function Kyc(){return(<>
-<div className="sec"><div className="sec-num">۷</div><div className="sec-name">درخواست‌های احراز هویت</div><div className="sec-desc">بررسی مدارک پیک‌ها</div></div>
-<div className="card"><div className="card-title">در انتظار بررسی</div>
-<div className="kyc-grid">{[{n:'سارا احمدی',t:'پیاده',d:'کارت ملی، سلفی',s:'۲۶ تیر'},{n:'حسین محمدی',t:'گاری',d:'کارت ملی، سلفی، ویدئو',s:'۲۵ تیر'},{n:'نرگس کاظمی',t:'دوچرخه',d:'کارت ملی',s:'۲۴ تیر'},{n:'مریم حسینی',t:'چرخ‌دستی',d:'کارت ملی، سلفی',s:'۲۳ تیر'}].map((k,i)=>(<div key={i} className="kyc-card"><div style={{display:'flex',alignItems:'center',gap:12,marginBottom:12}}><div className="kyc-avatar">{k.n[0]}</div><div><div style={{fontWeight:800,color:'var(--ink-900)'}}>{k.n}</div><div style={{fontSize:'.72rem',color:'var(--ink-500)'}}>{k.t} · {k.s}</div></div></div><div style={{fontSize:'.78rem',color:'var(--ink-500)',marginBottom:12}}>مدارک: {k.d}</div><div className="btn-row"><button className="btn btn-sm btn-primary">تأیید</button><button className="btn btn-sm btn-outline danger">رد</button></div></div>))}</div></div>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.card{background:var(--cream-50);border:1px solid var(--cream-300);border-radius:8px;padding:20px}.card-title{font-size:.85rem;font-weight:700;color:var(--ink-900);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--cream-200)}.kyc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.kyc-card{padding:16px;background:var(--cream-100);border:1px solid var(--cream-200);border-radius:8px}.kyc-avatar{width:44px;height:44px;border-radius:50%;background:var(--cream-300);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1rem;color:var(--ink-500)}.btn-row{display:flex;gap:8px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border:none;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer}.btn-sm{padding:6px 12px;font-size:.75rem}.btn-primary{background:var(--accent-600);color:var(--cream-50)}.btn-outline{background:var(--cream-50);color:var(--ink-900);border:1px solid var(--cream-300)}.btn-outline.danger{border-color:var(--danger);color:var(--danger)}`}</style></>);}
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+
+interface QueueItem {
+  userId: string;
+  fullName: string | null;
+  phone: string;
+  tier: string;
+  nationalIdNumber: string | null;
+  foreignNationalCode: string | null;
+  kycStatus: string;
+  nationalIdPhotoUrl: string;
+  selfiePhotoUrl: string;
+  livenessVideoUrl: string | null;
+  registrationComplete: boolean;
+  updatedAt: string;
+}
+
+const STATUS_TABS = [
+  { key: 'pending', label: 'در انتظار بررسی' },
+  { key: 'approved', label: 'تایید شده' },
+  { key: 'rejected', label: 'رد شده' },
+  { key: 'needs_in_person_review', label: 'بررسی حضوری' },
+] as const;
+
+const TIERS: Record<string, string> = {
+  four_wheel: 'چهارچرخ',
+  hand_cart: 'چرخ‌دستی',
+  two_wheel: 'دوچرخه',
+  on_foot: 'پیاده',
+};
+
+export default function KycPage() {
+  const [status, setStatus] = useState<string>('pending');
+  const [items, setItems] = useState<QueueItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<QueueItem | null>(null);
+  const [zoom, setZoom] = useState<{ src: string; label: string } | null>(null);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async (s: string) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/admin/kyc?status=${encodeURIComponent(s)}`);
+      const data = await res.json();
+      setItems(Array.isArray(data.items) ? data.items : []);
+      if (typeof data.pendingCount === 'number') {
+        window.dispatchEvent(new CustomEvent('kyc-pending-count', { detail: data.pendingCount }));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(status); }, [status, load]);
+
+  const decide = async (
+    item: QueueItem,
+    decision: 'approved' | 'rejected' | 'needs_in_person_review',
+    why?: string
+  ) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/kyc/${item.userId}/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, reason: why ?? undefined }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setToast({ ok: false, text: data.error ?? 'خطا در ثبت تصمیم' });
+      } else {
+        setToast({
+          ok: true,
+          text: decision === 'approved' ? 'تایید شد ✓' : decision === 'rejected' ? 'رد شد' : 'به بررسی حضوری ارجاع شد',
+        });
+        setSelected(null);
+        setRejectOpen(false);
+        setReason('');
+        void load(status);
+      }
+    } finally {
+      setBusy(false);
+      setTimeout(() => setToast(null), 2600);
+    }
+  };
+
+  return (
+    <div dir="rtl">
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--ink-900)' }}>درخواست‌های احراز هویت</div>
+        <div style={{ fontSize: '.82rem', color: 'var(--ink-500)', marginTop: 4 }}>بررسی مدارک پیک‌ها و تایید یا رد درخواست</div>
+      </div>
+
+      <div role="tablist" style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
+        {STATUS_TABS.map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={status === t.key}
+            className={`kyc-tab${status === t.key ? ' is-active' : ''}`}
+            onClick={() => { setStatus(t.key); setSelected(null); }}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className={`kyc-layout${selected ? ' has-detail' : ''}`}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {loading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="kyc-skel" style={{ animationDelay: `${i * 90}ms` }} />
+            ))
+          ) : items.length === 0 ? (
+            <div className="kyc-empty">موردی در این وضعیت نیست</div>
+          ) : (
+            items.map((it, i) => (
+              <button key={it.userId} type="button"
+                className={`kyc-row${selected?.userId === it.userId ? ' is-active' : ''}`}
+                style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
+                onClick={() => setSelected(it)}>
+                <span className="kyc-avatar">{(it.fullName ?? '؟').trim().charAt(0)}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <b style={{ fontSize: '.88rem', color: 'var(--ink-900)' }}>{it.fullName ?? 'بدون نام'}</b>
+                    <span className={`kyc-chip${it.registrationComplete ? ' ok' : ''}`}>
+                      {it.registrationComplete ? 'مدارک کامل' : 'ناقص'}
+                    </span>
+                  </span>
+                  <span style={{ display: 'block', fontSize: '.74rem', color: 'var(--ink-500)', marginTop: 3 }}>
+                    {TIERS[it.tier] ?? it.tier} · {it.phone}
+                  </span>
+                </span>
+                <span style={{ color: 'var(--ink-300)', fontSize: '1.1rem' }}>‹</span>
+              </button>
+            ))
+          )}
+        </div>
+
+        {selected ? (
+          <aside key={selected.userId} className="kyc-detail">
+            <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 14 }}>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--ink-900)' }}>{selected.fullName ?? 'بدون نام'}</div>
+                <div style={{ fontSize: '.76rem', color: 'var(--ink-500)', marginTop: 3 }}>
+                  {TIERS[selected.tier] ?? selected.tier} · {selected.phone}
+                </div>
+              </div>
+              <button type="button" aria-label="بستن" style={{
+                border: 'none', background: 'var(--cream-100)', width: 30, height: 30,
+                borderRadius: 8, cursor: 'pointer', color: 'var(--ink-500)', transition: 'background .15s ease',
+              }} onClick={() => setSelected(null)}>×</button>
+            </header>
+
+            <dl style={{ display: 'flex', gap: 22, margin: '0 0 14px' }}>
+              <div><dt style={{ fontSize: '.68rem', color: 'var(--ink-500)' }}>کد ملی</dt>
+                <dd style={{ margin: '3px 0 0', fontWeight: 800, fontSize: '.85rem', color: 'var(--ink-900)' }}>
+                  {selected.nationalIdNumber ?? selected.foreignNationalCode ?? '—'}
+                </dd></div>
+              <div><dt style={{ fontSize: '.68rem', color: 'var(--ink-500)' }}>وضعیت</dt>
+                <dd style={{ margin: '3px 0 0', fontWeight: 800, fontSize: '.85rem', color: 'var(--ink-900)' }}>
+                  {STATUS_TABS.find((t) => t.key === selected.kycStatus)?.label ?? selected.kycStatus}
+                </dd></div>
+            </dl>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10, marginBottom: 16 }}>
+              <DocCard label="کارت ملی" src={selected.nationalIdPhotoUrl} onZoom={() => setZoom({ src: selected.nationalIdPhotoUrl, label: 'کارت ملی' })} />
+              <DocCard label="سلفی" src={selected.selfiePhotoUrl} onZoom={() => setZoom({ src: selected.selfiePhotoUrl, label: 'سلفی' })} />
+              {selected.livenessVideoUrl ? (
+                <div className="kyc-doc">
+                  <div className="kyc-doc-label">ویدئو لایونس</div>
+                  <video className="kyc-doc-media" src={selected.livenessVideoUrl} controls preload="metadata" />
+                </div>
+              ) : null}
+            </div>
+
+            {selected.kycStatus === 'pending' || selected.kycStatus === 'needs_in_person_review' ? (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderTop: '1px solid var(--cream-200)', paddingTop: 14 }}>
+                <button type="button" disabled={busy} className="kyc-btn primary"
+                  onClick={() => decide(selected, 'approved')}>تایید احراز هویت</button>
+                <button type="button" disabled={busy} className="kyc-btn danger"
+                  onClick={() => setRejectOpen(true)}>رد درخواست</button>
+                <button type="button" disabled={busy} className="kyc-btn ghost"
+                  onClick={() => decide(selected, 'needs_in_person_review')}>ارجاع به بررسی حضوری</button>
+              </div>
+            ) : null}
+          </aside>
+        ) : null}
+      </div>
+
+      {rejectOpen && selected ? (
+        <div className="kyc-overlay" onClick={() => setRejectOpen(false)}>
+          <div className="kyc-dialog" onClick={(e) => e.stopPropagation()}>
+            <h3>علت رد کردن را بنویسید</h3>
+            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={4} autoFocus
+              placeholder="مثلاً: عکس کارت ملی ناخوانا است؛ با کیفیت بالاتر بارگذاری کنید." />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+              <button type="button" className="kyc-btn ghost" onClick={() => setRejectOpen(false)}>انصراف</button>
+              <button type="button" disabled={busy || reason.trim().length < 3} className="kyc-btn danger"
+                onClick={() => decide(selected, 'rejected', reason.trim())}>ثبت رد شدن</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {zoom ? (
+        <div className="kyc-overlay" onClick={() => setZoom(null)}>
+          <figure onClick={(e) => e.stopPropagation()} style={{ margin: 0, maxWidth: 'min(720px, 92vw)' }}>
+            <figcaption style={{ color: 'var(--cream-100)', fontSize: '.78rem', marginBottom: 8, textAlign: 'right' }}>{zoom.label}</figcaption>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={zoom.src} alt={zoom.label} style={{ maxWidth: '100%', maxHeight: '78vh', borderRadius: 12, display: 'block' }} />
+          </figure>
+        </div>
+      ) : null}
+
+      {toast ? <div className={`kyc-toast${toast.ok ? ' ok' : ' bad'}`}>{toast.text}</div> : null}
+
+      <style>{`
+        .kyc-tab { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--cream-300);
+          background: var(--cream-50); color: var(--ink-700); font-family: Vazirmatn, sans-serif;
+          font-size: .8rem; font-weight: 700; cursor: pointer; transition: all .22s cubic-bezier(.2,.7,.3,1); }
+        .kyc-tab:hover { transform: translateY(-1px); border-color: var(--accent-600); }
+        .kyc-tab.is-active { background: var(--accent-600); border-color: var(--accent-600); color: var(--cream-50); }
+        .kyc-layout { display: grid; grid-template-columns: minmax(280px, 480px) 1fr; gap: 20px; align-items: start; }
+        @keyframes kycRowIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        .kyc-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; text-align: right;
+          background: var(--cream-50); border: 1px solid var(--cream-200); border-radius: 12px; cursor: pointer;
+          font-family: inherit; animation: kycRowIn .34s both cubic-bezier(.2,.7,.3,1);
+          transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+        .kyc-row:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(44,36,24,.08); }
+        .kyc-row.is-active { border-color: var(--accent-600); box-shadow: 0 8px 24px rgba(22,119,187,.14); }
+        .kyc-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--cream-200);
+          display: grid; place-items: center; font-weight: 800; color: var(--ink-700); flex-shrink: 0; }
+        .kyc-chip { font-size: .62rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+          background: rgba(160,69,69,.12); color: var(--danger); }
+        .kyc-chip.ok { background: rgba(74,124,89,.13); color: var(--success); }
+        @keyframes kycSkelBg { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        .kyc-skel { height: 70px; border-radius: 12px; animation: kycSkelBg 1.3s linear infinite, kycRowIn .3s both;
+          background: linear-gradient(270deg, var(--cream-100) 25%, var(--cream-200) 50%, var(--cream-100) 75%);
+          background-size: 200% 100%; }
+        .kyc-empty { padding: 40px; text-align: center; color: var(--ink-500); background: var(--cream-50);
+          border: 1px dashed var(--cream-300); border-radius: 12px; }
+        @keyframes kycDetailIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+        .kyc-detail { position: sticky; top: 84px; background: var(--cream-50); border: 1px solid var(--cream-200);
+          border-radius: 14px; padding: 20px; animation: kycDetailIn .32s both cubic-bezier(.2,.7,.3,1); }
+        .kyc-doc { background: var(--cream-100); border: 1px solid var(--cream-200); border-radius: 10px; overflow: hidden; }
+        .kyc-doc-label { font-size: .68rem; font-weight: 700; color: var(--ink-500); padding: 8px 10px 0; }
+        .kyc-doc-media { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block;
+          cursor: zoom-in; transition: transform .25s ease; background: var(--cream-200); }
+        .kyc-doc-media:hover { transform: scale(1.03); }
+        @keyframes kycBtnPop { from { transform: scale(1); } 50% { transform: scale(.96); } to { transform: scale(1); } }
+        .kyc-btn { padding: 9px 16px; border-radius: 9px; border: none; font-family: Vazirmatn, sans-serif;
+          font-size: .8rem; font-weight: 800; cursor: pointer; transition: filter .15s ease; }
+        .kyc-btn:active:not(:disabled) { animation: kycBtnPop .18s ease; }
+        .kyc-btn:disabled { opacity: .55; cursor: not-allowed; }
+        .kyc-btn.primary { background: var(--accent-600); color: var(--cream-50); }
+        .kyc-btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+        .kyc-btn.danger { background: rgba(160,69,69,.1); color: var(--danger); border: 1px solid rgba(160,69,69,.35); }
+        .kyc-btn.ghost { background: transparent; color: var(--ink-700); border: 1px solid var(--cream-300); }
+        .kyc-dialog h3 { margin: 0 0 12px; font-size: .95rem; color: var(--ink-900); }
+        .kyc-dialog textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 12px;
+          border-radius: 10px; border: 1px solid var(--cream-300); background: var(--cream-100);
+          font-family: Vazirmatn, sans-serif; font-size: .84rem; color: var(--ink-900); outline: none; }
+        .kyc-dialog textarea:focus { border-color: var(--accent-600); }
+        @keyframes kycFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes kycPopIn { from { opacity: 0; transform: scale(.94) translateY(8px); } to { opacity: 1; transform: none; } }
+        .kyc-overlay { position: fixed; inset: 0; background: rgba(28,23,14,.45); backdrop-filter: blur(3px);
+          z-index: 300; display: grid; place-items: center; animation: kycFadeIn .2s both; padding: 24px; }
+        .kyc-dialog { background: var(--cream-50); border-radius: 16px; padding: 22px; width: min(430px, 100%);
+          animation: kycPopIn .26s both cubic-bezier(.2,.7,.3,1); }
+        @keyframes kycToastIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+        .kyc-toast { position: fixed; bottom: 28px; right: 50%; transform: translateX(50%); z-index: 400;
+          padding: 11px 22px; border-radius: 999px; font-family: Vazirmatn, sans-serif; font-weight: 800;
+          font-size: .84rem; animation: kycToastIn .3s cubic-bezier(.2,.7,.3,1) both; }
+        .kyc-toast.ok { background: var(--success); color: var(--cream-50); }
+        .kyc-toast.bad { background: var(--danger); color: var(--cream-50); }
+        @media (max-width: 960px) { .kyc-layout { grid-template-columns: 1fr; } }
+      `}</style>
+    </div>
+  );
+}
+
+function DocCard({ label, src, onZoom }: { label: string; src: string; onZoom: () => void }) {
+  return (
+    <div className="kyc-doc">
+      <div className="kyc-doc-label">{label}</div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="kyc-doc-media" src={src} alt={label} onClick={onZoom} loading="lazy" />
+    </div>
+  );
+}
