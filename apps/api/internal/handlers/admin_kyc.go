@@ -9,6 +9,7 @@ import (
 
 	"github.com/barrow/api/internal/db"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 )
 
 func validateKYCDecision(decision string, reason *string) error {
@@ -75,6 +76,16 @@ func DecideKYC(w http.ResponseWriter, r *http.Request) {
 	if body.Reason != nil {
 		trimmed := strings.TrimSpace(*body.Reason)
 		body.Reason = &trimmed
+	}
+
+	if _, err := db.GetCourierProfile(r.Context(), dbPool(), userID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeErr(w, 404, "courier not found")
+		} else {
+			log.Printf("get courier profile: %v", err)
+			writeErr(w, 500, "query failed")
+		}
+		return
 	}
 
 	if err := db.UpdateKYCStatus(r.Context(), dbPool(), userID, body.Decision, body.Reason, c.Sub); err != nil {
