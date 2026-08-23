@@ -36,6 +36,8 @@ func main() {
 	r.Get("/api/maps/search", handlers.SearchAddress)
 	r.Get("/api/maps/direction", handlers.WalkingRoute)
 	r.Get("/api/admin/live-locations", handlers.ListActiveCourierLocations)
+	r.Get("/api/admin/kyc", handlers.ListKYCQueue)
+	r.Post("/api/admin/kyc/{userId}/decision", handlers.DecideKYC)
 
 	r.Route("/api/orders", func(r chi.Router) {
 		r.Post("/", handlers.CreateOrder)
