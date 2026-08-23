@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Logo } from '@/components/brand/Logo';
 
 const groups = [
@@ -55,6 +55,12 @@ const groups = [
 export function AdminSidebar() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [pendingKyc, setPendingKyc] = useState<number | null>(null);
+  useEffect(() => {
+    const onCount = (e: Event) => setPendingKyc((e as CustomEvent<number>).detail);
+    window.addEventListener('kyc-pending-count', onCount);
+    return () => window.removeEventListener('kyc-pending-count', onCount);
+  }, []);
   return (
     <>
       <button type="button" className="admin-menu-toggle" aria-label="باز کردن منوی مدیریت" aria-expanded={open} onClick={() => setOpen(true)}>
@@ -103,6 +109,9 @@ export function AdminSidebar() {
                 }
                 </svg>
                 <span>{item.label}</span>
+                {item.href === '/admin/kyc' && pendingKyc !== null && pendingKyc > 0 ? (
+                  <span className="kyc-badge">{pendingKyc.toLocaleString('fa-IR')}</span>
+                ) : null}
               </Link>
             );
           })}
@@ -115,6 +124,13 @@ export function AdminSidebar() {
           <div style={{ fontSize: '0.65rem', color: 'var(--ink-300)' }}>ادمین</div>
         </div>
       </div>
+        <style>{`
+          @keyframes kycBadgePulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,255,255,.35);} 50% { box-shadow: 0 0 0 5px rgba(255,255,255,0);} }
+          .kyc-badge { margin-inline-start: auto; background: var(--danger); color: var(--cream-50);
+            font-size: .66rem; font-weight: 800; min-width: 20px; height: 20px; border-radius: 999px;
+            display: inline-flex; align-items: center; justify-content: center; padding: 0 6px;
+            animation: kycBadgePulse 2s infinite; }
+        `}</style>
       </aside>
     </>
   );
