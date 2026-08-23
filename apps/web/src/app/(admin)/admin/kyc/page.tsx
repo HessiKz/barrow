@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface QueueItem {
   userId: string;
@@ -41,18 +41,26 @@ export default function KycPage() {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const loadSeq = useRef(0);
 
   const load = useCallback(async (s: string) => {
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch(`/api/admin/kyc?status=${encodeURIComponent(s)}`);
       const data = await res.json();
+      if (seq !== loadSeq.current) return;
       setItems(Array.isArray(data.items) ? data.items : []);
       if (typeof data.pendingCount === 'number') {
         window.dispatchEvent(new CustomEvent('kyc-pending-count', { detail: data.pendingCount }));
       }
+    } catch {
+      if (seq !== loadSeq.current) return;
+      setError('خطا در دریافت اطلاعات');
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, []);
 
@@ -83,6 +91,8 @@ export default function KycPage() {
         setReason('');
         void load(status);
       }
+    } catch {
+      setToast({ ok: false, text: 'خطا در ثبت تصمیم' });
     } finally {
       setBusy(false);
       setTimeout(() => setToast(null), 2600);
@@ -112,6 +122,11 @@ export default function KycPage() {
             Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="kyc-skel" style={{ animationDelay: `${i * 90}ms` }} />
             ))
+          ) : error ? (
+            <div className="kyc-empty">
+              <div style={{ marginBottom: 12 }}>{error}</div>
+              <button type="button" className="kyc-btn ghost" onClick={() => void load(status)}>دوباره‌تلاش</button>
+            </div>
           ) : items.length === 0 ? (
             <div className="kyc-empty">موردی در این وضعیت نیست</div>
           ) : (
