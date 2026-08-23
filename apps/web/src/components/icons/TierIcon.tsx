@@ -55,7 +55,7 @@ export function HandCartIcon({ size = 48, className }: IconProps) {
 }
 
 export function DollyIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.18);
+  const rendered = Math.round(size * 1.48);
   return <ServiceImg src={themedSource(SRC.dolly)} size={rendered} className={className} alt="دوچرخه" />;
 }
 
