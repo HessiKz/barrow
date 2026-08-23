@@ -8,8 +8,9 @@ func TestNormalizeKYCStatusFilter(t *testing.T) {
 		"":         "",
 		"pending":  "pending",
 		"approved": "approved",
-		"rejected": "rejected",
-		"hacked":   "",
+		"rejected":               "rejected",
+		"needs_in_person_review": "needs_in_person_review",
+		"hacked":                 "",
 	} {
 		if got := normalizeKYCStatus(in); got != want {
 			t.Errorf("normalizeKYCStatus(%q) = %q, want %q", in, got, want)
