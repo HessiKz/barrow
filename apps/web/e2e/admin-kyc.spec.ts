@@ -6,10 +6,22 @@ const DEV_CODE = '123456';
 
 async function adminLogin(page: import('@playwright/test').Page) {
   await page.goto('/login');
-  await page.getByPlaceholder(/موبایل|۰۹/).fill(ADMIN_PHONE);
-  await page.getByRole('button', { name: /ادامه|ورود/ }).click();
-  await page.locator('input[inputmode="numeric"]').first().fill(DEV_CODE);
-  await page.waitForURL(/dashboard|admin/).catch(() => {});
+  // Dev bundle hydrates late on cold loads; give it a beat, then drive the
+  // phone -> OTP steps with a bounded retry (a pre-hydration click is a no-op).
+  await page.waitForLoadState('networkidle').catch(() => {});
+  const cells = page.locator('.bx-auth-otp input');
+  for (let attempt = 0; attempt < 4 && (await cells.count()) === 0; attempt++) {
+    await page.locator('#login-phone').fill(ADMIN_PHONE);
+    await page.getByRole('button', { name: /ارسال کد/ }).click();
+    await cells.first().waitFor({ state: 'visible', timeout: 4000 }).catch(() => {});
+  }
+  await expect(cells.first()).toBeVisible();
+  // Six single-digit boxes; each cell keeps only the last typed digit and the
+  // 6th entry auto-submits, so fill them one by one.
+  for (const [i, digit] of [...DEV_CODE].entries()) {
+    await cells.nth(i).fill(digit);
+  }
+  await page.waitForURL(/dashboard|admin/);
 }
 
 test('admin reviews and approves a pending courier', async ({ page }) => {
