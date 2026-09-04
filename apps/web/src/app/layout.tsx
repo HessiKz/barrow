@@ -1,12 +1,32 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { cn } from '@/lib/utils';
 import { ThemePicker } from '@/components/theme/ThemePicker';
+import { FullscreenToggle } from '@/components/FullscreenToggle';
 import { MotionProvider } from '@/components/motion/MotionProvider';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'بارو',
   description: 'Barrow — pedestrian courier marketplace',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'بارو',
+  },
+  formatDetection: { telephone: false },
+  other: {
+    enamad: '30359885',
+  },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
+  themeColor: '#1677bb',
 };
 
 /** Runs before paint so localStorage orange never flashes warm tokens. */
@@ -27,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans antialiased" style={{ background: 'var(--cream-50)', color: 'var(--ink-900)' }}>
         <MotionProvider>{children}</MotionProvider>
         <ThemePicker />
+        <FullscreenToggle />
       </body>
     </html>
   );
