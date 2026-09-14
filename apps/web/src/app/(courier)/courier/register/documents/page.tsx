@@ -333,24 +333,21 @@ export default function CourierDocuments() {
           ) : null}
         </section>
 
-        <section className={`bx-slot bx-slot-live${liveness ? ' is-done' : ''}`}>
-          <div className="bx-live-play" aria-hidden>▶</div>
-          <div>
-            <div className="bx-slot-kicker">لایونس · ۱۰ تا ۱۵ ثانیه</div>
-            <h2>ویدئوی کوتاه احراز</h2>
-            <p className="bx-live-quote">«{livenessScript(fullName)}»</p>
-            {liveness ? <video className="bx-live-clip" src={liveness} controls playsInline preload="metadata" /> : null}
-            <button type="button" className="bx-slot-cta ghost" disabled={slots.liveness.phase === 'working'} onClick={() => setStudio('liveness')}>
-              {liveness ? 'ضبط دوباره' : 'شروع ضبط مربعی'}
-            </button>
-            {slots.liveness.phase !== 'idle' ? (
-              <UploadMeter
-                value={slots.liveness.progress}
-                label={slots.liveness.message}
-                error={slots.liveness.phase === 'error' ? slots.liveness.message : undefined}
-              />
-            ) : null}
-          </div>
+        <section className={`bx-slot${liveness ? ' is-done' : ''}`}>
+          <div className="bx-slot-kicker">احراز زنده · ۱۰ تا ۱۵ ثانیه</div>
+          <h2>ویدیوی احراز هویت</h2>
+          <p>صورت را داخل کادر مربعی نگه دارید و متن روی دوربین را با صدای واضح بخوانید.</p>
+          {liveness ? <video className="bx-live-clip" src={liveness} controls playsInline preload="metadata" /> : null}
+          <button type="button" className="bx-slot-cta" disabled={slots.liveness.phase === 'working'} onClick={() => setStudio('liveness')}>
+            {liveness ? 'ضبط دوباره' : 'شروع ضبط مربعی'}
+          </button>
+          {slots.liveness.phase !== 'idle' ? (
+            <UploadMeter
+              value={slots.liveness.progress}
+              label={slots.liveness.message}
+              error={slots.liveness.phase === 'error' ? slots.liveness.message : undefined}
+            />
+          ) : null}
         </section>
 
         {needsVehicle ? (
@@ -523,23 +520,10 @@ const docsCss = `
     background: var(--accent-600); color: var(--cream-50); font-size: .58rem;
     display: grid; place-items: center;
   }
-  .bx-slot-live {
-    display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start;
-    background: #0d2433; color: #e8f4fc; border-color: transparent;
+  .bx-live-clip {
+    width: 100%; max-height: 220px; object-fit: cover; aspect-ratio: 1;
+    border-radius: 12px; margin: 0 0 10px; background: var(--cream-100);
   }
-  .bx-slot-live h2, .bx-slot-live .bx-slot-kicker { color: #d7eefb; }
-  .bx-slot-live p, .bx-live-quote { color: rgba(232,244,252,.78) !important; }
-  .bx-live-play {
-    width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center;
-    background: color-mix(in srgb, var(--accent-400) 28%, #12354d);
-    font-size: 1.1rem; animation: bxLivePulse 2s ease-in-out infinite;
-  }
-  @keyframes bxLivePulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.06); }
-  }
-  .bx-live-quote { font-weight: 800; font-size: .78rem !important; line-height: 1.7 !important; }
-  .bx-live-clip { width: 100%; max-height: 180px; object-fit: cover; aspect-ratio: 1; border-radius: 12px; margin: 0 0 10px; background: #041018; }
   .bx-slot-vehicle {
     background:
       radial-gradient(ellipse at 0% 100%, color-mix(in srgb, var(--accent-500) 16%, transparent), transparent 50%),

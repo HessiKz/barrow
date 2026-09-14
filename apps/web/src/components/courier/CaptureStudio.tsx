@@ -25,7 +25,10 @@ type Phase = 'live' | 'review';
 
 const MIN_VIDEO_MS = 10_000;
 const MAX_VIDEO_MS = 15_000;
-const SQUARE_PX = 512;
+const SQUARE_PX = 720;
+const VIDEO_FPS = 24;
+const VIDEO_BPS = 1_800_000;
+const AUDIO_BPS = 96_000;
 
 export function CaptureStudio({
   open,
@@ -59,6 +62,8 @@ export function CaptureStudio({
   const stageRef = useRef<HTMLDivElement>(null);
   const recRafRef = useRef(0);
   const recCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const recExtraTracksRef = useRef<MediaStreamTrack[]>([]);
+  const recStartedAtRef = useRef(0);
 
   const step = steps[index];
 
@@ -76,6 +81,8 @@ export function CaptureStudio({
     }
     recCanvasRef.current?.remove();
     recCanvasRef.current = null;
+    recExtraTracksRef.current.forEach((t) => t.stop());
+    recExtraTracksRef.current = [];
   };
 
   const stopStream = useCallback(() => {
@@ -94,7 +101,12 @@ export function CaptureStudio({
       stream = await tryConstraints({
         audio: withAudio,
         video: square
-          ? { facingMode: { ideal: facing }, width: { ideal: 720 }, height: { ideal: 720 }, aspectRatio: { ideal: 1 } }
+          ? {
+              facingMode: { ideal: facing },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              frameRate: { ideal: 30, min: 15 },
+            }
           : { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
       });
     } catch {
@@ -199,23 +211,52 @@ export function CaptureStudio({
   const startRecording = () => {
     const stream = streamRef.current;
     const video = videoRef.current;
+    const viewport = viewportRef.current;
     if (!stream || !video || recording) return;
+    if (!video.videoWidth || !video.videoHeight) {
+      setError('دوربین هنوز آماده نیست. یک لحظه صبر کنید و دوباره بزنید.');
+      return;
+    }
     setError('');
     stopRecLoop();
 
     const canvas = document.createElement('canvas');
     canvas.width = SQUARE_PX;
     canvas.height = SQUARE_PX;
+    canvas.className = 'bx-cam-rec-canvas';
     canvas.setAttribute('aria-hidden', 'true');
-    Object.assign(canvas.style, { position: 'fixed', left: '-9999px', width: '1px', height: '1px' });
-    document.body.appendChild(canvas);
+    (viewport ?? document.body).appendChild(canvas);
     recCanvasRef.current = canvas;
-    const ctx = canvas.getContext('2d', { alpha: false });
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
     if (!ctx) {
+      canvas.remove();
+      recCanvasRef.current = null;
       setError('ضبط ویدیو در این مرورگر پشتیبانی نمی‌شود.');
       return;
     }
 
+    let recStream: MediaStream;
+    try {
+      recStream = canvas.captureStream(VIDEO_FPS);
+    } catch {
+      recStream = new MediaStream();
+    }
+    if (recStream.getVideoTracks().length === 0) {
+      for (const track of stream.getVideoTracks()) {
+        const cloned = track.clone();
+        recStream.addTrack(cloned);
+        recExtraTracksRef.current.push(cloned);
+      }
+    }
+
+    for (const track of stream.getAudioTracks()) {
+      if (recStream.getAudioTracks().some((existing) => existing.id === track.id)) continue;
+      const cloned = track.clone();
+      recStream.addTrack(cloned);
+      recExtraTracksRef.current.push(cloned);
+    }
+
+    const canvasTrack = recStream.getVideoTracks()[0] as MediaStreamTrack & { requestFrame?: () => void };
     const paint = () => {
       const vw = video.videoWidth;
       const vh = video.videoHeight;
@@ -224,26 +265,16 @@ export function CaptureStudio({
         const sx = (vw - side) / 2;
         const sy = (vh - side) / 2;
         ctx.drawImage(video, sx, sy, side, side, 0, 0, SQUARE_PX, SQUARE_PX);
+        canvasTrack.requestFrame?.();
       }
       recRafRef.current = requestAnimationFrame(paint);
     };
     paint();
 
-    let recStream: MediaStream;
-    try {
-      recStream = canvas.captureStream(15);
-    } catch {
-      recStream = new MediaStream(stream.getVideoTracks());
-    }
-    const audio = stream.getAudioTracks()[0];
-    if (audio && recStream.getAudioTracks().length === 0) {
-      recStream.addTrack(audio);
-    }
-
     const mime = pickRecorderMime();
     const options: MediaRecorderOptions = {
-      videoBitsPerSecond: 420_000,
-      audioBitsPerSecond: 32_000,
+      videoBitsPerSecond: VIDEO_BPS,
+      audioBitsPerSecond: AUDIO_BPS,
     };
     if (mime) options.mimeType = mime;
     let rec: MediaRecorder;
@@ -262,8 +293,10 @@ export function CaptureStudio({
       setRecording(false);
       const type = rec.mimeType || 'video/webm';
       const file = new Blob(chunksRef.current, { type });
-      if (!file.size) {
-        setError('ویدیو خالی ضبط شد. دوباره تلاش کنید.');
+      const recordedMs = Math.max(0, Date.now() - recStartedAtRef.current);
+      const minBytes = Math.max(120_000, Math.floor(recordedMs * 12));
+      if (!file.size || (recordedMs >= MIN_VIDEO_MS && file.size < minBytes)) {
+        setError('ویدیو کامل ضبط نشد. دوباره تلاش کنید.');
         setPhase('live');
         return;
       }
@@ -272,20 +305,24 @@ export function CaptureStudio({
       setPhase('review');
     };
     recorderRef.current = rec;
-    rec.start(250);
+    rec.start();
     setRecording(true);
     setElapsed(0);
-    const started = Date.now();
+    recStartedAtRef.current = Date.now();
     tickRef.current = window.setInterval(() => {
-      const ms = Date.now() - started;
+      const ms = Date.now() - recStartedAtRef.current;
       setElapsed(ms);
-      if (ms >= MAX_VIDEO_MS) rec.stop();
+      if (ms >= MAX_VIDEO_MS && rec.state === 'recording') {
+        flushRecorder(rec);
+      }
     }, 80);
   };
 
   const stopRecording = () => {
     if (!recording || elapsed < MIN_VIDEO_MS) return;
-    recorderRef.current?.stop();
+    const rec = recorderRef.current;
+    if (!rec || rec.state !== 'recording') return;
+    flushRecorder(rec);
   };
 
   const confirmStep = () => {
@@ -406,10 +443,19 @@ export function CaptureStudio({
   );
 }
 
+function flushRecorder(rec: MediaRecorder) {
+  try {
+    rec.requestData();
+  } catch {
+    /* some browsers flush only on stop */
+  }
+  rec.stop();
+}
+
 function pickRecorderMime() {
   const candidates = [
-    'video/webm;codecs=vp8,opus',
     'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
     'video/webm',
     'video/mp4',
   ];
@@ -510,6 +556,10 @@ const captureCss = `
     max-height: 100%;
   }
   .bx-cam-media { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bx-cam-rec-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    opacity: 0.04; pointer-events: none; z-index: 1;
+  }
   .bx-cam-frame {
     position: absolute; pointer-events: none; z-index: 2;
     box-shadow: 0 0 0 999px rgba(4,16,24,.55);
