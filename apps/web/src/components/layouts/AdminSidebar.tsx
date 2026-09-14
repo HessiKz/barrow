@@ -71,7 +71,7 @@ export function AdminSidebar() {
       {open ? <button type="button" className="admin-menu-scrim" aria-label="بستن منوی مدیریت" onClick={() => setOpen(false)} /> : null}
       <aside className={`admin-sidebar${open ? ' is-open' : ''}`} style={{ width: 256, background: 'var(--ink-900)', color: 'var(--cream-200)', position: 'fixed', top: 0, right: 0, bottom: 0, zIndex: 100, display: 'flex', flexDirection: 'column', padding: '20px 0', overflowY: 'auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 24px 24px', borderBottom: '1px solid var(--ink-700)', marginBottom: 16 }}>
-        <Logo size={36} variant="white" />
+        <Logo size={56} variant="white" />
         <span style={{ fontSize: '1.3rem', fontWeight: 900, color: 'var(--accent-500)' }}>بارو</span>
       </div>
       {groups.map((g) => (

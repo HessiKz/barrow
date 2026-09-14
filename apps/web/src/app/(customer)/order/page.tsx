@@ -10,6 +10,7 @@ import { BottomSheet } from '@/components/order/BottomSheet';
 import { MapCenterPin } from '@/components/order/MapCenterPin';
 import { ServicePicker } from '@/components/order/ServicePicker';
 import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
+import { useLocation } from '@/components/geo/LocationProvider';
 import type { SearchResult } from '@/lib/maps/search';
 import { formatToman } from '@barrow/types';
 
@@ -37,6 +38,7 @@ export default function NewOrderPage() {
     setTier,
     setWalkingDistanceM,
   } = useOrderDraft();
+  const { coords: myCoords } = useLocation();
 
   const [step, setStep] = useState<Step>(() => {
     if (origin && destination) return 'service';
@@ -53,6 +55,14 @@ export default function NewOrderPage() {
   const [routeDurationSec, setRouteDurationSec] = useState<number | undefined>();
 
   const picking = step === 'origin' || step === 'dest';
+
+  useEffect(() => {
+    if (!myCoords) return;
+    if (step === 'origin' && !origin) {
+      setMapCenter([myCoords.lat, myCoords.lng]);
+      setLiveCenter(myCoords);
+    }
+  }, [myCoords, step, origin]);
 
   useEffect(() => {
     if (step !== 'service' || !origin || !destination) return;
@@ -186,7 +196,7 @@ export default function NewOrderPage() {
   const pinLabel = step === 'origin' ? 'مبدأ اینجاست؟' : step === 'dest' ? 'مقصد اینجاست؟' : '';
 
   return (
-    <div className="order-map-shell">
+    <div className={`order-map-shell is-sheet-${step === 'service' ? 'tall' : 'compact'}`}>
       <div className="order-map-plane">
         <Map
           center={mapCenter}
@@ -199,6 +209,10 @@ export default function NewOrderPage() {
           picking={picking}
           fitPaddingBottom={step === 'service' ? 300 : 200}
           zoom={14}
+          onLocate={(lat, lng) => {
+            setMapCenter([lat, lng]);
+            setLiveCenter({ lat, lng });
+          }}
         />
         {picking ? <MapCenterPin label={pinLabel} /> : null}
       </div>
@@ -208,7 +222,7 @@ export default function NewOrderPage() {
           ‹
         </button>
         <div className="order-topbar-brand">
-          <Logo size={28} />
+          <Logo size={56} />
           <span>بارو</span>
         </div>
         <span className="order-topbar-step">

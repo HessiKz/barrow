@@ -164,7 +164,7 @@ export default function CourierLoginPage() {
       {step === 'phone' ? (
         <>
           <div className="bx-auth-brand">
-            <Logo size={58} />
+            <Logo size={116} />
             <div className="bx-auth-brand-name">بارو</div>
             <div className="bx-auth-brand-tag">ورود سفیر</div>
           </div>
@@ -196,7 +196,7 @@ export default function CourierLoginPage() {
       ) : (
         <>
           <div className="bx-auth-brand">
-            <Logo size={48} />
+            <Logo size={96} />
             <div className="bx-auth-brand-name">بارو</div>
           </div>
           <h1 className="bx-auth-title">کد تأیید را وارد کنید</h1>

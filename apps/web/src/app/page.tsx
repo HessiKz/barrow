@@ -15,26 +15,26 @@ export default function LandingPage() {
     <div className={`bx-landing${ready ? ' is-ready' : ''}`} dir="rtl">
       <div className="bx-landing-inner">
         <div className="bx-landing-brand">
-          <Logo size={72} />
+          <Logo size={144} />
           <h1>بارو</h1>
           <p>ارسال بار با سفیر پیاده، دوچرخه، چرخ‌دستی و گاری</p>
         </div>
 
         <div className="bx-service-grid" style={{ marginBottom: 22 }}>
           <div className="bx-service">
-            <span className="bx-service-icon"><GariIcon size={34} /></span>
+            <span className="bx-service-icon"><GariIcon size={48} /></span>
             گاری
           </div>
           <div className="bx-service">
-            <span className="bx-service-icon"><HandCartIcon size={34} /></span>
+            <span className="bx-service-icon"><HandCartIcon size={48} /></span>
             چرخ‌دستی
           </div>
           <div className="bx-service">
-            <span className="bx-service-icon"><DollyIcon size={34} /></span>
+            <span className="bx-service-icon"><DollyIcon size={48} /></span>
             دوچرخه
           </div>
           <div className="bx-service">
-            <span className="bx-service-icon"><WalkIcon size={34} /></span>
+            <span className="bx-service-icon"><WalkIcon size={48} /></span>
             پیاده
           </div>
         </div>
@@ -84,7 +84,7 @@ export default function LandingPage() {
           margin-bottom: 22px;
         }
         .bx-landing-brand h1 {
-          margin: 14px 0 6px;
+          margin: 10px 0 8px;
           font-size: 2.35rem;
           font-weight: 900;
           color: var(--accent-600);

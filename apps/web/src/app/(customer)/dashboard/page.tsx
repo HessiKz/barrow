@@ -120,10 +120,12 @@ export default function CustomerDashboard() {
                 {SERVICES.map(({ id, tier, label, hint, Icon }) => (
                   <button key={id} type="button" className="bx-home-service" onClick={() => startOrder(tier)}>
                     <span className="bx-home-service-icon">
-                      <Icon size={36} />
+                      <Icon size={48} />
                     </span>
-                    <span className="bx-home-service-label">{label}</span>
-                    <span className="bx-home-service-hint">{hint}</span>
+                    <span className="bx-home-service-copy">
+                      <span className="bx-home-service-label">{label}</span>
+                      <span className="bx-home-service-hint">{hint}</span>
+                    </span>
                   </button>
                 ))}
               </div>
@@ -137,10 +139,12 @@ export default function CustomerDashboard() {
               {SERVICES.map(({ id, tier, label, hint, Icon }) => (
                 <button key={id} type="button" className="bx-home-service" onClick={() => startOrder(tier)}>
                   <span className="bx-home-service-icon">
-                    <Icon size={36} />
+                    <Icon size={48} />
                   </span>
-                  <span className="bx-home-service-label">{label}</span>
-                  <span className="bx-home-service-hint">{hint}</span>
+                  <span className="bx-home-service-copy">
+                    <span className="bx-home-service-label">{label}</span>
+                    <span className="bx-home-service-hint">{hint}</span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -161,8 +165,8 @@ export default function CustomerDashboard() {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 6px;
-          padding: 14px 8px 12px;
+          gap: 8px;
+          padding: 14px 10px 12px;
           border: 1px solid color-mix(in srgb, var(--cream-300) 80%, transparent);
           border-radius: 16px;
           background: color-mix(in srgb, var(--cream-50) 88%, #fff);
@@ -176,12 +180,19 @@ export default function CustomerDashboard() {
           box-shadow: 0 8px 20px rgba(44,36,24,0.08);
         }
         .bx-home-service-icon {
-          width: 52px;
-          height: 52px;
+          width: 48px;
+          height: 48px;
           display: grid;
           place-items: center;
+          overflow: hidden;
           background: transparent;
-          filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 1px #fff);
+          line-height: 0;
+        }
+        .bx-home-service-copy {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 3px;
         }
         .bx-home-service-label {
           font-size: 0.82rem;

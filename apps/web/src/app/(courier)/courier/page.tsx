@@ -12,10 +12,12 @@ import {
   courierStatusLabel,
   findCourierActiveOrder,
 } from '@/lib/courier/active-order';
+import { useLocation } from '@/components/geo/LocationProvider';
 
 export default function CourierDashboard() {
   const router = useRouter();
   const qc = useQueryClient();
+  const { request: requestLocation } = useLocation();
   const [online, setOnline] = useState(false);
   const [locationStatus, setLocationStatus] = useState('');
   const hadActiveOrder = useRef(false);
@@ -104,6 +106,13 @@ export default function CourierDashboard() {
 
   const toggleOnline = async () => {
     const nextOnline = !online;
+    if (nextOnline) {
+      const coords = await requestLocation();
+      if (!coords) {
+        setLocationStatus('برای آنلاین شدن باید موقعیت مکانی فعال باشد');
+        return;
+      }
+    }
     const response = await fetch('/api/courier/availability', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -111,7 +120,7 @@ export default function CourierDashboard() {
     });
     if (response.ok) {
       setOnline(nextOnline);
-      setLocationStatus(nextOnline ? 'برای ارسال موقعیت، اجازهٔ GPS را تأیید کنید' : '');
+      setLocationStatus(nextOnline ? 'موقعیت زنده فعال است' : '');
       if (nextOnline) {
         void qc.invalidateQueries({ queryKey: ['orders-available'] });
       }

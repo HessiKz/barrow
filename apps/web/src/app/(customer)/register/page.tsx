@@ -64,7 +64,7 @@ export default function RegisterPage() {
 
       <div className="bx-reg-body">
         <div className="bx-reg-hero">
-          <Logo size={52} />
+          <Logo size={104} />
           <h1>خوش آمدید</h1>
           <p>برای شروع ارسال مرسوله، پروفایل فرستنده را کامل کنید.</p>
         </div>

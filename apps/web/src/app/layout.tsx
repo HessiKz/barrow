@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { ThemePicker } from '@/components/theme/ThemePicker';
 import { FullscreenToggle } from '@/components/FullscreenToggle';
 import { MotionProvider } from '@/components/motion/MotionProvider';
+import { AppLocationGate } from '@/components/geo/LocationProvider';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -45,7 +46,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="font-sans antialiased" style={{ background: 'var(--cream-50)', color: 'var(--ink-900)' }}>
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          <AppLocationGate>{children}</AppLocationGate>
+        </MotionProvider>
         <ThemePicker />
         <FullscreenToggle />
       </body>

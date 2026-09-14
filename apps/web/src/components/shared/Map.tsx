@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import maplibregl from '@neshan-maps-platform/maplibre-sdk';
 import '@neshan-maps-platform/maplibre-sdk/style.css';
+import { useOptionalLocation } from '@/components/geo/LocationProvider';
+import { requestPosition } from '@/lib/geo/location';
 
 interface MapProps {
   center?: [number, number];
@@ -25,6 +27,9 @@ interface MapProps {
   orientRouteHorizontal?: boolean;
   maxFitZoom?: number;
   showRouteChip?: boolean;
+  /** Show a control that pans to the device location. Defaults to interactive maps. */
+  showLocate?: boolean;
+  onLocate?: (lat: number, lng: number) => void;
 }
 
 type MarkerIcon = 'start' | 'end' | 'courier';
@@ -131,6 +136,8 @@ export function Map({
   orientRouteHorizontal = false,
   maxFitZoom = 15,
   showRouteChip = true,
+  showLocate,
+  onLocate,
 }: MapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<maplibregl.Map | null>(null);
@@ -138,8 +145,14 @@ export function Map({
   const chipMarker = useRef<maplibregl.Marker | null>(null);
   const onClickRef = useRef(onMapClick);
   const onMoveEndRef = useRef(onMoveEnd);
+  const onLocateRef = useRef(onLocate);
   onClickRef.current = onMapClick;
   onMoveEndRef.current = onMoveEnd;
+  onLocateRef.current = onLocate;
+  const loc = useOptionalLocation();
+  const locateEnabled = showLocate ?? interactive;
+  const [locBusy, setLocBusy] = useState(false);
+  const [locHint, setLocHint] = useState('');
 
   const [ready, setReady] = useState(false);
   const skipNextCenter = useRef(false);
@@ -474,6 +487,47 @@ export function Map({
         {!NESHAN_KEY ? (
           <div className="bx-map-missing-key">کلید نقشه نشان تنظیم نشده</div>
         ) : null}
+        {locateEnabled ? (
+          <button
+            type="button"
+            className={`bx-map-locate${locBusy ? ' is-busy' : ''}`}
+            aria-label="موقعیت من"
+            title="موقعیت من"
+            disabled={locBusy}
+            onClick={async () => {
+              setLocHint('');
+              setLocBusy(true);
+              try {
+                const coords = loc ? await loc.request() : await requestPosition();
+                if (!coords) {
+                  setLocHint('دسترسی موقعیت داده نشد');
+                  return;
+                }
+                const map = mapInstance.current;
+                if (map) {
+                  skipNextCenter.current = true;
+                  map.easeTo({
+                    center: [coords.lng, coords.lat],
+                    zoom: Math.max(map.getZoom(), 16),
+                    duration: 650,
+                  });
+                }
+                onLocateRef.current?.(coords.lat, coords.lng);
+              } catch {
+                setLocHint('دسترسی موقعیت داده نشد');
+              } finally {
+                setLocBusy(false);
+              }
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <circle cx="12" cy="12" r="3.1" fill="currentColor" />
+              <path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              <circle cx="12" cy="12" r="7.2" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
+          </button>
+        ) : null}
+        {locHint ? <div className="bx-map-locate-hint">{locHint}</div> : null}
       </div>
       <style>{`
         .map-shell {
@@ -522,6 +576,38 @@ export function Map({
           font-weight: 700;
           font-size: 0.85rem;
           z-index: 2;
+        }
+        .bx-map-locate {
+          position: absolute;
+          z-index: 6;
+          right: 12px;
+          bottom: 18px;
+          width: 44px;
+          height: 44px;
+          border: none;
+          border-radius: 14px;
+          background: var(--cream-50, #f8fcff);
+          color: var(--accent-600, #1677bb);
+          box-shadow: 0 8px 22px rgba(18, 53, 77, 0.18);
+          display: grid;
+          place-items: center;
+          cursor: pointer;
+        }
+        .bx-map-locate:disabled { opacity: .6; cursor: wait; }
+        .bx-map-locate.is-busy { animation: bxLocatePulse .9s ease-in-out infinite; }
+        @keyframes bxLocatePulse { 50% { transform: scale(.94); } }
+        .bx-map-locate-hint {
+          position: absolute;
+          z-index: 6;
+          right: 12px;
+          bottom: 70px;
+          padding: 6px 10px;
+          border-radius: 999px;
+          background: #12354d;
+          color: #f8fcff;
+          font-size: 0.72rem;
+          font-weight: 700;
+          font-family: 'Vazirmatn', Tahoma, sans-serif;
         }
         .bx-pin {
           width: 58px;

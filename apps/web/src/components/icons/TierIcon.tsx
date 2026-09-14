@@ -1,14 +1,10 @@
 'use client';
 
-import Image from 'next/image';
 import type { SVGProps } from 'react';
 
 type IconProps = { size?: number; className?: string } & Omit<SVGProps<SVGSVGElement>, 'width' | 'height'>;
 
 const SRC = {
-  four_wheel: '/icons/services/gari-v2.webp',
-  two_wheel: '/icons/services/bike.webp',
-  on_foot: '/icons/services/walk.webp',
   gari: '/icons/services/gari-v2.webp',
   handCart: '/icons/services/gari-two-wheel.webp',
   dolly: '/icons/services/bike.webp',
@@ -32,36 +28,35 @@ function ServiceImg({
   alt: string;
 }) {
   return (
-    <Image
-      src={src}
-      alt={alt}
-      width={size}
-      height={size}
-      className={className}
-      style={{ objectFit: 'contain', display: 'block' }}
-      priority={false}
-    />
+    <span className={`bx-tier-well${className ? ` ${className}` : ''}`} style={{ width: size, height: size }}>
+      {/* Native img: Next image optimizer is off; skip the extra wrapper for faster first paint. */}
+      <img
+        src={src}
+        alt={alt}
+        width={size}
+        height={size}
+        decoding="async"
+        draggable={false}
+        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+      />
+    </span>
   );
 }
 
 export function GariIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.95);
-  return <ServiceImg src={themedSource(SRC.gari)} size={rendered} className={className} alt="گاری چهارچرخ" />;
+  return <ServiceImg src={themedSource(SRC.gari)} size={size} className={className} alt="گاری چهارچرخ" />;
 }
 
 export function HandCartIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.5);
-  return <ServiceImg src={themedSource(SRC.handCart)} size={rendered} className={className} alt="چرخ‌دستی" />;
+  return <ServiceImg src={themedSource(SRC.handCart)} size={size} className={className} alt="چرخ‌دستی" />;
 }
 
 export function DollyIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.48);
-  return <ServiceImg src={themedSource(SRC.dolly)} size={rendered} className={className} alt="دوچرخه" />;
+  return <ServiceImg src={themedSource(SRC.dolly)} size={size} className={className} alt="دوچرخه" />;
 }
 
 export function WalkIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.2);
-  return <ServiceImg src={themedSource(SRC.walk)} size={rendered} className={className} alt="پیاده" />;
+  return <ServiceImg src={themedSource(SRC.walk)} size={size} className={className} alt="پیاده" />;
 }
 
 export type TierVisual = 'gari' | 'hand_cart' | 'dolly' | 'walk' | 'four_wheel' | 'two_wheel' | 'on_foot';

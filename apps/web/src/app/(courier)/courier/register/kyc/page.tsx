@@ -174,7 +174,7 @@ export default function CourierKycStep1() {
 
       <div className="bx-creg-body">
         <div style={{ textAlign: 'center', marginBottom: 8 }}>
-          <Logo size={44} />
+          <Logo size={88} />
         </div>
         <span className="bx-creg-kicker">گام ۱ از ۳ · اطلاعات پایه</span>
         <CourierRegisterStepper current={1} />
@@ -271,9 +271,11 @@ export default function CourierKycStep1() {
                   setTier(apiTier);
                 }}
               >
-                <Icon size={40} />
-                <span>{label}</span>
-                <small>{desc}</small>
+                <Icon size={48} />
+                <span className="bx-reg-tier-copy">
+                  <span>{label}</span>
+                  <small>{desc}</small>
+                </span>
               </button>
             );
           })}
@@ -299,12 +301,13 @@ export default function CourierKycStep1() {
         .bx-id-mode.is-active { border-color:var(--accent-600); color:var(--accent-600); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent-600) 22%, transparent); }
         .bx-reg-tiers { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:8px; }
         .bx-reg-tier {
-          display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 6px 12px;
+          display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px 8px 12px;
           border-radius:16px; border:1.5px solid var(--cream-300); background:var(--cream-50);
           cursor:pointer; font-family:inherit; font-weight:800; font-size:0.78rem; color:var(--ink-700);
         }
+        .bx-reg-tier-copy { display:flex; flex-direction:column; align-items:center; gap:3px; }
         .bx-reg-tier small { font-size:0.62rem; font-weight:600; color:var(--ink-500); text-align:center; line-height:1.3; }
-        .bx-reg-tier img { filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 1px #fff); }
+        .bx-reg-tier .bx-tier-well { width: 48px; height: 48px; }
         .bx-reg-tier.is-active { border-color:var(--accent-600); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent-600) 25%, transparent); color:var(--accent-600); }
         .bx-reg-tier.is-active small { color:var(--accent-500); }
       `}</style>

@@ -29,8 +29,8 @@ export function AppHeader({
           </button>
         )
       ) : brand ? (
-        <div className="bx-brand-pill">
-          <Logo size={24} />
+        <div className="bx-brand-mark">
+          <Logo size={48} />
           <span>بارو</span>
         </div>
       ) : (

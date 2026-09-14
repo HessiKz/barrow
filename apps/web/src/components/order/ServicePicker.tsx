@@ -52,7 +52,7 @@ export function ServicePicker({
             }}
           >
             <span className="service-option-icon">
-              <Icon size={28} />
+              <Icon size={40} />
             </span>
             <span className="service-option-meta">
               <span className="service-option-label">{label}</span>
