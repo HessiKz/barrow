@@ -15,11 +15,12 @@ test.describe('KYC liveness playback', () => {
   test('review player is a recorded blob, not the live camera', async ({ page }) => {
     await page.goto('/courier-login');
     await page.getByPlaceholder(/۰۹/).fill('09120000001');
-    await page.getByRole('button', { name: 'ارسال کد' }).click();
-    await page.waitForSelector('.otp-box', { timeout: 8000 });
-    const otp = page.locator('.otp-box');
-    for (let i = 0; i < 6; i++) await otp.nth(i).fill('1');
-    await page.getByRole('button', { name: /تأیید و ادامه/ }).click();
+    await page.getByRole('button', { name: /ارسال کد/ }).click();
+    await expect(page.getByRole('heading', { name: /کد تأیید/ })).toBeVisible({ timeout: 10_000 });
+    for (let i = 1; i <= 6; i++) {
+      await page.getByRole('textbox', { name: `رقم ${i}` }).fill('1');
+    }
+    await page.getByRole('button', { name: /تأیید و ورود/ }).click();
     await page.waitForTimeout(800);
 
     await page.addInitScript(() => {
@@ -35,6 +36,10 @@ test.describe('KYC liveness playback', () => {
     });
 
     await page.goto('/courier/register/documents');
+    const geoRetry = page.getByRole('button', { name: 'درخواست دوباره دسترسی' });
+    if (await geoRetry.isVisible().catch(() => false)) {
+      await geoRetry.click();
+    }
     await expect(page.getByRole('heading', { name: 'ویدیوی احراز هویت' })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'شروع ضبط مربعی' }).click();
 
@@ -43,8 +48,8 @@ test.describe('KYC liveness playback', () => {
     await expect.poll(async () => live.evaluate((el: HTMLVideoElement) => el.videoWidth > 0)).toBe(true);
 
     await page.locator('.bx-cam-shutter').click();
-    await expect(page.getByText('پایان ضبط')).toBeVisible({ timeout: 8_000 });
-    await page.waitForTimeout(10_400);
+    await expect(page.locator('.bx-cam-shutter.is-rec')).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByText('پایان ضبط')).toBeVisible({ timeout: 20_000 });
     await page.getByText('پایان ضبط').click();
 
     const playback = page.locator('video.bx-cam-playback');
