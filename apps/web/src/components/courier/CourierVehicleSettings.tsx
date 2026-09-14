@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { CaptureStudio, type CaptureStep } from '@/components/courier/CaptureStudio';
-import { extensionForBlob, uploadKycMedia } from '@/lib/courier/kyc-media';
+import { UploadMeter } from '@/components/courier/UploadMeter';
+import { extensionForBlob, kycErrorFa, uploadKycMedia } from '@/lib/courier/kyc-media';
 
 const TIERS: { key: string; label: string }[] = [
   { key: 'four_wheel', label: 'گاری' },
@@ -29,6 +30,7 @@ export function CourierVehicleSettings({
   const [currentPhoto, setCurrentPhoto] = useState(photoUrl && photoUrl !== 'draft' ? photoUrl : '');
   const [currentNotes, setCurrentNotes] = useState(notes ?? '');
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const needsPhoto = tier !== 'on_foot';
 
@@ -79,7 +81,11 @@ export function CourierVehicleSettings({
             <div className="bx-vehset-kicker">وسیله فعالیت</div>
             <h3>تغییر عکس {labelFor(tier)}</h3>
             <p>برای کار با وسیله جدید باید عکس به‌روز آن را ثبت کنید تا در بررسی مدیریت دیده شود.</p>
-            {error ? <div className="bx-auth-error">{error}</div> : null}
+            {error ? (
+              <UploadMeter value={progress} label="" error={error} />
+            ) : busy ? (
+              <UploadMeter value={progress} label="در حال ارسال عکس وسیله…" />
+            ) : null}
             <div className="bx-vehset-photo">
               {currentPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -125,14 +131,20 @@ export function CourierVehicleSettings({
           const blob = files.vehicle;
           if (!blob) return;
           setBusy(true);
+          setError('');
+          setProgress(4);
           void uploadKycMedia({
             kind: 'vehicle',
             blob,
             filename: `vehicle.${extensionForBlob(blob)}`,
             notes: currentNotes,
+            onProgress: setProgress,
           })
-            .then(({ url }) => setCurrentPhoto(url))
-            .catch((e) => setError(e instanceof Error ? e.message : 'آپلود ناموفق بود'))
+            .then(({ url }) => {
+              setCurrentPhoto(url);
+              setProgress(100);
+            })
+            .catch((e) => setError(kycErrorFa(e)))
             .finally(() => setBusy(false));
         }}
       />

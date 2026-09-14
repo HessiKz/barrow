@@ -9,16 +9,28 @@ import {
   courierRegShellCss,
 } from '@/components/courier/CourierRegisterShell';
 import { CaptureStudio, type CaptureStep } from '@/components/courier/CaptureStudio';
+import { UploadMeter } from '@/components/courier/UploadMeter';
 import { loadCourierKycDraft, saveCourierKycDraft } from '@/lib/courier/kyc-draft';
 import {
   extensionForBlob,
+  kycErrorFa,
   livenessScript,
   uploadKycMedia,
 } from '@/lib/courier/kyc-media';
 
 gsap.registerPlugin(useGSAP);
 
-type StudioKind = 'id' | 'selfie' | 'liveness' | 'vehicle' | null;
+type SlotId = 'selfie' | 'id' | 'liveness' | 'vehicle';
+
+type SlotUi = {
+  progress: number;
+  phase: 'idle' | 'working' | 'done' | 'error';
+  message: string;
+};
+
+const idleSlot: SlotUi = { progress: 0, phase: 'idle', message: '' };
+
+type StudioKind = SlotId | null;
 
 type IdPack = {
   front?: string;
@@ -49,8 +61,12 @@ export default function CourierDocuments() {
   const [vehicle, setVehicle] = useState<string | undefined>();
   const [vehicleNotes, setVehicleNotes] = useState('');
   const [studio, setStudio] = useState<StudioKind>(null);
-  const [error, setError] = useState('');
-  const [uploading, setUploading] = useState(false);
+  const [slots, setSlots] = useState<Record<SlotId, SlotUi>>({
+    selfie: idleSlot,
+    id: idleSlot,
+    liveness: idleSlot,
+    vehicle: idleSlot,
+  });
   const [loading, setLoading] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const needsVehicle = tier !== 'on_foot';
@@ -164,17 +180,30 @@ export default function CourierDocuments() {
           ? vehicleSteps
           : [];
 
-  const uploadBlobs = async (files: Record<string, Blob>) => {
-    setUploading(true);
-    setError('');
+  const patchSlot = (id: SlotId, next: Partial<SlotUi>) => {
+    setSlots((prev) => ({ ...prev, [id]: { ...prev[id], ...next } }));
+  };
+
+  const uploadBlobs = async (files: Record<string, Blob>, slot: SlotId) => {
+    patchSlot(slot, { phase: 'working', progress: 4, message: 'در حال آماده‌سازی فایل…' });
+    const entries = Object.entries(files);
     try {
-      for (const [kind, blob] of Object.entries(files)) {
+      for (let i = 0; i < entries.length; i++) {
+        const [kind, blob] = entries[i];
         const ext = extensionForBlob(blob, kind === 'liveness' ? 'webm' : 'jpg');
         const { url } = await uploadKycMedia({
           kind,
           blob,
           filename: `${kind}.${ext}`,
           notes: kind === 'vehicle' ? vehicleNotes : undefined,
+          onProgress: (pct) => {
+            const overall = ((i + pct / 100) / entries.length) * 100;
+            patchSlot(slot, {
+              phase: 'working',
+              progress: overall,
+              message: pct < 12 ? 'در حال فشرده‌سازی…' : 'در حال ارسال…',
+            });
+          },
         });
         if (kind === 'national_id') {
           setIdPack((p) => ({ ...p, front: url }));
@@ -196,10 +225,9 @@ export default function CourierDocuments() {
           saveCourierKycDraft({ vehiclePhotoUrl: url, vehicleNotes });
         }
       }
+      patchSlot(slot, { phase: 'done', progress: 100, message: 'ارسال شد' });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'آپلود ناموفق بود');
-    } finally {
-      setUploading(false);
+      patchSlot(slot, { phase: 'error', progress: 0, message: kycErrorFa(e) });
     }
   };
 
@@ -222,7 +250,10 @@ export default function CourierDocuments() {
 
   const continueNext = () => {
     if (!ready) {
-      setError('همهٔ مدارک الزامی را با دوربین همین صفحه ثبت کنید');
+      if (!selfie) patchSlot('selfie', { phase: 'error', message: 'تصویر کاربری را با دوربین همین صفحه ثبت کنید' });
+      if (!idDone) patchSlot('id', { phase: 'error', message: 'سه شات کارت و شناسنامه را کامل کنید' });
+      if (!liveness) patchSlot('liveness', { phase: 'error', message: 'ویدئوی احراز را ضبط کنید' });
+      if (needsVehicle && !vehicle) patchSlot('vehicle', { phase: 'error', message: 'عکس وسیله را ثبت کنید' });
       return;
     }
     setLoading(true);
@@ -245,20 +276,24 @@ export default function CourierDocuments() {
 
         <h1 className="bx-creg-title">استودیوی احراز هویت</h1>
         <p className="bx-creg-lead">
-          هر مدرک با دوربین اختصاصی بارو ثبت می‌شود — نه گالری گوشی. تصویر کاربری همان عکسی است که فرستنده روی سفارش می‌بیند.
+          هر مدرک با دوربین بارو ثبت می‌شود. فایل‌ها روی همین گوشی فشرده می‌شوند تا ارسال سبک باشد.
         </p>
-
-        {error ? <div className="bx-auth-error">{error}</div> : null}
-        {uploading ? <div className="bx-slot-busy">در حال ارسال مدارک…</div> : null}
 
         <section className="bx-slot bx-slot-avatar">
           <div className="bx-slot-copy">
             <div className="bx-slot-kicker">نمایش برای فرستنده</div>
             <h2>تصویر کاربری</h2>
             <p>صورت واضح، بدون عینک دودی و ماسک. این عکس کنار نام شما روی سفارش دیده می‌شود.</p>
-            <button type="button" className="bx-slot-cta" onClick={() => setStudio('selfie')}>
+            <button type="button" className="bx-slot-cta" disabled={slots.selfie.phase === 'working'} onClick={() => setStudio('selfie')}>
               {selfie ? 'گرفتن دوباره' : 'باز کردن دوربین دایره‌ای'}
             </button>
+            {slots.selfie.phase !== 'idle' ? (
+              <UploadMeter
+                value={slots.selfie.progress}
+                label={slots.selfie.message}
+                error={slots.selfie.phase === 'error' ? slots.selfie.message : undefined}
+              />
+            ) : null}
           </div>
           <div className="bx-avatar-stage">
             <div className="bx-avatar-mark">
@@ -286,9 +321,16 @@ export default function CourierDocuments() {
             <IdMini label="پشت" src={idPack.back} />
             <IdMini label="شناسنامه" src={idPack.birth} />
           </div>
-          <button type="button" className="bx-slot-cta" onClick={() => setStudio('id')}>
+          <button type="button" className="bx-slot-cta" disabled={slots.id.phase === 'working'} onClick={() => setStudio('id')}>
             {idDone ? 'ثبت دوباره مدارک' : 'شروع اسکن سه‌مرحله‌ای'}
           </button>
+          {slots.id.phase !== 'idle' ? (
+            <UploadMeter
+              value={slots.id.progress}
+              label={slots.id.message}
+              error={slots.id.phase === 'error' ? slots.id.message : undefined}
+            />
+          ) : null}
         </section>
 
         <section className={`bx-slot bx-slot-live${liveness ? ' is-done' : ''}`}>
@@ -298,9 +340,16 @@ export default function CourierDocuments() {
             <h2>ویدئوی کوتاه احراز</h2>
             <p className="bx-live-quote">«{livenessScript(fullName)}»</p>
             {liveness ? <video className="bx-live-clip" src={liveness} controls playsInline preload="metadata" /> : null}
-            <button type="button" className="bx-slot-cta ghost" onClick={() => setStudio('liveness')}>
-              {liveness ? 'ضبط دوباره' : 'شروع ضبط با متن'}
+            <button type="button" className="bx-slot-cta ghost" disabled={slots.liveness.phase === 'working'} onClick={() => setStudio('liveness')}>
+              {liveness ? 'ضبط دوباره' : 'شروع ضبط مربعی'}
             </button>
+            {slots.liveness.phase !== 'idle' ? (
+              <UploadMeter
+                value={slots.liveness.progress}
+                label={slots.liveness.message}
+                error={slots.liveness.phase === 'error' ? slots.liveness.message : undefined}
+              />
+            ) : null}
           </div>
         </section>
 
@@ -327,9 +376,16 @@ export default function CourierDocuments() {
               onBlur={() => void saveNotes()}
               placeholder="مثلاً رنگ، برند، یا توضیح کوتاه"
             />
-            <button type="button" className="bx-slot-cta" onClick={() => setStudio('vehicle')}>
+            <button type="button" className="bx-slot-cta" disabled={slots.vehicle.phase === 'working'} onClick={() => setStudio('vehicle')}>
               {vehicle ? 'تغییر عکس وسیله' : 'ثبت عکس وسیله'}
             </button>
+            {slots.vehicle.phase !== 'idle' ? (
+              <UploadMeter
+                value={slots.vehicle.progress}
+                label={slots.vehicle.message}
+                error={slots.vehicle.phase === 'error' ? slots.vehicle.message : undefined}
+              />
+            ) : null}
           </section>
         ) : (
           <div className="bx-creg-card">برای فعالیت پیاده، عکس وسیله لازم نیست.</div>
@@ -339,7 +395,7 @@ export default function CourierDocuments() {
           مدارک پس از ارسال در پنل مدیریت بررسی می‌شود. تا تایید، دسترسی کامل سفیر فعال نمی‌شود.
         </div>
 
-        <button type="button" className="bx-auth-cta" onClick={continueNext} disabled={loading || uploading || !ready}>
+        <button type="button" className="bx-auth-cta" onClick={continueNext} disabled={loading || Object.values(slots).some((s) => s.phase === 'working') || !ready}>
           {loading ? 'در حال انتقال…' : ready ? 'ادامه ←' : 'مدارک الزامی را کامل کنید'}
         </button>
       </div>
@@ -349,8 +405,9 @@ export default function CourierDocuments() {
         steps={studioSteps}
         onClose={() => setStudio(null)}
         onComplete={(files) => {
+          const slot = studio;
           setStudio(null);
-          void uploadBlobs(files);
+          if (slot) void uploadBlobs(files, slot);
         }}
       />
 
@@ -381,8 +438,8 @@ const docsCss = `
     position: relative;
     overflow: hidden;
     border-radius: 22px;
-    padding: 16px;
-    margin-bottom: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
     border: 1px solid color-mix(in srgb, var(--accent-600) 16%, var(--cream-200));
     background: var(--cream-50);
   }
@@ -482,7 +539,7 @@ const docsCss = `
     50% { transform: scale(1.06); }
   }
   .bx-live-quote { font-weight: 800; font-size: .78rem !important; line-height: 1.7 !important; }
-  .bx-live-clip { width: 100%; border-radius: 12px; margin: 0 0 10px; background: #041018; }
+  .bx-live-clip { width: 100%; max-height: 180px; object-fit: cover; aspect-ratio: 1; border-radius: 12px; margin: 0 0 10px; background: #041018; }
   .bx-slot-vehicle {
     background:
       radial-gradient(ellipse at 0% 100%, color-mix(in srgb, var(--accent-500) 16%, transparent), transparent 50%),

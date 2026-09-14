@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -166,7 +165,8 @@ func UploadCourierDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	const maxMem = 12 << 20
+	const maxMem = 24 << 20
+	r.Body = http.MaxBytesReader(w, r.Body, maxMem+1<<20)
 	ctHeader := r.Header.Get("Content-Type")
 	if strings.HasPrefix(ctHeader, "application/json") {
 		var body struct {
@@ -177,14 +177,14 @@ func UploadCourierDocument(w http.ResponseWriter, r *http.Request) {
 			Notes       *string `json:"notes"`
 		}
 		if jerr := json.NewDecoder(r.Body).Decode(&body); jerr != nil {
-			writeErr(w, 400, "invalid upload")
+			writeErr(w, 400, "درخواست آپلود ناقص است. دوباره تلاش کنید.")
 			return
 		}
 		var url string
 		if strings.TrimSpace(body.DataBase64) != "" {
-			raw, derr := base64.StdEncoding.DecodeString(body.DataBase64)
-			if derr != nil || len(raw) == 0 {
-				writeErr(w, 400, "invalid file data")
+			raw, derr := decodeBase64File(body.DataBase64)
+			if derr != nil {
+				writeErr(w, 400, derr.Error())
 				return
 			}
 			stored, uerr := storeKYCFile(c.Sub, body.Kind, body.Filename, body.ContentType, raw)
@@ -194,7 +194,7 @@ func UploadCourierDocument(w http.ResponseWriter, r *http.Request) {
 			}
 			url = stored
 		} else if body.Kind != "vehicle" || body.Notes == nil {
-			writeErr(w, 400, "invalid file data")
+			writeErr(w, 400, "دادهٔ فایل نامعتبر است. دوباره بگیرید و ارسال کنید.")
 			return
 		}
 		p, perr := applyDocURL(c.Sub, body.Kind, url, body.Notes)
@@ -207,19 +207,19 @@ func UploadCourierDocument(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := r.ParseMultipartForm(maxMem); err != nil {
-		writeErr(w, 400, "invalid multipart upload")
+		writeErr(w, 400, "ارسال فایل ناموفق بود. حجم را کمتر کنید و دوباره بفرستید.")
 		return
 	}
 	kind := r.FormValue("kind")
 	file, hdr, err := r.FormFile("file")
 	if err != nil {
-		writeErr(w, 400, "file required")
+		writeErr(w, 400, "فایل برای ارسال پیدا نشد. دوباره بگیرید.")
 		return
 	}
 	defer file.Close()
 	raw, err := io.ReadAll(io.LimitReader(file, maxMem))
 	if err != nil || len(raw) == 0 {
-		writeErr(w, 400, "empty file")
+		writeErr(w, 400, "فایل خالی است. دوباره بگیرید.")
 		return
 	}
 	ct := hdr.Header.Get("Content-Type")
@@ -245,7 +245,7 @@ func storeKYCFile(userID, kind, filename, contentType string, data []byte) (stri
 	switch kind {
 	case "national_id", "national_id_back", "birth_cert", "selfie", "liveness", "guardian_letter", "vehicle":
 	default:
-		return "", errors.New("invalid document kind")
+		return "", errors.New("نوع مدرک نامعتبر است.")
 	}
 	ext := strings.ToLower(filepath.Ext(filename))
 	if ext == "" {
@@ -254,6 +254,8 @@ func storeKYCFile(userID, kind, filename, contentType string, data []byte) (stri
 			ext = ".png"
 		case strings.Contains(contentType, "webp"):
 			ext = ".webp"
+		case strings.Contains(contentType, "webm"):
+			ext = ".webm"
 		case strings.Contains(contentType, "mp4"), strings.Contains(contentType, "video"):
 			ext = ".mp4"
 		default:
@@ -263,7 +265,8 @@ func storeKYCFile(userID, kind, filename, contentType string, data []byte) (stri
 	path := fmt.Sprintf("%s/%s_%d%s", userID, kind, time.Now().UnixNano(), ext)
 	url, err := storage.Upload("kyc-documents", path, data)
 	if err != nil {
-		return "", fmt.Errorf("upload failed")
+		log.Printf("kyc store %s/%s: %v", userID, kind, err)
+		return "", errors.New("ارسال به سرور ناموفق بود. اتصال اینترنت را بررسی کنید و دوباره بفرستید.")
 	}
 	// Local fallback returns a filesystem path; expose a stable API media URL instead.
 	if !strings.HasPrefix(url, "http") {
@@ -277,27 +280,27 @@ func applyDocURL(userID, kind, url string, notes *string) (any, error) {
 	switch kind {
 	case "national_id":
 		if url == "" {
-			return nil, errors.New("invalid document kind")
+			return nil, errors.New("نوع مدرک نامعتبر است.")
 		}
 		patch.NationalIDPhoto = &url
 	case "national_id_back":
 		if url == "" {
-			return nil, errors.New("invalid document kind")
+			return nil, errors.New("نوع مدرک نامعتبر است.")
 		}
 		patch.NationalIDBack = &url
 	case "birth_cert":
 		if url == "" {
-			return nil, errors.New("invalid document kind")
+			return nil, errors.New("نوع مدرک نامعتبر است.")
 		}
 		patch.BirthCert = &url
 	case "selfie":
 		if url == "" {
-			return nil, errors.New("invalid document kind")
+			return nil, errors.New("نوع مدرک نامعتبر است.")
 		}
 		patch.Selfie = &url
 	case "liveness":
 		if url == "" {
-			return nil, errors.New("invalid document kind")
+			return nil, errors.New("نوع مدرک نامعتبر است.")
 		}
 		patch.Liveness = &url
 	case "vehicle":
@@ -309,10 +312,10 @@ func applyDocURL(userID, kind, url string, notes *string) (any, error) {
 			patch.VehicleNotes = &trimmed
 		}
 		if patch.Vehicle == nil && patch.VehicleNotes == nil {
-			return nil, errors.New("vehicle photo or notes required")
+			return nil, errors.New("عکس وسیله یا مشخصات آن لازم است")
 		}
 	default:
-		return nil, errors.New("invalid document kind")
+		return nil, errors.New("نوع مدرک نامعتبر است.")
 	}
 	return db.PatchCourierDocuments(context.Background(), dbPool(), userID, patch)
 }
@@ -330,7 +333,8 @@ func UploadGuardianLetter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	const maxMem = 12 << 20
+	const maxMem = 24 << 20
+	r.Body = http.MaxBytesReader(w, r.Body, maxMem+1<<20)
 	ctHeader := r.Header.Get("Content-Type")
 	if strings.HasPrefix(ctHeader, "application/json") {
 		var body struct {
@@ -339,12 +343,12 @@ func UploadGuardianLetter(w http.ResponseWriter, r *http.Request) {
 			DataBase64  string `json:"dataBase64"`
 		}
 		if jerr := json.NewDecoder(r.Body).Decode(&body); jerr != nil {
-			writeErr(w, 400, "invalid upload")
+			writeErr(w, 400, "درخواست آپلود ناقص است. دوباره تلاش کنید.")
 			return
 		}
-		raw, derr := base64.StdEncoding.DecodeString(body.DataBase64)
-		if derr != nil || len(raw) == 0 {
-			writeErr(w, 400, "invalid file data")
+		raw, derr := decodeBase64File(body.DataBase64)
+		if derr != nil {
+			writeErr(w, 400, derr.Error())
 			return
 		}
 		url, uerr := storeKYCFile(c.Sub, "guardian_letter", body.Filename, body.ContentType, raw)
@@ -357,18 +361,18 @@ func UploadGuardianLetter(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := r.ParseMultipartForm(maxMem); err != nil {
-		writeErr(w, 400, "invalid multipart upload")
+		writeErr(w, 400, "ارسال فایل ناموفق بود. حجم را کمتر کنید و دوباره بفرستید.")
 		return
 	}
 	file, hdr, err := r.FormFile("file")
 	if err != nil {
-		writeErr(w, 400, "file required")
+		writeErr(w, 400, "فایل برای ارسال پیدا نشد. دوباره بگیرید.")
 		return
 	}
 	defer file.Close()
 	raw, err := io.ReadAll(io.LimitReader(file, maxMem))
 	if err != nil || len(raw) == 0 {
-		writeErr(w, 400, "empty file")
+		writeErr(w, 400, "فایل خالی است. دوباره بگیرید.")
 		return
 	}
 	ct := hdr.Header.Get("Content-Type")

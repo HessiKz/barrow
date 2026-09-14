@@ -11,7 +11,7 @@ import {
   loadCourierKycDraft,
   saveCourierKycDraft,
 } from '@/lib/courier/kyc-draft';
-import { extensionForBlob, uploadGuardianLetter } from '@/lib/courier/kyc-media';
+import { extensionForBlob, kycErrorFa, uploadGuardianLetter } from '@/lib/courier/kyc-media';
 
 export default function CourierGuardianStep() {
   const router = useRouter();
@@ -105,7 +105,7 @@ export default function CourierGuardianStep() {
       setLetterUrl(url);
       setLetterName('رضایت‌نامه ثبت شد');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'آپلود رضایت‌نامه ناموفق بود');
+      setError(kycErrorFa(e));
     } finally {
       setUploading(false);
     }

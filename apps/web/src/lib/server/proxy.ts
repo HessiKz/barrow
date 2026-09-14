@@ -19,4 +19,19 @@ export async function proxyToApi(path: string, init: RequestInit = {}): Promise<
   return fetch(`${API_URL}${path}`, merged);
 }
 
+export async function proxyBinaryToApi(path: string, request: Request): Promise<Response> {
+  const store = await cookies();
+  const token = store.get('session')?.value;
+  const contentType = request.headers.get('content-type') ?? 'application/octet-stream';
+  const body = await request.arrayBuffer();
+  return fetch(`${API_URL}${path}`, {
+    method: request.method,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      'Content-Type': contentType,
+    },
+    body,
+  });
+}
+
 export { API_URL };

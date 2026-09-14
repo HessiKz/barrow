@@ -1,26 +1,15 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { proxyBinaryToApi } from '@/lib/server/proxy';
 
-const API_URL = process.env.API_URL ?? 'http://localhost:8080';
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
-    const store = await cookies();
-    const token = store.get('session')?.value;
-    const contentType = request.headers.get('content-type') ?? 'application/json';
-    const body = await request.arrayBuffer();
-
-    const res = await fetch(`${API_URL}/api/courier/kyc/upload`, {
-      method: 'POST',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        'Content-Type': contentType,
-      },
-      body,
-    });
-    const data = await res.json();
+    const res = await proxyBinaryToApi('/api/courier/kyc/upload', request);
+    const data = await res.json().catch(() => ({ error: 'پاسخ سرور خوانده نشد.' }));
     return NextResponse.json(data, { status: res.status });
   } catch {
-    return NextResponse.json({ error: 'Service unavailable' }, { status: 503 });
+    return NextResponse.json({ error: 'ارتباط با سرور برقرار نشد. کمی بعد دوباره تلاش کنید.' }, { status: 503 });
   }
 }

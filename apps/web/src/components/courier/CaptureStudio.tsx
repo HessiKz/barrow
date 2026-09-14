@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { toPersianDigits } from '@barrow/types';
+import { compressImage } from '@/lib/courier/kyc-compress';
 
 gsap.registerPlugin(useGSAP);
 
@@ -24,6 +25,7 @@ type Phase = 'live' | 'review';
 
 const MIN_VIDEO_MS = 10_000;
 const MAX_VIDEO_MS = 15_000;
+const SQUARE_PX = 512;
 
 export function CaptureStudio({
   open,
@@ -54,13 +56,11 @@ export function CaptureStudio({
   const tickRef = useRef<number | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const recRafRef = useRef(0);
+  const recCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const step = steps[index];
-
-  const stopStream = useCallback(() => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-  }, []);
 
   const stopTicker = () => {
     if (tickRef.current) {
@@ -69,15 +69,33 @@ export function CaptureStudio({
     }
   };
 
+  const stopRecLoop = () => {
+    if (recRafRef.current) {
+      cancelAnimationFrame(recRafRef.current);
+      recRafRef.current = 0;
+    }
+    recCanvasRef.current?.remove();
+    recCanvasRef.current = null;
+  };
+
+  const stopStream = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    stopRecLoop();
+  }, []);
+
   const startCamera = useCallback(async (facing: CaptureFacing, withAudio: boolean) => {
     stopStream();
     setError('');
     const tryConstraints = async (c: MediaStreamConstraints) => navigator.mediaDevices.getUserMedia(c);
+    const square = withAudio;
     let stream: MediaStream;
     try {
       stream = await tryConstraints({
         audio: withAudio,
-        video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: square
+          ? { facingMode: { ideal: facing }, width: { ideal: 720 }, height: { ideal: 720 }, aspectRatio: { ideal: 1 } }
+          : { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
       });
     } catch {
       stream = await tryConstraints({ audio: withAudio, video: true });
@@ -99,6 +117,7 @@ export function CaptureStudio({
     setBlob(null);
     setRecording(false);
     setElapsed(0);
+    setError('');
     void startCamera(step.facing, step.shape === 'video').catch(() => {
       setError('دسترسی به دوربین داده نشد. لطفاً مجوز دوربین را در مرورگر فعال کنید.');
     });
@@ -134,14 +153,26 @@ export function CaptureStudio({
   useGSAP(
     () => {
       if (!open || !overlayRef.current || !sheetRef.current) return;
-      gsap.fromTo(overlayRef.current, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: 'power2.out' });
+      gsap.fromTo(overlayRef.current, { opacity: 0 }, { opacity: 1, duration: 0.22, ease: 'power2.out' });
       gsap.fromTo(
         sheetRef.current,
-        { y: 36, scale: 0.97, opacity: 0 },
-        { y: 0, scale: 1, opacity: 1, duration: 0.42, ease: 'power3.out' },
+        { y: 28, scale: 0.985, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.4, ease: 'power3.out' },
       );
     },
     { dependencies: [open] },
+  );
+
+  useGSAP(
+    () => {
+      if (!open || !stageRef.current) return;
+      gsap.fromTo(
+        stageRef.current,
+        { autoAlpha: 0, x: 18 },
+        { autoAlpha: 1, x: 0, duration: 0.36, ease: 'power3.out' },
+      );
+    },
+    { dependencies: [open, index, phase] },
   );
 
   const capturePhoto = async () => {
@@ -152,7 +183,9 @@ export function CaptureStudio({
     setBusy(true);
     try {
       const snapped = cropFromOverlay(video, viewport, frame, step?.shape === 'circle');
-      const file = await canvasToBlob(snapped);
+      const raw = await canvasToBlob(snapped);
+      const maxEdge = step?.shape === 'circle' ? 720 : 1400;
+      const file = await compressImage(raw, maxEdge);
       setBlob(file);
       setPreview(URL.createObjectURL(file));
       setPhase('review');
@@ -165,33 +198,88 @@ export function CaptureStudio({
 
   const startRecording = () => {
     const stream = streamRef.current;
-    if (!stream || recording) return;
+    const video = videoRef.current;
+    if (!stream || !video || recording) return;
+    setError('');
+    stopRecLoop();
+
+    const canvas = document.createElement('canvas');
+    canvas.width = SQUARE_PX;
+    canvas.height = SQUARE_PX;
+    canvas.setAttribute('aria-hidden', 'true');
+    Object.assign(canvas.style, { position: 'fixed', left: '-9999px', width: '1px', height: '1px' });
+    document.body.appendChild(canvas);
+    recCanvasRef.current = canvas;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) {
+      setError('ضبط ویدیو در این مرورگر پشتیبانی نمی‌شود.');
+      return;
+    }
+
+    const paint = () => {
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      if (vw && vh) {
+        const side = Math.min(vw, vh);
+        const sx = (vw - side) / 2;
+        const sy = (vh - side) / 2;
+        ctx.drawImage(video, sx, sy, side, side, 0, 0, SQUARE_PX, SQUARE_PX);
+      }
+      recRafRef.current = requestAnimationFrame(paint);
+    };
+    paint();
+
+    let recStream: MediaStream;
+    try {
+      recStream = canvas.captureStream(15);
+    } catch {
+      recStream = new MediaStream(stream.getVideoTracks());
+    }
+    const audio = stream.getAudioTracks()[0];
+    if (audio && recStream.getAudioTracks().length === 0) {
+      recStream.addTrack(audio);
+    }
+
     const mime = pickRecorderMime();
-    const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    const options: MediaRecorderOptions = {
+      videoBitsPerSecond: 420_000,
+      audioBitsPerSecond: 32_000,
+    };
+    if (mime) options.mimeType = mime;
+    let rec: MediaRecorder;
+    try {
+      rec = new MediaRecorder(recStream, options);
+    } catch {
+      rec = new MediaRecorder(recStream);
+    }
     chunksRef.current = [];
     rec.ondataavailable = (e) => {
       if (e.data.size) chunksRef.current.push(e.data);
     };
     rec.onstop = () => {
       stopTicker();
+      stopRecLoop();
       setRecording(false);
       const type = rec.mimeType || 'video/webm';
       const file = new Blob(chunksRef.current, { type });
+      if (!file.size) {
+        setError('ویدیو خالی ضبط شد. دوباره تلاش کنید.');
+        setPhase('live');
+        return;
+      }
       setBlob(file);
       setPreview(URL.createObjectURL(file));
       setPhase('review');
     };
     recorderRef.current = rec;
-    rec.start(200);
+    rec.start(250);
     setRecording(true);
     setElapsed(0);
     const started = Date.now();
     tickRef.current = window.setInterval(() => {
       const ms = Date.now() - started;
       setElapsed(ms);
-      if (ms >= MAX_VIDEO_MS) {
-        rec.stop();
-      }
+      if (ms >= MAX_VIDEO_MS) rec.stop();
     }, 80);
   };
 
@@ -217,6 +305,7 @@ export function CaptureStudio({
   const progress = Math.min(1, elapsed / MAX_VIDEO_MS);
   const canStop = elapsed >= MIN_VIDEO_MS;
   const secs = Math.max(0, Math.ceil((MAX_VIDEO_MS - elapsed) / 1000));
+  const squareView = step.shape === 'video' || step.shape === 'circle';
 
   return createPortal(
     <div ref={overlayRef} className="bx-cam-ov" dir="rtl">
@@ -239,39 +328,41 @@ export function CaptureStudio({
 
         {error ? <div className="bx-cam-err">{error}</div> : null}
 
-        <div ref={viewportRef} className={`bx-cam-view is-${step.shape}`}>
-          {phase === 'review' && preview ? (
-            step.shape === 'video' ? (
-              <video className="bx-cam-media" src={preview} controls playsInline />
+        <div ref={stageRef} className="bx-cam-stage">
+          <div ref={viewportRef} className={`bx-cam-view is-${step.shape}${squareView ? ' is-square' : ''}`}>
+            {phase === 'review' && preview ? (
+              step.shape === 'video' ? (
+                <video className="bx-cam-media" src={preview} controls playsInline />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="bx-cam-media" src={preview} alt="" />
+              )
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="bx-cam-media" src={preview} alt="" />
-            )
-          ) : (
-            <video ref={videoRef} className="bx-cam-media" autoPlay playsInline muted />
-          )}
-          {phase === 'live' ? (
-            <>
-              <div
-                ref={frameRef}
-                className={`bx-cam-frame is-${step.shape}${recording ? ' is-rec' : ''}`}
-              />
-              {step.shape === 'rect' ? <div className="bx-cam-brackets" aria-hidden /> : null}
-              {step.shape === 'circle' ? <div className="bx-cam-ring" aria-hidden /> : null}
-              {recording ? (
-                <div className="bx-cam-recpulse">REC {toPersianDigits(String(Math.min(15, Math.floor(elapsed / 1000))))}ث</div>
-              ) : null}
-            </>
-          ) : null}
+              <video ref={videoRef} className="bx-cam-media" autoPlay playsInline muted />
+            )}
+            {phase === 'live' ? (
+              <>
+                <div
+                  ref={frameRef}
+                  className={`bx-cam-frame is-${step.shape}${recording ? ' is-rec' : ''}`}
+                />
+                {step.shape === 'rect' ? <div className="bx-cam-brackets" aria-hidden /> : null}
+                {step.shape === 'circle' ? <div className="bx-cam-ring" aria-hidden /> : null}
+                {recording ? (
+                  <div className="bx-cam-recpulse">REC {toPersianDigits(String(Math.min(15, Math.floor(elapsed / 1000))))}ث</div>
+                ) : null}
+                {step.script ? (
+                  <div className="bx-cam-script-ov">
+                    <span>این متن را با صدای واضح بخوانید</span>
+                    {step.script}
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+          </div>
         </div>
 
         <p className="bx-cam-hint">{step.hint}</p>
-        {step.script ? (
-          <blockquote className="bx-cam-script">
-            <span>این متن را با صدای واضح بخوانید</span>
-            {step.script}
-          </blockquote>
-        ) : null}
 
         <div className="bx-cam-actions">
           {phase === 'review' ? (
@@ -299,12 +390,12 @@ export function CaptureStudio({
               </button>
             ) : (
               <button type="button" className="bx-cam-shutter" onClick={startRecording}>
-                شروع ضبط
+                شروع ضبط مربعی
               </button>
             )
           ) : (
             <button type="button" className="bx-cam-shutter" onClick={capturePhoto} disabled={busy}>
-              {busy ? 'در حال ثبت…' : 'ثبت تصویر'}
+              {busy ? 'در حال فشرده‌سازی…' : 'ثبت تصویر'}
             </button>
           )}
         </div>
@@ -317,8 +408,8 @@ export function CaptureStudio({
 
 function pickRecorderMime() {
   const candidates = [
-    'video/webm;codecs=vp9,opus',
     'video/webm;codecs=vp8,opus',
+    'video/webm;codecs=vp9,opus',
     'video/webm',
     'video/mp4',
   ];
@@ -368,50 +459,56 @@ function cropFromOverlay(
 
 function canvasToBlob(canvas: HTMLCanvasElement) {
   return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), 'image/jpeg', 0.92);
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), 'image/jpeg', 0.9);
   });
 }
 
 const captureCss = `
   .bx-cam-ov {
     position: fixed; inset: 0; z-index: 90;
-    background: color-mix(in srgb, #07141f 72%, transparent);
+    background: color-mix(in srgb, #07141f 78%, transparent);
     backdrop-filter: blur(10px);
-    display: flex; align-items: center; justify-content: center;
-    padding: 12px;
+    display: flex; align-items: stretch; justify-content: center;
   }
   .bx-cam-sheet {
     width: min(430px, 100%);
+    height: 100dvh;
     max-height: 100dvh;
-    overflow: auto;
+    overflow: hidden;
+    display: flex; flex-direction: column;
     background: linear-gradient(180deg, #0b2233 0%, #12354d 100%);
     color: #e8f4fc;
-    border-radius: 28px;
-    padding: 14px 14px 18px;
-    border: 1px solid color-mix(in srgb, #72c6f4 28%, transparent);
-    box-shadow: 0 28px 70px rgba(7,20,31,.45);
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
   }
-  .bx-cam-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  .bx-cam-kicker { font-size: .68rem; font-weight: 800; color: #72c6f4; letter-spacing: .06em; }
-  .bx-cam-head h2 { margin: 4px 0 0; font-size: 1.05rem; font-weight: 900; }
+  .bx-cam-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-shrink: 0; }
+  .bx-cam-kicker { font-size: .64rem; font-weight: 800; color: #72c6f4; letter-spacing: .06em; }
+  .bx-cam-head h2 { margin: 2px 0 0; font-size: .98rem; font-weight: 900; line-height: 1.25; }
   .bx-cam-x {
     width: 36px; height: 36px; border: none; border-radius: 12px; cursor: pointer;
-    background: rgba(255,255,255,.08); color: #e8f4fc; font-size: 1.3rem;
+    background: rgba(255,255,255,.08); color: #e8f4fc; font-size: 1.3rem; flex-shrink: 0;
   }
-  .bx-cam-dots { display: flex; gap: 6px; margin: 10px 0 12px; }
+  .bx-cam-dots { display: flex; gap: 6px; margin: 8px 0 8px; flex-shrink: 0; }
   .bx-cam-dot { width: 8px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.22); }
-  .bx-cam-dot.is-on { width: 22px; background: #72c6f4; }
+  .bx-cam-dot.is-on { width: 22px; background: #72c6f4; transition: width .35s cubic-bezier(.22,1,.36,1); }
   .bx-cam-dot.is-done { background: #4A7C59; }
   .bx-cam-err {
     background: rgba(160,69,69,.18); color: #ffd4d4; border-radius: 12px;
-    padding: 8px 10px; font-size: .78rem; font-weight: 700; margin-bottom: 10px;
+    padding: 7px 10px; font-size: .74rem; font-weight: 700; margin-bottom: 8px; flex-shrink: 0;
+  }
+  .bx-cam-stage {
+    flex: 1 1 auto; min-height: 0; display: grid; place-items: center;
   }
   .bx-cam-view {
     position: relative; overflow: hidden; background: #041018;
-    border-radius: 22px; aspect-ratio: 3/4; isolation: isolate;
+    border-radius: 22px; isolation: isolate; width: 100%; height: 100%;
   }
-  .bx-cam-view.is-rect { aspect-ratio: 3/4; }
-  .bx-cam-view.is-circle, .bx-cam-view.is-video { aspect-ratio: 3/4; }
+  .bx-cam-view.is-square {
+    width: min(100%, 100%);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    max-height: 100%;
+  }
   .bx-cam-media { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bx-cam-frame {
     position: absolute; pointer-events: none; z-index: 2;
@@ -419,27 +516,21 @@ const captureCss = `
     border: 2px solid rgba(114,198,244,.9);
   }
   .bx-cam-frame.is-rect {
-    left: 8%; right: 8%; top: 22%; height: 36%;
+    left: 7%; right: 7%; top: 18%; height: 38%;
     border-radius: 16px;
-    animation: bxCamPulse 2.4s ease-in-out infinite;
   }
   .bx-cam-frame.is-circle {
     width: 72%; aspect-ratio: 1; height: auto;
-    left: 14%; top: 16%;
+    left: 14%; top: 14%;
     border-radius: 50%;
-    animation: bxCamPulse 2.4s ease-in-out infinite;
   }
   .bx-cam-frame.is-video {
-    width: 78%; aspect-ratio: 1; left: 11%; top: 12%;
-    border-radius: 50%;
+    inset: 0; border-radius: 22px; border-width: 0;
+    box-shadow: none;
   }
   .bx-cam-frame.is-rec { border-color: #ff6b6b; }
-  @keyframes bxCamPulse {
-    0%, 100% { box-shadow: 0 0 0 999px rgba(4,16,24,.55), 0 0 0 0 rgba(114,198,244,.35); }
-    50% { box-shadow: 0 0 0 999px rgba(4,16,24,.55), 0 0 0 10px rgba(114,198,244,0); }
-  }
   .bx-cam-brackets {
-    position: absolute; inset: 20% 6% 40% 6%; pointer-events: none; z-index: 3;
+    position: absolute; inset: 16% 5% 42% 5%; pointer-events: none; z-index: 3;
     background:
       linear-gradient(#72c6f4,#72c6f4) top left / 22px 3px no-repeat,
       linear-gradient(#72c6f4,#72c6f4) top left / 3px 22px no-repeat,
@@ -449,35 +540,32 @@ const captureCss = `
       linear-gradient(#72c6f4,#72c6f4) bottom left / 3px 22px no-repeat,
       linear-gradient(#72c6f4,#72c6f4) bottom right / 22px 3px no-repeat,
       linear-gradient(#72c6f4,#72c6f4) bottom right / 3px 22px no-repeat;
-    animation: bxCamBrackets 1.8s ease-in-out infinite;
-  }
-  @keyframes bxCamBrackets {
-    0%, 100% { opacity: .55; transform: scale(.98); }
-    50% { opacity: 1; transform: scale(1); }
   }
   .bx-cam-ring {
-    position: absolute; left: 10%; top: 12%; width: 80%; aspect-ratio: 1;
+    position: absolute; left: 10%; top: 10%; width: 80%; aspect-ratio: 1;
     border-radius: 50%; border: 1px dashed rgba(232,244,252,.35); pointer-events: none; z-index: 3;
-    animation: bxCamSpin 12s linear infinite;
   }
-  @keyframes bxCamSpin { to { transform: rotate(360deg); } }
   .bx-cam-recpulse {
-    position: absolute; top: 12px; left: 12px; z-index: 4;
+    position: absolute; top: 10px; left: 10px; z-index: 4;
     background: #c44545; color: #fff; font-size: .68rem; font-weight: 800;
     padding: 4px 8px; border-radius: 999px;
-    animation: bxCamBlink 1s ease-in-out infinite;
   }
-  @keyframes bxCamBlink { 50% { opacity: .45; } }
-  .bx-cam-hint { margin: 10px 2px 0; font-size: .78rem; line-height: 1.55; color: rgba(232,244,252,.78); }
-  .bx-cam-script {
-    margin: 10px 0 0; padding: 12px 14px; border-radius: 16px;
-    background: rgba(114,198,244,.12); border: 1px solid rgba(114,198,244,.28);
-    font-size: .84rem; font-weight: 800; line-height: 1.7; color: #e8f4fc;
+  .bx-cam-script-ov {
+    position: absolute; inset-inline: 10px; bottom: 10px; z-index: 4;
+    padding: 8px 10px; border-radius: 14px;
+    background: color-mix(in srgb, #07141f 72%, transparent);
+    backdrop-filter: blur(8px);
+    font-size: .74rem; font-weight: 800; line-height: 1.55; color: #e8f4fc;
+    max-height: 38%; overflow: hidden;
   }
-  .bx-cam-script span {
-    display: block; font-size: .68rem; font-weight: 700; color: #72c6f4; margin-bottom: 4px;
+  .bx-cam-script-ov span {
+    display: block; font-size: .62rem; font-weight: 700; color: #72c6f4; margin-bottom: 3px;
   }
-  .bx-cam-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .bx-cam-hint {
+    margin: 8px 2px 0; font-size: .72rem; line-height: 1.4; color: rgba(232,244,252,.78);
+    flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bx-cam-actions { display: flex; gap: 8px; margin-top: 10px; flex-shrink: 0; }
   .bx-cam-btn {
     flex: 1; border: none; border-radius: 14px; padding: 12px 10px; cursor: pointer;
     font-family: inherit; font-weight: 800; font-size: .84rem;
@@ -485,9 +573,9 @@ const captureCss = `
   .bx-cam-btn.primary { background: #1677bb; color: #f8fcff; }
   .bx-cam-btn.ghost { background: rgba(255,255,255,.08); color: #e8f4fc; }
   .bx-cam-shutter {
-    width: 100%; border: none; border-radius: 18px; padding: 14px 12px;
+    width: 100%; border: none; border-radius: 18px; padding: 13px 12px;
     background: #1677bb; color: #f8fcff; font-family: inherit; font-weight: 900;
-    font-size: .95rem; cursor: pointer; position: relative;
+    font-size: .92rem; cursor: pointer; position: relative;
     box-shadow: 0 12px 28px rgba(22,119,187,.35);
   }
   .bx-cam-shutter:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
@@ -501,5 +589,6 @@ const captureCss = `
   }
   .bx-cam-ring-svg circle:last-child {
     stroke: #fff; stroke-dasharray: 201; stroke-linecap: round;
+    transition: stroke-dashoffset .08s linear;
   }
 `;
