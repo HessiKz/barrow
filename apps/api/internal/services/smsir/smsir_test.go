@@ -3,6 +3,7 @@ package smsir
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -150,6 +151,46 @@ type failTransport struct{ t *testing.T }
 func (f failTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	f.t.Fatal("sandbox live send must not call sms.ir")
 	return nil, nil
+}
+
+func TestSendOTPFallsBackToBulkWhenNoTemplate(t *testing.T) {
+	var bulk map[string]any
+	var bulkPath string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "templates"):
+			_, _ = w.Write([]byte(`{"status":1,"data":[]}`))
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "line"):
+			_, _ = w.Write([]byte(`{"status":1,"data":[3000536446,30002108028668]}`))
+		case r.Method == http.MethodPost && strings.Contains(r.URL.Path, "send/bulk"):
+			bulkPath = r.URL.Path
+			raw, _ := io.ReadAll(r.Body)
+			_ = json.Unmarshal(raw, &bulk)
+			_, _ = w.Write([]byte(`{"status":1,"data":{"packId":"p","cost":1}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	c := &Client{APIKey: "k", BaseURL: srv.URL, HTTP: srv.Client()}
+	if err := c.SendOTP(context.Background(), "09055961896", "654321"); err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	if !strings.Contains(bulkPath, "send/bulk") {
+		t.Fatalf("path=%q", bulkPath)
+	}
+	if bulk["messageText"] == nil || !strings.Contains(fmt.Sprint(bulk["messageText"]), "654321") {
+		t.Fatalf("message=%v", bulk["messageText"])
+	}
+	mobiles, _ := bulk["mobiles"].([]any)
+	if len(mobiles) != 1 || mobiles[0] != "09055961896" {
+		t.Fatalf("mobiles=%v", bulk["mobiles"])
+	}
+	if int64(bulk["lineNumber"].(float64)) != 3000536446 {
+		t.Fatalf("line=%v", bulk["lineNumber"])
+	}
 }
 
 func TestSendOTPRejectsLiveSandboxTemplate(t *testing.T) {

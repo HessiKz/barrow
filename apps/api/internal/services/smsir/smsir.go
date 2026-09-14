@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -39,6 +40,7 @@ type Client struct {
 	BaseURL    string
 	TemplateID int
 	ParamName  string
+	LineNumber int64
 	HTTP       *http.Client
 }
 
@@ -62,6 +64,11 @@ func NewFromEnv() *Client {
 	if raw := strings.TrimSpace(os.Getenv("SMS_IR_TEMPLATE_ID")); raw != "" {
 		if id, err := strconv.Atoi(raw); err == nil {
 			c.TemplateID = id
+		}
+	}
+	if raw := strings.TrimSpace(os.Getenv("SMS_IR_LINE_NUMBER")); raw != "" {
+		if n, err := strconv.ParseInt(raw, 10, 64); err == nil {
+			c.LineNumber = n
 		}
 	}
 	return c
@@ -88,19 +95,29 @@ func (c *Client) SendOTP(ctx context.Context, phone, code string) error {
 	}
 	if templateID == 0 {
 		id, name, err := c.resolveTemplate(ctx)
-		if err != nil {
-			return err
+		if err == nil && id != 0 {
+			templateID = id
+			if name != "" {
+				param = name
+			}
+			c.TemplateID = templateID
+			c.ParamName = param
 		}
-		templateID = id
-		if name != "" {
-			param = name
+	}
+	if templateID != 0 {
+		if c.liveSandbox(templateID) {
+			return ErrSandbox
 		}
-		c.TemplateID = templateID
-		c.ParamName = param
+		if err := c.sendVerify(ctx, phone, code, templateID, param); err == nil {
+			return nil
+		} else {
+			log.Printf("smsir verify failed, trying bulk: %v", err)
+		}
 	}
-	if c.liveSandbox(templateID) {
-		return ErrSandbox
-	}
+	return c.sendBulkOTP(ctx, phone, code)
+}
+
+func (c *Client) sendVerify(ctx context.Context, phone, code string, templateID int, param string) error {
 	body := map[string]any{
 		"mobile":     phone,
 		"templateId": templateID,
@@ -115,6 +132,102 @@ func (c *Client) SendOTP(ctx context.Context, phone, code string) error {
 	}
 	log.Printf("smsir otp sent to %s", phone)
 	return nil
+}
+
+func (c *Client) sendBulkOTP(ctx context.Context, phone, code string) error {
+	lines, err := c.resolveLines(ctx)
+	if err != nil {
+		return err
+	}
+	msg := "کد تایید بارو: " + code
+	var last error
+	for _, line := range lines {
+		status, _, err := c.postJSON(ctx, "/send/bulk", map[string]any{
+			"lineNumber":  line,
+			"messageText": msg,
+			"mobiles":     []string{phone},
+		})
+		if err != nil {
+			last = err
+			continue
+		}
+		if status != 1 {
+			last = fmt.Errorf("sms.ir bulk status %d", status)
+			continue
+		}
+		log.Printf("smsir otp sent to %s via line %d", phone, line)
+		return nil
+	}
+	if last == nil {
+		last = fmt.Errorf("sms.ir: no usable line")
+	}
+	return last
+}
+
+func (c *Client) resolveLines(ctx context.Context) ([]int64, error) {
+	var lines []int64
+	if c.LineNumber != 0 {
+		lines = append(lines, c.LineNumber)
+	}
+	status, raw, err := c.getJSON(ctx, "/line")
+	if err == nil && status == 1 {
+		for _, n := range parseInt64List(raw) {
+			if n == 0 {
+				continue
+			}
+			dup := false
+			for _, have := range lines {
+				if have == n {
+					dup = true
+					break
+				}
+			}
+			if !dup {
+				lines = append(lines, n)
+			}
+		}
+	}
+	if len(lines) == 0 {
+		if err != nil {
+			return nil, err
+		}
+		return nil, fmt.Errorf("sms.ir: no line numbers")
+	}
+	sort.SliceStable(lines, func(i, j int) bool {
+		return digitLen(lines[i]) < digitLen(lines[j])
+	})
+	return lines, nil
+}
+
+func digitLen(n int64) int {
+	if n < 0 {
+		n = -n
+	}
+	if n == 0 {
+		return 1
+	}
+	d := 0
+	for n > 0 {
+		n /= 10
+		d++
+	}
+	return d
+}
+
+func parseInt64List(raw json.RawMessage) []int64 {
+	var nums []int64
+	if err := json.Unmarshal(raw, &nums); err == nil {
+		return nums
+	}
+	var floats []float64
+	if err := json.Unmarshal(raw, &floats); err != nil {
+		return nil
+	}
+	out := make([]int64, 0, len(floats))
+	for _, f := range floats {
+		out = append(out, int64(f))
+	}
+	return out
 }
 
 func (c *Client) liveSandbox(templateID int) bool {
