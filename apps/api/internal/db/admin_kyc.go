@@ -63,6 +63,8 @@ func ListKYCQueue(ctx context.Context, pool *pgxpool.Pool, status string) ([]KYC
 		where = " WHERE cp.kyc_status=$1"
 		args = append(args, status)
 	}
+	// LEFT JOIN guardian_consents leaves otp_verified NULL for adult couriers;
+	// COALESCE so pgx can scan into bool (NULL → false).
 	rows, err := pool.Query(ctx, `
 		SELECT cp.user_id, u.full_name, u.phone, cp.tier::text,
 		       cp.national_id_number, cp.foreign_national_code, cp.kyc_status::text,
@@ -70,7 +72,8 @@ func ListKYCQueue(ctx context.Context, pool *pgxpool.Pool, status string) ([]KYC
 		       cp.selfie_photo_url, cp.liveness_video_url,
 		       cp.vehicle_photo_url, cp.vehicle_notes,
 		       u.birth_date,
-		       g.guardian_full_name, g.guardian_national_id, g.guardian_mobile, g.otp_verified, g.letter_url
+		       g.guardian_full_name, g.guardian_national_id, g.guardian_mobile,
+		       COALESCE(g.otp_verified, false), g.letter_url
 		FROM courier_profiles cp
 		JOIN users u ON u.id = cp.user_id
 		LEFT JOIN guardian_consents g ON g.user_id = cp.user_id`+where+`
