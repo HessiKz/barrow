@@ -13,6 +13,7 @@ import (
 	"github.com/barrow/api/internal/db"
 	"github.com/barrow/api/internal/services/kavenegar"
 	"github.com/barrow/api/internal/services/otp"
+	"github.com/barrow/api/internal/services/smsir"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5"
 )
@@ -73,7 +74,13 @@ func RequestOTP(w http.ResponseWriter, r *http.Request) {
 	code := otp.GenerateOTP()
 	otp.DefaultStore.Insert(body.Phone, code, body.Purpose, time.Now().Add(2*time.Minute))
 
-	if err := kavenegar.SendOTP(body.Phone, code); err != nil {
+	if smsir.Configured() {
+		if err := smsir.SendOTP(r.Context(), body.Phone, code); err != nil {
+			log.Printf("smsir send failed: %v", err)
+			writeErr(w, http.StatusBadGateway, "ارسال پیامک ناموفق بود. بعداً دوباره تلاش کنید.")
+			return
+		}
+	} else if err := kavenegar.SendOTP(body.Phone, code); err != nil {
 		log.Printf("kavenegar send failed (dev continues): %v", err)
 	}
 

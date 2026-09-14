@@ -163,11 +163,13 @@ func GetProfile(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 404, "user not found")
 		return
 	}
+	hasPassword, _ := db.UserHasPassword(context.Background(), dbPool(), c.Sub)
 	out := map[string]any{
-		"id":       u.ID,
-		"phone":    u.Phone,
-		"role":     u.Role,
-		"fullName": u.FullName,
+		"id":          u.ID,
+		"phone":       u.Phone,
+		"role":        u.Role,
+		"fullName":    u.FullName,
+		"hasPassword": hasPassword,
 	}
 	if u.Role == "courier" || c.Role == "courier" {
 		if p, perr := db.GetCourierProfile(context.Background(), dbPool(), c.Sub); perr == nil {

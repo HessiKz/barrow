@@ -5,6 +5,7 @@ import { useRouter } from '@/lib/motion/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { toPersianDigits } from '@barrow/types';
+import { PasswordCard } from '@/components/auth/PasswordCard';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -45,6 +46,8 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+
+        <PasswordCard hasPassword={!!user?.hasPassword} />
 
         <div className="bx-list">
           <Link href="/customer/support" className="bx-row">

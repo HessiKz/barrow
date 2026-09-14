@@ -31,6 +31,8 @@ func main() {
 	})
 	r.Get("/api/auth/me", handlers.GetProfile)
 	r.Put("/api/auth/profile", handlers.UpdateProfile)
+	r.Post("/api/auth/password-login", handlers.PasswordLogin)
+	r.Put("/api/auth/password", handlers.SetPassword)
 	r.Post("/api/otp/request", handlers.RequestOTP)
 	r.Post("/api/otp/verify", handlers.VerifyOTP)
 	r.Get("/api/maps/search", handlers.SearchAddress)

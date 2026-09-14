@@ -1738,6 +1738,43 @@ body {
   cursor: pointer;
   padding: 0;
 }
+.bx-auth-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 4px 0 16px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--cream-100);
+  border: 1px solid var(--cream-300);
+}
+.bx-auth-mode {
+  border: none;
+  border-radius: 10px;
+  padding: 10px 8px;
+  background: transparent;
+  color: var(--ink-500);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bx-auth-mode.is-active {
+  background: var(--cream-50);
+  color: var(--accent-600);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ink-900) 8%, transparent);
+}
+.bx-auth-ok {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--success, #1a7f4c) 12%, var(--cream-50));
+  color: var(--success, #1a7f4c);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.6;
+}
 
 .bx-track-shell {
   position: relative;

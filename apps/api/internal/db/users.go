@@ -10,6 +10,42 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// UserAuth is a user row plus the password hash (never JSON-serialized).
+type UserAuth struct {
+	types.User
+	PasswordHash string
+}
+
+func scanUserAuth(row pgx.Row) (*UserAuth, error) {
+	u := &UserAuth{}
+	err := row.Scan(&u.ID, &u.Phone, &u.Role, &u.FullName, &u.IsActive, &u.PhoneVerified, &u.CreatedAt, &u.PasswordHash)
+	if err != nil {
+		return nil, err
+	}
+	return u, nil
+}
+
+const userAuthSelect = `SELECT id, phone, role, full_name, is_active, phone_verified, created_at, COALESCE(password_hash, '') FROM users`
+
+func GetUserAuthByPhone(ctx context.Context, pool *pgxpool.Pool, phone string) (*UserAuth, error) {
+	return scanUserAuth(pool.QueryRow(ctx, userAuthSelect+` WHERE phone = $1`, phone))
+}
+
+func GetUserAuthByID(ctx context.Context, pool *pgxpool.Pool, id string) (*UserAuth, error) {
+	return scanUserAuth(pool.QueryRow(ctx, userAuthSelect+` WHERE id = $1`, id))
+}
+
+func SetUserPasswordHash(ctx context.Context, pool *pgxpool.Pool, userID, hash string) error {
+	_, err := pool.Exec(ctx, `UPDATE users SET password_hash=$1 WHERE id=$2`, hash, userID)
+	return err
+}
+
+func UserHasPassword(ctx context.Context, pool *pgxpool.Pool, userID string) (bool, error) {
+	var has bool
+	err := pool.QueryRow(ctx, `SELECT COALESCE(password_hash, '') <> '' FROM users WHERE id=$1`, userID).Scan(&has)
+	return has, err
+}
+
 func GetUser(ctx context.Context, pool *pgxpool.Pool, phone string) (*types.User, error) {
 	row := pool.QueryRow(ctx, `SELECT id, phone, role, full_name, is_active, phone_verified, created_at FROM users WHERE phone = $1`, phone)
 	u := &types.User{}
