@@ -2,7 +2,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE NULL;
 
 CREATE TABLE IF NOT EXISTS guardian_consents (
   id BIGSERIAL PRIMARY KEY,
-  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   guardian_full_name TEXT NOT NULL,
   guardian_national_id TEXT NULL,
   guardian_mobile TEXT NOT NULL,
