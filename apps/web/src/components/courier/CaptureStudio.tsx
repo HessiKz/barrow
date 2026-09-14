@@ -6,6 +6,8 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { toPersianDigits } from '@barrow/types';
 import { compressImage } from '@/lib/courier/kyc-compress';
+import { attachLiveStream, assertBlobPlayable, pauseLivePreview } from '@/lib/courier/kyc-playback';
+import { KycPlaybackVideo } from '@/components/courier/KycPlaybackVideo';
 
 gsap.registerPlugin(useGSAP);
 
@@ -107,9 +109,7 @@ export function CaptureStudio({
     streamRef.current = stream;
     const el = videoRef.current;
     if (el) {
-      el.srcObject = stream;
-      el.muted = true;
-      el.playsInline = true;
+      attachLiveStream(el, stream);
       await el.play().catch(() => undefined);
     }
   }, [stopStream]);
@@ -144,13 +144,15 @@ export function CaptureStudio({
   }, [open, stopStream]);
 
   useEffect(() => {
-    if (phase !== 'live') return;
     const el = videoRef.current;
     const stream = streamRef.current;
-    if (!el || !stream) return;
-    el.srcObject = stream;
-    el.muted = true;
-    el.playsInline = true;
+    if (!el) return;
+    if (phase !== 'live') {
+      pauseLivePreview(el);
+      return;
+    }
+    if (!stream) return;
+    attachLiveStream(el, stream);
     void el.play().catch(() => undefined);
   }, [phase, index]);
 
@@ -252,9 +254,13 @@ export function CaptureStudio({
         setPhase('live');
         return;
       }
-      setBlob(file);
-      setPreview(URL.createObjectURL(file));
-      setPhase('review');
+      void assertBlobPlayable(file)
+        .catch(() => undefined)
+        .then(() => {
+          setBlob(file);
+          setPreview(URL.createObjectURL(file));
+          setPhase('review');
+        });
     };
     recorderRef.current = rec;
     rec.start();
@@ -322,16 +328,22 @@ export function CaptureStudio({
 
         <div ref={stageRef} className="bx-cam-stage">
           <div ref={viewportRef} className={`bx-cam-view is-${step.shape}${squareView ? ' is-square' : ''}`}>
-            {phase === 'review' && preview ? (
-              step.shape === 'video' ? (
-                <video className="bx-cam-media" src={preview} controls playsInline preload="metadata" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="bx-cam-media" src={preview} alt="" />
-              )
-            ) : (
-              <video ref={videoRef} className="bx-cam-media" autoPlay playsInline muted />
-            )}
+            <video
+              key="kyc-live"
+              ref={videoRef}
+              className="bx-cam-media bx-cam-live"
+              hidden={phase === 'review'}
+              autoPlay
+              playsInline
+              muted
+            />
+            {phase === 'review' && preview && step.shape === 'video' ? (
+              <KycPlaybackVideo key={preview} className="bx-cam-media bx-cam-playback" src={preview} />
+            ) : null}
+            {phase === 'review' && preview && step.shape !== 'video' ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="bx-cam-media" src={preview} alt="" />
+            ) : null}
             {phase === 'live' ? (
               <>
                 <div
@@ -524,6 +536,7 @@ const captureCss = `
     max-height: 100%;
   }
   .bx-cam-media { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bx-cam-live[hidden], .bx-cam-media[hidden] { display: none !important; }
   .bx-cam-frame {
     position: absolute; pointer-events: none; z-index: 2;
     box-shadow: 0 0 0 999px rgba(4,16,24,.55);

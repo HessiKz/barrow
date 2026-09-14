@@ -487,6 +487,29 @@ func ServeCourierMedia(w http.ResponseWriter, r *http.Request) {
 		base = filepath.Join("/root/papeyk/apps/api/data", "uploads")
 	}
 	local := filepath.Join(base, "kyc-documents", path)
+	writeMediaFile(w, r, local)
+}
+
+func MediaContentType(name string) string {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".webm":
+		return "video/webm"
+	case ".mp4", ".m4v":
+		return "video/mp4"
+	case ".png":
+		return "image/png"
+	case ".webp":
+		return "image/webp"
+	case ".jpg", ".jpeg":
+		return "image/jpeg"
+	default:
+		return "application/octet-stream"
+	}
+}
+
+func writeMediaFile(w http.ResponseWriter, r *http.Request, local string) {
+	w.Header().Set("Content-Type", MediaContentType(local))
+	w.Header().Set("Accept-Ranges", "bytes")
 	http.ServeFile(w, r, local)
 }
 

@@ -16,7 +16,7 @@ func main() {
 
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{"http://localhost:3000"},
-		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedMethods:   []string{"GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Content-Type", "Authorization"},
 		AllowCredentials: true,
 	}))
@@ -63,6 +63,7 @@ func main() {
 	r.Post("/api/courier/kyc/guardian-letter", handlers.UploadGuardianLetter)
 	r.Post("/api/courier/kyc/submit", handlers.SubmitCourierKYC)
 	r.Get("/api/courier/media/*", handlers.ServeCourierMedia)
+	r.Head("/api/courier/media/*", handlers.ServeCourierMedia)
 	r.Get("/api/notifications", handlers.ListNotifications)
 	r.Get("/api/tickets", handlers.ListTickets)
 	r.Post("/api/tickets", handlers.CreateTicket)

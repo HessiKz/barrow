@@ -9,6 +9,7 @@ import {
   courierRegShellCss,
 } from '@/components/courier/CourierRegisterShell';
 import { CaptureStudio, type CaptureStep } from '@/components/courier/CaptureStudio';
+import { KycPlaybackVideo } from '@/components/courier/KycPlaybackVideo';
 import { UploadMeter } from '@/components/courier/UploadMeter';
 import { loadCourierKycDraft, saveCourierKycDraft } from '@/lib/courier/kyc-draft';
 import {
@@ -337,7 +338,7 @@ export default function CourierDocuments() {
           <div className="bx-slot-kicker">احراز زنده · ۱۰ تا ۱۵ ثانیه</div>
           <h2>ویدیوی احراز هویت</h2>
           <p>صورت را داخل کادر مربعی نگه دارید و متن روی دوربین را با صدای واضح بخوانید.</p>
-          {liveness ? <video className="bx-live-clip" src={liveness} controls playsInline preload="metadata" /> : null}
+          {liveness ? <KycPlaybackVideo className="bx-live-clip" src={liveness} /> : null}
           <button type="button" className="bx-slot-cta" disabled={slots.liveness.phase === 'working'} onClick={() => setStudio('liveness')}>
             {liveness ? 'ضبط دوباره' : 'شروع ضبط مربعی'}
           </button>

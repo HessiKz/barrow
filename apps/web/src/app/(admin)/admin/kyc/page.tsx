@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toPersianDigits, formatJalaliPretty } from '@barrow/types';
+import { KycPlaybackVideo } from '@/components/courier/KycPlaybackVideo';
 
 interface GuardianInfo {
   guardianFullName: string;
@@ -250,7 +251,7 @@ export default function KycPage() {
               {selected.livenessVideoUrl && selected.livenessVideoUrl !== 'draft' ? (
                 <div className="kyc-doc">
                   <div className="kyc-doc-label">ویدئوی احراز</div>
-                  <video className="kyc-doc-media" src={selected.livenessVideoUrl} controls preload="metadata" />
+                  <KycPlaybackVideo className="kyc-doc-media" src={selected.livenessVideoUrl} />
                 </div>
               ) : null}
               <DocCard label="وسیله نقلیه" src={selected.vehiclePhotoUrl} onZoom={() => selected.vehiclePhotoUrl && setZoom({ src: selected.vehiclePhotoUrl, label: 'وسیله نقلیه' })} />
