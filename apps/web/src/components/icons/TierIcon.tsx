@@ -45,12 +45,12 @@ function ServiceImg({
 }
 
 export function GariIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.72);
+  const rendered = Math.round(size * 1.95);
   return <ServiceImg src={themedSource(SRC.gari)} size={rendered} className={className} alt="گاری چهارچرخ" />;
 }
 
 export function HandCartIcon({ size = 48, className }: IconProps) {
-  const rendered = Math.round(size * 1.85);
+  const rendered = Math.round(size * 1.5);
   return <ServiceImg src={themedSource(SRC.handCart)} size={rendered} className={className} alt="چرخ‌دستی" />;
 }
 
