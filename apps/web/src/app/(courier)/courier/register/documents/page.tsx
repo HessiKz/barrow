@@ -261,14 +261,16 @@ export default function CourierDocuments() {
             </button>
           </div>
           <div className="bx-avatar-stage">
-            <div className="bx-avatar-halo" />
-            <div className={`bx-avatar-orb${selfie ? ' is-filled' : ''}`}>
-              {selfie ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={selfie} alt="" />
-              ) : (
-                <span>سفیر</span>
-              )}
+            <div className="bx-avatar-mark">
+              <div className="bx-avatar-halo" />
+              <div className={`bx-avatar-orb${selfie ? ' is-filled' : ''}`}>
+                {selfie ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={selfie} alt="" />
+                ) : (
+                  <span>سفیر</span>
+                )}
+              </div>
             </div>
             <div className="bx-avatar-chip">{fullName || 'نام سفیر'}</div>
           </div>
@@ -409,9 +411,16 @@ const docsCss = `
       radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent-400) 28%, transparent), transparent 46%),
       var(--cream-50);
   }
-  .bx-avatar-stage { position: relative; display: grid; place-items: center; min-height: 150px; }
+  .bx-avatar-stage {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; min-height: 150px;
+  }
+  .bx-avatar-mark {
+    position: relative; width: 118px; height: 118px;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
   .bx-avatar-halo {
-    position: absolute; width: 118px; height: 118px; border-radius: 50%;
+    position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
     background: color-mix(in srgb, var(--accent-600) 16%, transparent);
     animation: bxHalo 2.8s ease-in-out infinite;
   }
@@ -420,14 +429,14 @@ const docsCss = `
     50% { transform: scale(1.08); opacity: 1; }
   }
   .bx-avatar-orb {
-    position: relative; width: 96px; height: 96px; border-radius: 50%;
+    position: relative; z-index: 1; width: 96px; height: 96px; border-radius: 50%;
     background: var(--cream-200); border: 3px solid var(--cream-50);
     box-shadow: 0 10px 24px color-mix(in srgb, var(--accent-600) 22%, transparent);
     display: grid; place-items: center; overflow: hidden; font-weight: 800; color: var(--ink-500);
   }
   .bx-avatar-orb img { width: 100%; height: 100%; object-fit: cover; }
   .bx-avatar-chip {
-    margin-top: 8px; font-size: .68rem; font-weight: 800; color: var(--ink-700);
+    font-size: .68rem; font-weight: 800; color: var(--ink-700);
     background: var(--cream-50); border: 1px solid var(--cream-200);
     border-radius: 999px; padding: 4px 10px; max-width: 100%;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
