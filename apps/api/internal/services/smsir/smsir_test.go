@@ -3,6 +3,7 @@ package smsir
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -167,7 +168,9 @@ func TestSendOTPFallsBackToBulkWhenNoTemplate(t *testing.T) {
 			bulkPath = r.URL.Path
 			raw, _ := io.ReadAll(r.Body)
 			_ = json.Unmarshal(raw, &bulk)
-			_, _ = w.Write([]byte(`{"status":1,"data":{"packId":"p","cost":1}}`))
+			_, _ = w.Write([]byte(`{"status":1,"data":{"packId":"p","cost":1,"messageIds":[99]}}`))
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/send/"):
+			_, _ = w.Write([]byte(`{"status":1,"data":{"messageId":99,"deliveryState":1}}`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -206,6 +209,35 @@ func TestSendOTPRejectsLiveSandboxTemplate(t *testing.T) {
 		t.Fatal("expected sandbox error")
 	}
 	if !strings.Contains(err.Error(), "sandbox") {
+		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestSendOTPFailsWhenDeliveryRejected(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "templates"):
+			_, _ = w.Write([]byte(`{"status":1,"data":[]}`))
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "line"):
+			_, _ = w.Write([]byte(`{"status":1,"data":[3000536446]}`))
+		case r.Method == http.MethodPost && strings.Contains(r.URL.Path, "send/bulk"):
+			_, _ = w.Write([]byte(`{"status":1,"data":{"messageIds":[7]}}`))
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/send/"):
+			_, _ = w.Write([]byte(`{"status":1,"data":{"messageId":7,"deliveryState":6}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	c := &Client{APIKey: "k", BaseURL: srv.URL, HTTP: srv.Client()}
+	err := c.SendOTP(context.Background(), "09055961896", "654321")
+	if err == nil {
+		t.Fatal("expected delivery error")
+	}
+	var de *DeliveryError
+	if !errors.As(err, &de) || de.State != 6 {
 		t.Fatalf("err=%v", err)
 	}
 }

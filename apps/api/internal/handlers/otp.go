@@ -77,11 +77,7 @@ func RequestOTP(w http.ResponseWriter, r *http.Request) {
 	if smsir.Configured() {
 		if err := smsir.SendOTP(r.Context(), body.Phone, code); err != nil {
 			log.Printf("smsir send failed: %v", err)
-			msg := "ارسال پیامک ناموفق بود. بعداً دوباره تلاش کنید."
-			if errors.Is(err, smsir.ErrSandbox) {
-				msg = "کلید sms.ir از نوع تست است و پیامک واقعی ارسال نمی‌شود. از پنل یک کلید عملیاتی بسازید."
-			}
-			writeErr(w, http.StatusBadGateway, msg)
+			writeErr(w, http.StatusBadGateway, smsir.UserMessage(err))
 			return
 		}
 	} else if err := kavenegar.SendOTP(body.Phone, code); err != nil {

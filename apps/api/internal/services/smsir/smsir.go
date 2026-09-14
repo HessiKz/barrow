@@ -23,6 +23,44 @@ const defaultBaseURL = "https://api.sms.ir/v1"
 // which acknowledges sends but never delivers a real message.
 var ErrSandbox = errors.New("sms.ir sandbox key does not deliver messages")
 
+// ErrLineInactive is sms.ir status 123: the sender line is not activated.
+var ErrLineInactive = errors.New("sms.ir line needs activation")
+
+// ErrBlacklist means the destination is on the promotional SMS block list.
+var ErrBlacklist = errors.New("sms.ir blacklist")
+
+// DeliveryError is a telecom delivery outcome that is not "reached the handset".
+type DeliveryError struct {
+	State int
+}
+
+func (e *DeliveryError) Error() string {
+	if e == nil {
+		return "sms.ir delivery"
+	}
+	return fmt.Sprintf("sms.ir delivery %d", e.State)
+}
+
+func UserMessage(err error) string {
+	if err == nil {
+		return ""
+	}
+	if errors.Is(err, ErrSandbox) {
+		return "کلید sms.ir از نوع تست است و پیامک واقعی ارسال نمی‌شود. از پنل یک کلید عملیاتی بسازید."
+	}
+	if errors.Is(err, ErrLineInactive) {
+		return "خط پیامک در پنل sms.ir فعال نیست. خط را فعال کنید یا قالب ارسال سریع بسازید."
+	}
+	if errors.Is(err, ErrBlacklist) {
+		return "این شماره دریافت پیامک تبلیغاتی را بسته است. برای کد ورود باید قالب خدماتی (ارسال سریع) بسازید."
+	}
+	var de *DeliveryError
+	if errors.As(err, &de) {
+		return "مخابرات پیامک را به گوشی نرساند. خطهای فعلی تبلیغاتی‌اند؛ در پنل sms.ir یک قالب ارسال سریع بسازید تا کد خدماتی برود."
+	}
+	return "ارسال پیامک ناموفق بود. بعداً دوباره تلاش کنید."
+}
+
 var titleParamRE = regexp.MustCompile(`#([A-Za-z][A-Za-z0-9_]*)#`)
 
 // Template is a sms.ir verify/bulk template.
@@ -142,7 +180,7 @@ func (c *Client) sendBulkOTP(ctx context.Context, phone, code string) error {
 	msg := "کد تایید بارو: " + code
 	var last error
 	for _, line := range lines {
-		status, _, err := c.postJSON(ctx, "/send/bulk", map[string]any{
+		status, raw, err := c.postJSON(ctx, "/send/bulk", map[string]any{
 			"lineNumber":  line,
 			"messageText": msg,
 			"mobiles":     []string{phone},
@@ -151,17 +189,103 @@ func (c *Client) sendBulkOTP(ctx context.Context, phone, code string) error {
 			last = err
 			continue
 		}
+		if status == 123 {
+			last = ErrLineInactive
+			continue
+		}
+		if status == 115 {
+			last = ErrBlacklist
+			continue
+		}
 		if status != 1 {
 			last = fmt.Errorf("sms.ir bulk status %d", status)
 			continue
 		}
-		log.Printf("smsir otp sent to %s via line %d", phone, line)
+		ids, perr := parseMessageIDs(raw)
+		if perr != nil {
+			last = perr
+			continue
+		}
+		if len(ids) == 0 {
+			last = fmt.Errorf("sms.ir bulk returned no message id")
+			continue
+		}
+		if err := c.waitDelivery(ctx, ids[0]); err != nil {
+			last = err
+			continue
+		}
+		log.Printf("smsir otp delivered to %s via line %d id %d", phone, line, ids[0])
 		return nil
 	}
 	if last == nil {
 		last = fmt.Errorf("sms.ir: no usable line")
 	}
 	return last
+}
+
+var deliveryWait = 8 * time.Second
+var deliveryPoll = time.Second
+
+func parseMessageIDs(raw json.RawMessage) ([]int64, error) {
+	var data struct {
+		MessageIDs []json.RawMessage `json:"messageIds"`
+	}
+	if err := json.Unmarshal(raw, &data); err != nil {
+		return nil, err
+	}
+	ids := make([]int64, 0, len(data.MessageIDs))
+	for _, item := range data.MessageIDs {
+		s := strings.TrimSpace(string(item))
+		if s == "" || s == "null" {
+			return nil, fmt.Errorf("sms.ir rejected mobile or text")
+		}
+		n, err := strconv.ParseInt(s, 10, 64)
+		if err != nil {
+			return nil, err
+		}
+		if n == 0 {
+			return nil, ErrBlacklist
+		}
+		ids = append(ids, n)
+	}
+	return ids, nil
+}
+
+func (c *Client) waitDelivery(ctx context.Context, messageID int64) error {
+	deadline := time.Now().Add(deliveryWait)
+	var lastState int
+	saw := false
+	for {
+		status, raw, err := c.getJSON(ctx, fmt.Sprintf("/send/%d", messageID))
+		if err == nil && status == 1 {
+			var row struct {
+				DeliveryState *int `json:"deliveryState"`
+			}
+			if jerr := json.Unmarshal(raw, &row); jerr == nil && row.DeliveryState != nil {
+				saw = true
+				lastState = *row.DeliveryState
+				switch lastState {
+				case 1:
+					return nil
+				case 7:
+					return ErrBlacklist
+				case 2, 4, 6:
+					return &DeliveryError{State: lastState}
+				}
+			}
+		}
+		if time.Now().After(deadline) {
+			if !saw {
+				return fmt.Errorf("sms.ir delivery unknown for %d", messageID)
+			}
+			return &DeliveryError{State: lastState}
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(deliveryPoll):
+		}
+	}
 }
 
 func (c *Client) resolveLines(ctx context.Context) ([]int64, error) {
