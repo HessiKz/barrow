@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useMutation } from '@tanstack/react-query';
+import { EnamadSeal } from '@/components/brand/EnamadSeal';
 
 export default function TermsPage() {
   const { data: terms } = useQuery({
@@ -26,6 +27,7 @@ export default function TermsPage() {
           <p className="terms-text"><b>۳. پرداخت</b><br/>پرداخت می‌تواند آنلاین (درگاه زرین‌پال) یا نقدی در محل باشد. در پرداخت نقدی، سفیر در زمان تحویل وجه را دریافت می‌کند و رکورد پرداخت نزد مدیریت ثبت می‌شود.</p>
           <p className="terms-text"><b>۴. اختلافات</b><br/>در صورت بروز هرگونه اختلاف، فرستنده می‌تواند تیکت پشتیبانی ثبت کند. تیم پشتیبانی حداکثر ظرف ۴۸ ساعت پاسخ خواهد داد.</p>
         </div>
+        <EnamadSeal />
         <p className="text-xs text-center" style={{ marginBottom: 14 }}>برای استفاده از خدمات بارو لازم است قوانین را بپذیرید.</p>
         <div className="flex gap-2">
           <button className="btn-primary" onClick={() => accept.mutate()}>می‌پذیرم</button>

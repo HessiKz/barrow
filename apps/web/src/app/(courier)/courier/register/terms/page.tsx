@@ -6,6 +6,7 @@ import {
   CourierRegisterStepper,
   courierRegShellCss,
 } from '@/components/courier/CourierRegisterShell';
+import { EnamadSeal } from '@/components/brand/EnamadSeal';
 import { clearCourierKycDraft, loadCourierKycDraft } from '@/lib/courier/kyc-draft';
 
 type TermsPayload = {
@@ -62,11 +63,29 @@ export default function CourierTerms() {
     if (!accept || loading) return;
     setLoading(true);
     setError('');
+    const draft = loadCourierKycDraft();
+    if (!draft?.birthDate) {
+      setError('اطلاعات پایه ناقص است؛ لطفاً از ابتدا شروع کنید');
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetch('/api/courier/kyc/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ termsVersionId: terms?.id ?? '' }),
+        body: JSON.stringify({
+          termsVersionId: terms?.id ?? '',
+          birthDate: draft.birthDate,
+          guardian: draft.guardian
+            ? {
+                guardianFullName: draft.guardian.guardianFullName,
+                guardianNationalId: draft.guardian.guardianNationalId ?? undefined,
+                guardianMobile: draft.guardian.guardianMobile,
+                otpVerified: draft.guardian.otpVerified,
+                letterUrl: draft.guardian.letterUrl ?? undefined,
+              }
+            : undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -111,6 +130,8 @@ export default function CourierTerms() {
             <p key={i}>{block}</p>
           ))}
         </div>
+
+        <EnamadSeal />
 
         <label className="bx-reg-check">
           <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
