@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -16,6 +17,10 @@ import (
 )
 
 const defaultBaseURL = "https://api.sms.ir/v1"
+
+// ErrSandbox means the configured key/template is sms.ir's test environment,
+// which acknowledges sends but never delivers a real message.
+var ErrSandbox = errors.New("sms.ir sandbox key does not deliver messages")
 
 var titleParamRE = regexp.MustCompile(`#([A-Za-z][A-Za-z0-9_]*)#`)
 
@@ -93,6 +98,9 @@ func (c *Client) SendOTP(ctx context.Context, phone, code string) error {
 		c.TemplateID = templateID
 		c.ParamName = param
 	}
+	if c.liveSandbox(templateID) {
+		return ErrSandbox
+	}
 	body := map[string]any{
 		"mobile":     phone,
 		"templateId": templateID,
@@ -107,6 +115,17 @@ func (c *Client) SendOTP(ctx context.Context, phone, code string) error {
 	}
 	log.Printf("smsir otp sent to %s", phone)
 	return nil
+}
+
+func (c *Client) liveSandbox(templateID int) bool {
+	if templateID != 123456 {
+		return false
+	}
+	base := c.BaseURL
+	if base == "" {
+		base = defaultBaseURL
+	}
+	return strings.Contains(base, "api.sms.ir")
 }
 
 func (c *Client) resolveTemplate(ctx context.Context) (int, string, error) {

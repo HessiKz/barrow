@@ -144,3 +144,27 @@ func TestConfigured(t *testing.T) {
 		t.Fatal("non-empty key should be configured")
 	}
 }
+
+type failTransport struct{ t *testing.T }
+
+func (f failTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	f.t.Fatal("sandbox live send must not call sms.ir")
+	return nil, nil
+}
+
+func TestSendOTPRejectsLiveSandboxTemplate(t *testing.T) {
+	c := &Client{
+		APIKey:     "k",
+		BaseURL:    defaultBaseURL,
+		TemplateID: 123456,
+		ParamName:  "CODE",
+		HTTP:       &http.Client{Transport: failTransport{t}},
+	}
+	err := c.SendOTP(context.Background(), "09055961896", "111111")
+	if err == nil {
+		t.Fatal("expected sandbox error")
+	}
+	if !strings.Contains(err.Error(), "sandbox") {
+		t.Fatalf("err=%v", err)
+	}
+}

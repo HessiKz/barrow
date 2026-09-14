@@ -46,3 +46,20 @@ func TestRequestOTPSmsirFailureReturns502(t *testing.T) {
 		t.Fatal("expected persian error")
 	}
 }
+
+func TestRequestOTPSandboxKeyReturns502(t *testing.T) {
+	t.Setenv("SMS_IR_API_KEY", "test-key")
+	t.Setenv("SMS_IR_BASE_URL", "https://api.sms.ir/v1")
+	t.Setenv("SMS_IR_TEMPLATE_ID", "123456")
+	t.Setenv("OTP_DISABLE_RATE", "1")
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/otp/request", strings.NewReader(`{"phone":"09121112233","purpose":"login"}`))
+	RequestOTP(rec, req)
+	if rec.Code != http.StatusBadGateway {
+		t.Fatalf("code=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "تست") {
+		t.Fatalf("expected sandbox message, got %s", rec.Body.String())
+	}
+}
