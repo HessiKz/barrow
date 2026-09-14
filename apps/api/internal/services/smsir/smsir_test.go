@@ -241,3 +241,11 @@ func TestSendOTPFailsWhenDeliveryRejected(t *testing.T) {
 		t.Fatalf("err=%v", err)
 	}
 }
+
+func TestPickSendErrorPrefersDeliveryOverInactiveLine(t *testing.T) {
+	err := pickSendError([]error{ErrLineInactive, &DeliveryError{State: 6}, ErrLineInactive})
+	var de *DeliveryError
+	if !errors.As(err, &de) || de.State != 6 {
+		t.Fatalf("err=%v", err)
+	}
+}

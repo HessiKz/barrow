@@ -178,7 +178,7 @@ func (c *Client) sendBulkOTP(ctx context.Context, phone, code string) error {
 		return err
 	}
 	msg := "کد تایید بارو: " + code
-	var last error
+	var errs []error
 	for _, line := range lines {
 		status, raw, err := c.postJSON(ctx, "/send/bulk", map[string]any{
 			"lineNumber":  line,
@@ -186,41 +186,54 @@ func (c *Client) sendBulkOTP(ctx context.Context, phone, code string) error {
 			"mobiles":     []string{phone},
 		})
 		if err != nil {
-			last = err
+			errs = append(errs, err)
 			continue
 		}
 		if status == 123 {
-			last = ErrLineInactive
+			errs = append(errs, ErrLineInactive)
 			continue
 		}
 		if status == 115 {
-			last = ErrBlacklist
+			errs = append(errs, ErrBlacklist)
 			continue
 		}
 		if status != 1 {
-			last = fmt.Errorf("sms.ir bulk status %d", status)
+			errs = append(errs, fmt.Errorf("sms.ir bulk status %d", status))
 			continue
 		}
 		ids, perr := parseMessageIDs(raw)
 		if perr != nil {
-			last = perr
+			errs = append(errs, perr)
 			continue
 		}
 		if len(ids) == 0 {
-			last = fmt.Errorf("sms.ir bulk returned no message id")
+			errs = append(errs, fmt.Errorf("sms.ir bulk returned no message id"))
 			continue
 		}
 		if err := c.waitDelivery(ctx, ids[0]); err != nil {
-			last = err
+			errs = append(errs, err)
 			continue
 		}
 		log.Printf("smsir otp delivered to %s via line %d id %d", phone, line, ids[0])
 		return nil
 	}
-	if last == nil {
-		last = fmt.Errorf("sms.ir: no usable line")
+	if last := pickSendError(errs); last != nil {
+		return last
 	}
-	return last
+	return fmt.Errorf("sms.ir: no usable line")
+}
+
+func pickSendError(errs []error) error {
+	for _, err := range errs {
+		var de *DeliveryError
+		if errors.As(err, &de) || errors.Is(err, ErrBlacklist) {
+			return err
+		}
+	}
+	if len(errs) == 0 {
+		return nil
+	}
+	return errs[len(errs)-1]
 }
 
 var deliveryWait = 8 * time.Second
