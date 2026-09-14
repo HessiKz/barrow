@@ -25,8 +25,8 @@ type Phase = 'live' | 'review';
 
 const MIN_VIDEO_MS = 10_000;
 const MAX_VIDEO_MS = 15_000;
-const VIDEO_BPS = 1_800_000;
-const AUDIO_BPS = 96_000;
+const VIDEO_BPS = 1_200_000;
+const AUDIO_BPS = 128_000;
 
 export function CaptureStudio({
   open,
@@ -59,6 +59,8 @@ export function CaptureStudio({
   const sheetRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const recStartedAtRef = useRef(0);
+  const recExtraTracksRef = useRef<MediaStreamTrack[]>([]);
+  const recStoppingRef = useRef(false);
 
   const step = steps[index];
 
@@ -69,9 +71,16 @@ export function CaptureStudio({
     }
   };
 
+  const releaseRecTracks = () => {
+    recExtraTracksRef.current.forEach((t) => t.stop());
+    recExtraTracksRef.current = [];
+  };
+
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+    recExtraTracksRef.current.forEach((t) => t.stop());
+    recExtraTracksRef.current = [];
   }, []);
 
   const startCamera = useCallback(async (facing: CaptureFacing, withAudio: boolean) => {
@@ -204,32 +213,39 @@ export function CaptureStudio({
       return;
     }
     setError('');
+    releaseRecTracks();
+    recStoppingRef.current = false;
+
+    const recStream = new MediaStream();
+    for (const track of stream.getTracks()) {
+      try {
+        const cloned = track.clone();
+        recStream.addTrack(cloned);
+        recExtraTracksRef.current.push(cloned);
+      } catch {
+        recStream.addTrack(track);
+      }
+    }
 
     const mime = pickRecorderMime();
-    const options: MediaRecorderOptions = {
-      videoBitsPerSecond: VIDEO_BPS,
-      audioBitsPerSecond: AUDIO_BPS,
-    };
-    if (mime) options.mimeType = mime;
-    let rec: MediaRecorder;
-    try {
-      rec = new MediaRecorder(stream, options);
-    } catch {
-      rec = new MediaRecorder(stream);
-    }
+    const rec = openRecorder(recStream, mime);
     chunksRef.current = [];
     rec.ondataavailable = (e) => {
       if (e.data.size) chunksRef.current.push(e.data);
     };
     rec.onerror = () => {
       stopTicker();
+      recStoppingRef.current = false;
+      releaseRecTracks();
       setRecording(false);
       setError('ضبط ویدیو ناموفق بود. دوباره تلاش کنید.');
     };
     rec.onstop = () => {
       stopTicker();
+      recStoppingRef.current = false;
+      releaseRecTracks();
       setRecording(false);
-      const type = rec.mimeType || mime || 'video/webm';
+      const type = recorderContainerType(rec.mimeType || mime || '');
       const file = new Blob(chunksRef.current, { type });
       if (!file.size) {
         setError('ویدیو خالی ضبط شد. دوباره تلاش کنید.');
@@ -241,26 +257,27 @@ export function CaptureStudio({
       setPhase('review');
     };
     recorderRef.current = rec;
-    try {
-      rec.start(1000);
-    } catch {
-      rec.start();
-    }
+    rec.start();
     setRecording(true);
     setElapsed(0);
     recStartedAtRef.current = Date.now();
     tickRef.current = window.setInterval(() => {
       const ms = Date.now() - recStartedAtRef.current;
       setElapsed(ms);
-      if (ms >= MAX_VIDEO_MS && rec.state === 'recording') rec.stop();
+      if (ms >= MAX_VIDEO_MS) stopActiveRecorder();
     }, 80);
+  };
+
+  const stopActiveRecorder = () => {
+    const rec = recorderRef.current;
+    if (recStoppingRef.current || !rec || rec.state !== 'recording') return;
+    recStoppingRef.current = true;
+    rec.stop();
   };
 
   const stopRecording = () => {
     if (!recording || elapsed < MIN_VIDEO_MS) return;
-    const rec = recorderRef.current;
-    if (!rec || rec.state !== 'recording') return;
-    rec.stop();
+    stopActiveRecorder();
   };
 
   const confirmStep = () => {
@@ -307,7 +324,7 @@ export function CaptureStudio({
           <div ref={viewportRef} className={`bx-cam-view is-${step.shape}${squareView ? ' is-square' : ''}`}>
             {phase === 'review' && preview ? (
               step.shape === 'video' ? (
-                <video className="bx-cam-media" src={preview} controls playsInline />
+                <video className="bx-cam-media" src={preview} controls playsInline preload="metadata" />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className="bx-cam-media" src={preview} alt="" />
@@ -384,11 +401,33 @@ export function CaptureStudio({
 function pickRecorderMime() {
   const candidates = [
     'video/webm;codecs=vp8,opus',
-    'video/webm;codecs=vp9,opus',
     'video/webm',
     'video/mp4',
   ];
   return candidates.find((c) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(c));
+}
+
+function recorderContainerType(mime: string) {
+  const m = mime.toLowerCase();
+  if (m.includes('mp4') || m.includes('quicktime')) return 'video/mp4';
+  return 'video/webm';
+}
+
+function openRecorder(stream: MediaStream, mime?: string) {
+  const withBits: MediaRecorderOptions = {
+    videoBitsPerSecond: VIDEO_BPS,
+    audioBitsPerSecond: AUDIO_BPS,
+  };
+  if (mime) withBits.mimeType = mime;
+  const attempts: MediaRecorderOptions[] = [withBits, mime ? { mimeType: mime } : {}, {}];
+  for (const opts of attempts) {
+    try {
+      return new MediaRecorder(stream, opts);
+    } catch {
+      /* try a looser config — some phones reject bitrate or codec hints */
+    }
+  }
+  return new MediaRecorder(stream);
 }
 
 function cropFromOverlay(
