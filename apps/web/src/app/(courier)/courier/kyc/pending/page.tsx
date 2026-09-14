@@ -30,7 +30,7 @@ export default function KycPending() {
           );
         }
         const parts = ['مدارک هویتی'];
-        if (p.selfiePhotoUrl && p.selfiePhotoUrl !== 'draft') parts.push('سلفی');
+        if (p.selfiePhotoUrl && p.selfiePhotoUrl !== 'draft') parts.push('تصویر کاربری');
         if (p.livenessVideoUrl) parts.push('ویدئو');
         setDocs(parts.join(' · '));
       } catch {
@@ -101,8 +101,8 @@ export default function KycPending() {
           animation: bx-pulse 2.2s ease-in-out infinite;
         }
         @keyframes bx-pulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(200,134,46,0.35); }
-          50% { box-shadow: 0 0 0 14px rgba(200,134,46,0); }
+          0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-600) 35%, transparent); }
+          50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent-600) 0%, transparent); }
         }
         .bx-status-card {
           background: var(--cream-100); border: 1px solid var(--cream-200); border-radius: 14px;

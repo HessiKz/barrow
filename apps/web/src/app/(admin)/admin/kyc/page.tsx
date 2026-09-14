@@ -1,6 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { toPersianDigits, formatJalaliPretty } from '@barrow/types';
+
+interface GuardianInfo {
+  guardianFullName: string;
+  guardianNationalId?: string | null;
+  guardianMobile: string;
+  otpVerified: boolean;
+  letterUrl?: string | null;
+}
 
 interface QueueItem {
   userId: string;
@@ -11,9 +20,16 @@ interface QueueItem {
   foreignNationalCode: string | null;
   kycStatus: string;
   nationalIdPhotoUrl: string;
+  nationalIdBackUrl?: string | null;
+  birthCertPhotoUrl?: string | null;
   selfiePhotoUrl: string;
   livenessVideoUrl: string | null;
+  vehiclePhotoUrl?: string | null;
+  vehicleNotes?: string | null;
   registrationComplete: boolean;
+  birthDate?: string | null;
+  isMinor?: boolean;
+  guardian?: GuardianInfo | null;
   updatedAt: string;
 }
 
@@ -140,8 +156,9 @@ export default function KycPage() {
                 onClick={() => setSelected(it)}>
                 <span className="kyc-avatar">{(it.fullName ?? '؟').trim().charAt(0)}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <b style={{ fontSize: '.88rem', color: 'var(--ink-900)' }}>{it.fullName ?? 'بدون نام'}</b>
+                    {it.isMinor ? <span className="kyc-chip minor">زیر ۱۸ سال</span> : null}
                     <span className={`kyc-chip${it.registrationComplete ? ' ok' : ''}`}>
                       {it.registrationComplete ? 'مدارک کامل' : 'ناقص'}
                     </span>
@@ -160,9 +177,13 @@ export default function KycPage() {
           <aside key={selected.userId} className="kyc-detail">
             <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 14 }}>
               <div>
-                <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--ink-900)' }}>{selected.fullName ?? 'بدون نام'}</div>
+                <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--ink-900)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  {selected.fullName ?? 'بدون نام'}
+                  {selected.isMinor ? <span className="kyc-chip minor">زیر ۱۸ سال</span> : null}
+                </div>
                 <div style={{ fontSize: '.76rem', color: 'var(--ink-500)', marginTop: 3 }}>
                   {TIERS[selected.tier] ?? selected.tier} · {selected.phone}
+                  {selected.birthDate ? ` · متولد ${toPersianDigits(formatJalaliPretty(selected.birthDate) || selected.birthDate)}` : ''}
                 </div>
               </div>
               <button type="button" aria-label="بستن" style={{
@@ -182,16 +203,63 @@ export default function KycPage() {
                 </dd></div>
             </dl>
 
+            {selected.isMinor ? (
+              <div style={{
+                background: 'var(--cream-100)', border: '1px solid var(--cream-200)',
+                borderInlineStart: '3px solid var(--accent-500)', borderRadius: 10,
+                padding: '12px 14px', marginBottom: 16, fontSize: '.8rem', lineHeight: 1.7,
+              }}>
+                <div style={{ fontWeight: 800, color: 'var(--ink-900)', marginBottom: 6 }}>سرپرست (زیر ۱۸ سال)</div>
+                {selected.guardian ? (
+                  <>
+                    <div><b>نام:</b> {selected.guardian.guardianFullName}</div>
+                    <div><b>موبایل:</b> <span style={{ direction: 'ltr', unicodeBidi: 'embed' }}>{toPersianDigits(selected.guardian.guardianMobile)}</span></div>
+                    {selected.guardian.guardianNationalId ? (
+                      <div><b>کد ملی سرپرست:</b> {toPersianDigits(selected.guardian.guardianNationalId)}</div>
+                    ) : null}
+                    <div>
+                      <b>تایید OTP:</b>{' '}
+                      <span style={{ color: selected.guardian.otpVerified ? 'var(--success)' : 'var(--danger)', fontWeight: 800 }}>
+                        {selected.guardian.otpVerified ? 'تایید شده' : 'تایید نشده'}
+                      </span>
+                    </div>
+                    {selected.guardian.letterUrl ? (
+                      <div style={{ marginTop: 6 }}>
+                        <a href={selected.guardian.letterUrl} target="_blank" rel="noreferrer"
+                          style={{ color: 'var(--accent-600)', fontWeight: 700, textDecoration: 'none' }}>
+                          مشاهده رضایت‌نامه ↗
+                        </a>
+                      </div>
+                    ) : (
+                      <div style={{ color: 'var(--ink-500)' }}>رضایت‌نامه امضاشده بارگذاری نشده</div>
+                    )}
+                  </>
+                ) : (
+                  <div style={{ color: 'var(--danger)', fontWeight: 700 }}>
+                    ⚠ رکورد رضایت سرپرست یافت نشد — برای متقاضی زیر ۱۸ سال
+                  </div>
+                )}
+              </div>
+            ) : null}
+
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10, marginBottom: 16 }}>
-              <DocCard label="کارت ملی" src={selected.nationalIdPhotoUrl} onZoom={() => setZoom({ src: selected.nationalIdPhotoUrl, label: 'کارت ملی' })} />
-              <DocCard label="سلفی" src={selected.selfiePhotoUrl} onZoom={() => setZoom({ src: selected.selfiePhotoUrl, label: 'سلفی' })} />
-              {selected.livenessVideoUrl ? (
+              <DocCard label="روی کارت ملی" src={selected.nationalIdPhotoUrl} onZoom={() => setZoom({ src: selected.nationalIdPhotoUrl, label: 'روی کارت ملی' })} />
+              <DocCard label="پشت کارت ملی" src={selected.nationalIdBackUrl} onZoom={() => selected.nationalIdBackUrl && setZoom({ src: selected.nationalIdBackUrl, label: 'پشت کارت ملی' })} />
+              <DocCard label="صفحه اول شناسنامه" src={selected.birthCertPhotoUrl} onZoom={() => selected.birthCertPhotoUrl && setZoom({ src: selected.birthCertPhotoUrl, label: 'شناسنامه' })} />
+              <DocCard label="تصویر کاربری" src={selected.selfiePhotoUrl} round onZoom={() => setZoom({ src: selected.selfiePhotoUrl, label: 'تصویر کاربری' })} />
+              {selected.livenessVideoUrl && selected.livenessVideoUrl !== 'draft' ? (
                 <div className="kyc-doc">
-                  <div className="kyc-doc-label">ویدئو لایونس</div>
+                  <div className="kyc-doc-label">ویدئوی احراز</div>
                   <video className="kyc-doc-media" src={selected.livenessVideoUrl} controls preload="metadata" />
                 </div>
               ) : null}
+              <DocCard label="وسیله نقلیه" src={selected.vehiclePhotoUrl} onZoom={() => selected.vehiclePhotoUrl && setZoom({ src: selected.vehiclePhotoUrl, label: 'وسیله نقلیه' })} />
             </div>
+            {selected.vehicleNotes ? (
+              <div style={{ fontSize: '.8rem', color: 'var(--ink-700)', marginBottom: 14, background: 'var(--cream-100)', borderRadius: 10, padding: '10px 12px' }}>
+                <b>مشخصات وسیله:</b> {selected.vehicleNotes}
+              </div>
+            ) : null}
 
             {selected.kycStatus === 'pending' || selected.kycStatus === 'needs_in_person_review' ? (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderTop: '1px solid var(--cream-200)', paddingTop: 14 }}>
@@ -253,6 +321,8 @@ export default function KycPage() {
         .kyc-chip { font-size: .62rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
           background: rgba(160,69,69,.12); color: var(--danger); }
         .kyc-chip.ok { background: rgba(74,124,89,.13); color: var(--success); }
+        .kyc-chip.minor { background: color-mix(in srgb, var(--accent-600) 12%, transparent);
+          color: var(--accent-600); border: 1px solid color-mix(in srgb, var(--accent-600) 35%, transparent); }
         @keyframes kycSkelBg { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
         .kyc-skel { height: 70px; border-radius: 12px; animation: kycSkelBg 1.3s linear infinite, kycRowIn .3s both;
           background: linear-gradient(270deg, var(--cream-100) 25%, var(--cream-200) 50%, var(--cream-100) 75%);
@@ -299,12 +369,24 @@ export default function KycPage() {
   );
 }
 
-function DocCard({ label, src, onZoom }: { label: string; src: string; onZoom: () => void }) {
+function isKycMedia(src?: string | null) {
+  return Boolean(src && src !== 'draft');
+}
+
+function DocCard({ label, src, onZoom, round }: { label: string; src?: string | null; onZoom: () => void; round?: boolean }) {
+  if (!isKycMedia(src)) {
+    return (
+      <div className="kyc-doc">
+        <div className="kyc-doc-label">{label}</div>
+        <div className="kyc-doc-media" style={{ display: 'grid', placeItems: 'center', cursor: 'default', color: 'var(--ink-300)', fontSize: '.72rem', fontWeight: 800 }}>ثبت نشده</div>
+      </div>
+    );
+  }
   return (
     <div className="kyc-doc">
       <div className="kyc-doc-label">{label}</div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="kyc-doc-media" src={src} alt={label} onClick={onZoom} loading="lazy" />
+      <img className="kyc-doc-media" src={src!} alt={label} onClick={onZoom} loading="lazy" style={round ? { borderRadius: '50%', aspectRatio: '1', objectFit: 'cover', margin: '8px auto 12px', width: '72%', height: 'auto' } : undefined} />
     </div>
   );
 }

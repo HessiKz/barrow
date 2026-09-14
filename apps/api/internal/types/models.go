@@ -3,13 +3,13 @@ package types
 import "time"
 
 type User struct {
-	ID            string     `json:"id"`
-	Phone         string     `json:"phone"`
-	Role          string     `json:"role"`
-	FullName      *string    `json:"fullName,omitempty"`
-	IsActive      bool       `json:"isActive"`
-	PhoneVerified bool       `json:"phoneVerified"`
-	CreatedAt     time.Time  `json:"createdAt"`
+	ID            string    `json:"id"`
+	Phone         string    `json:"phone"`
+	Role          string    `json:"role"`
+	FullName      *string   `json:"fullName,omitempty"`
+	IsActive      bool      `json:"isActive"`
+	PhoneVerified bool      `json:"phoneVerified"`
+	CreatedAt     time.Time `json:"createdAt"`
 }
 
 type CourierProfile struct {
@@ -17,8 +17,12 @@ type CourierProfile struct {
 	UserID              string     `json:"userId"`
 	Tier                string     `json:"tier"`
 	NationalIDPhotoURL  string     `json:"nationalIdPhotoUrl"`
+	NationalIDBackURL   *string    `json:"nationalIdBackUrl,omitempty"`
+	BirthCertPhotoURL   *string    `json:"birthCertPhotoUrl,omitempty"`
 	SelfiePhotoURL      string     `json:"selfiePhotoUrl"`
 	LivenessVideoURL    *string    `json:"livenessVideoUrl,omitempty"`
+	VehiclePhotoURL     *string    `json:"vehiclePhotoUrl,omitempty"`
+	VehicleNotes        *string    `json:"vehicleNotes,omitempty"`
 	NationalIDNumber    *string    `json:"nationalIdNumber,omitempty"`
 	ForeignNationalCode *string    `json:"foreignNationalCode,omitempty"`
 	KycStatus           string     `json:"kycStatus"`
@@ -70,37 +74,37 @@ type Transaction struct {
 }
 
 type Order struct {
-	ID                string     `json:"id"`
-	OrderNumber       string     `json:"orderNumber"`
-	CustomerID        string     `json:"customerId"`
-	CourierID         *string    `json:"courierId,omitempty"`
-	Tier              string     `json:"tier"`
-	OriginAddress     string     `json:"originAddress"`
-	OriginLat         float64    `json:"originLat"`
-	OriginLng         float64    `json:"originLng"`
-	DestAddress       string     `json:"destinationAddress"`
-	DestLat           float64    `json:"destLat"`
-	DestLng           float64    `json:"destLng"`
-	WalkingDistanceM  *int       `json:"walkingDistanceM,omitempty"`
-	ParcelDescription string     `json:"parcelDescription"`
-	DeclaredWeightKg  float64    `json:"declaredWeightKg"`
-	QuotedPrice       int        `json:"quotedPrice"`
-	FinalPrice        *int       `json:"finalPrice,omitempty"`
-	Status            string     `json:"status"`
-	PaymentMethod     *string    `json:"paymentMethod,omitempty"`
-	PaymentStatus     string     `json:"paymentStatus"`
-	PaymentRefID      *string    `json:"paymentRefId,omitempty"`
-	PricingRuleID     string     `json:"pricingRuleId"`
-	CommissionRuleID  *string    `json:"commissionRuleId,omitempty"`
-	CommissionAmount  *int       `json:"commissionAmount,omitempty"`
-	CourierPayout     *int       `json:"courierPayout,omitempty"`
-	MatchedAt         *time.Time `json:"matchedAt,omitempty"`
-	PickedUpAt        *time.Time `json:"pickedUpAt,omitempty"`
-	DeliveredAt       *time.Time `json:"deliveredAt,omitempty"`
-	CancelledAt       *time.Time `json:"cancelledAt,omitempty"`
-	CancellationReason *string   `json:"cancellationReason,omitempty"`
-	CreatedAt         time.Time  `json:"createdAt"`
-	UpdatedAt         time.Time  `json:"updatedAt"`
+	ID                 string     `json:"id"`
+	OrderNumber        string     `json:"orderNumber"`
+	CustomerID         string     `json:"customerId"`
+	CourierID          *string    `json:"courierId,omitempty"`
+	Tier               string     `json:"tier"`
+	OriginAddress      string     `json:"originAddress"`
+	OriginLat          float64    `json:"originLat"`
+	OriginLng          float64    `json:"originLng"`
+	DestAddress        string     `json:"destinationAddress"`
+	DestLat            float64    `json:"destLat"`
+	DestLng            float64    `json:"destLng"`
+	WalkingDistanceM   *int       `json:"walkingDistanceM,omitempty"`
+	ParcelDescription  string     `json:"parcelDescription"`
+	DeclaredWeightKg   float64    `json:"declaredWeightKg"`
+	QuotedPrice        int        `json:"quotedPrice"`
+	FinalPrice         *int       `json:"finalPrice,omitempty"`
+	Status             string     `json:"status"`
+	PaymentMethod      *string    `json:"paymentMethod,omitempty"`
+	PaymentStatus      string     `json:"paymentStatus"`
+	PaymentRefID       *string    `json:"paymentRefId,omitempty"`
+	PricingRuleID      string     `json:"pricingRuleId"`
+	CommissionRuleID   *string    `json:"commissionRuleId,omitempty"`
+	CommissionAmount   *int       `json:"commissionAmount,omitempty"`
+	CourierPayout      *int       `json:"courierPayout,omitempty"`
+	MatchedAt          *time.Time `json:"matchedAt,omitempty"`
+	PickedUpAt         *time.Time `json:"pickedUpAt,omitempty"`
+	DeliveredAt        *time.Time `json:"deliveredAt,omitempty"`
+	CancelledAt        *time.Time `json:"cancelledAt,omitempty"`
+	CancellationReason *string    `json:"cancellationReason,omitempty"`
+	CreatedAt          time.Time  `json:"createdAt"`
+	UpdatedAt          time.Time  `json:"updatedAt"`
 }
 
 type WeightDispute struct {
@@ -117,16 +121,16 @@ type WeightDispute struct {
 }
 
 type CourierLocation struct {
-	ID          string    `json:"id"`
-	CourierID   string    `json:"courierId"`
-	OrderID     *string   `json:"orderId,omitempty"`
-	Lat         float64   `json:"lat"`
-	Lng         float64   `json:"lng"`
-	Heading     *float64  `json:"heading,omitempty"`
-	Speed       *float64  `json:"speed,omitempty"`
-	Accuracy    *float64  `json:"accuracy,omitempty"`
-	BatteryLevel *int     `json:"batteryLevel,omitempty"`
-	RecordedAt  time.Time `json:"recordedAt"`
+	ID           string    `json:"id"`
+	CourierID    string    `json:"courierId"`
+	OrderID      *string   `json:"orderId,omitempty"`
+	Lat          float64   `json:"lat"`
+	Lng          float64   `json:"lng"`
+	Heading      *float64  `json:"heading,omitempty"`
+	Speed        *float64  `json:"speed,omitempty"`
+	Accuracy     *float64  `json:"accuracy,omitempty"`
+	BatteryLevel *int      `json:"batteryLevel,omitempty"`
+	RecordedAt   time.Time `json:"recordedAt"`
 }
 
 type Notification struct {

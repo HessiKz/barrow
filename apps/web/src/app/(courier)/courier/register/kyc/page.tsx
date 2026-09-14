@@ -2,13 +2,14 @@
 
 import { useRouter } from '@/lib/motion/navigation';
 import { useEffect, useState } from 'react';
-import { fromPersianDigits, toPersianDigits } from '@barrow/types';
+import { fromPersianDigits, toPersianDigits, ageFromBirthDate } from '@barrow/types';
 import { Logo } from '@/components/brand/Logo';
 import { GariIcon, HandCartIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
 import {
   CourierRegisterStepper,
   courierRegShellCss,
 } from '@/components/courier/CourierRegisterShell';
+import { JalaliDatePicker } from '@/components/courier/JalaliDatePicker';
 import {
   isValidIranianNationalId,
   loadCourierKycDraft,
@@ -40,6 +41,7 @@ export default function CourierKycStep1() {
   const [tier, setTier] = useState<'four_wheel' | 'hand_cart' | 'two_wheel' | 'on_foot'>('two_wheel');
   const [activity, setActivity] = useState<'gari' | 'hand_cart' | 'bike' | 'walk'>('bike');
   const [idMode, setIdMode] = useState<'national' | 'foreign'>('national');
+  const [birthDate, setBirthDate] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -51,6 +53,7 @@ export default function CourierKycStep1() {
       setForeignCode(draft.foreignNationalCode || '');
       setTier(draft.tier || 'two_wheel');
       setActivity(activityForTier(draft.tier));
+      if (draft.birthDate) setBirthDate(draft.birthDate);
       if (draft.foreignNationalCode && !draft.nationalIdNumber) setIdMode('foreign');
     }
     void (async () => {
@@ -113,6 +116,16 @@ export default function CourierKycStep1() {
       foreignNationalCode = code;
     }
 
+    if (!birthDate) {
+      setError('تاریخ تولد را وارد کنید');
+      return;
+    }
+    const age = ageFromBirthDate(birthDate);
+    if (age >= 0 && age < 15) {
+      setError('ثبت‌نام برای افراد زیر ۱۵ سال امکان‌پذیر نیست');
+      return;
+    }
+
     setError('');
     setLoading(true);
     saveCourierKycDraft({
@@ -120,6 +133,7 @@ export default function CourierKycStep1() {
       nationalIdNumber: nationalIdNumber ?? '',
       foreignNationalCode: foreignNationalCode ?? '',
       tier,
+      birthDate,
     });
 
     try {
@@ -131,6 +145,7 @@ export default function CourierKycStep1() {
           tier,
           nationalIdNumber: nationalIdNumber ?? null,
           foreignNationalCode: foreignNationalCode ?? null,
+          birthDate,
         }),
       });
       const data = await res.json();
@@ -138,7 +153,8 @@ export default function CourierKycStep1() {
         setError(data.error ?? 'ذخیره اطلاعات ناموفق بود');
         return;
       }
-      router.push('/courier/register/documents');
+      const minor = age >= 15 && age < 18;
+      router.push(minor ? '/courier/register/guardian' : '/courier/register/documents');
     } catch {
       setError('ارتباط با سرور برقرار نشد');
     } finally {
@@ -181,6 +197,12 @@ export default function CourierKycStep1() {
           placeholder="مثال: محمد رضا کریمی"
           autoComplete="name"
         />
+
+        <label className="bx-auth-label" htmlFor="c-birth" style={{ marginTop: 16 }}>
+          تاریخ تولد (مطابق کارت ملی · تقویم ایران)
+        </label>
+        <JalaliDatePicker id="c-birth" value={birthDate} onChange={setBirthDate} />
+        <p className="bx-creg-hint">افراد زیر ۱۵ سال امکان ثبت‌نام ندارند. ۱۵ تا ۱۷ سال با تایید ولی/سرپرست ثبت‌نام می‌کنند.</p>
 
         <div className="bx-auth-label" style={{ marginTop: 16 }}>
           نوع مدرک هویتی

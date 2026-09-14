@@ -20,6 +20,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Minor policy. Floor age blocks registration; the 15–17 band requires guardian consent.
+const (
+	minorFloorAge = 15
+	minorTopAge   = 18
+)
+
 func courierProfileJSON(p any) map[string]any {
 	switch v := p.(type) {
 	case nil:
@@ -56,8 +62,7 @@ func GetCourierProfile(w http.ResponseWriter, r *http.Request) {
 		out["fullName"] = u.FullName
 		out["phone"] = u.Phone
 	}
-	out["registrationComplete"] = p.NationalIDPhotoURL != "" && p.NationalIDPhotoURL != db.DraftPhotoPlaceholder &&
-		p.SelfiePhotoURL != "" && p.SelfiePhotoURL != db.DraftPhotoPlaceholder
+	out["registrationComplete"] = db.CourierDocsComplete(p)
 	writeJSON(w, 200, out)
 }
 
@@ -76,6 +81,7 @@ func SaveCourierIdentity(w http.ResponseWriter, r *http.Request) {
 		Tier                string  `json:"tier"`
 		NationalIDNumber    *string `json:"nationalIdNumber"`
 		ForeignNationalCode *string `json:"foreignNationalCode"`
+		BirthDate           string  `json:"birthDate"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeErr(w, 400, "invalid request")
@@ -124,6 +130,14 @@ func SaveCourierIdentity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if body.BirthDate != "" {
+		if bd, perr := time.Parse("2006-01-02", strings.TrimSpace(body.BirthDate)); perr == nil {
+			if serr := db.SaveUserBirthDate(context.Background(), dbPool(), c.Sub, bd); serr != nil {
+				log.Printf("save birth date: %v", serr)
+			}
+		}
+	}
+
 	p, err := db.UpsertCourierIdentity(context.Background(), dbPool(), c.Sub, body.Tier, national, foreign)
 	if err != nil {
 		log.Printf("upsert courier identity: %v", err)
@@ -156,26 +170,34 @@ func UploadCourierDocument(w http.ResponseWriter, r *http.Request) {
 	ctHeader := r.Header.Get("Content-Type")
 	if strings.HasPrefix(ctHeader, "application/json") {
 		var body struct {
-			Kind        string `json:"kind"`
-			Filename    string `json:"filename"`
-			ContentType string `json:"contentType"`
-			DataBase64  string `json:"dataBase64"`
+			Kind        string  `json:"kind"`
+			Filename    string  `json:"filename"`
+			ContentType string  `json:"contentType"`
+			DataBase64  string  `json:"dataBase64"`
+			Notes       *string `json:"notes"`
 		}
 		if jerr := json.NewDecoder(r.Body).Decode(&body); jerr != nil {
 			writeErr(w, 400, "invalid upload")
 			return
 		}
-		raw, derr := base64.StdEncoding.DecodeString(body.DataBase64)
-		if derr != nil || len(raw) == 0 {
+		var url string
+		if strings.TrimSpace(body.DataBase64) != "" {
+			raw, derr := base64.StdEncoding.DecodeString(body.DataBase64)
+			if derr != nil || len(raw) == 0 {
+				writeErr(w, 400, "invalid file data")
+				return
+			}
+			stored, uerr := storeKYCFile(c.Sub, body.Kind, body.Filename, body.ContentType, raw)
+			if uerr != nil {
+				writeErr(w, 500, uerr.Error())
+				return
+			}
+			url = stored
+		} else if body.Kind != "vehicle" || body.Notes == nil {
 			writeErr(w, 400, "invalid file data")
 			return
 		}
-		url, uerr := storeKYCFile(c.Sub, body.Kind, body.Filename, body.ContentType, raw)
-		if uerr != nil {
-			writeErr(w, 500, uerr.Error())
-			return
-		}
-		p, perr := applyDocURL(c.Sub, body.Kind, url)
+		p, perr := applyDocURL(c.Sub, body.Kind, url, body.Notes)
 		if perr != nil {
 			writeErr(w, 400, perr.Error())
 			return
@@ -206,7 +228,12 @@ func UploadCourierDocument(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, uerr.Error())
 		return
 	}
-	p, perr := applyDocURL(c.Sub, kind, url)
+	notes := r.FormValue("notes")
+	var notesPtr *string
+	if strings.TrimSpace(notes) != "" {
+		notesPtr = &notes
+	}
+	p, perr := applyDocURL(c.Sub, kind, url, notesPtr)
 	if perr != nil {
 		writeErr(w, 400, perr.Error())
 		return
@@ -216,7 +243,7 @@ func UploadCourierDocument(w http.ResponseWriter, r *http.Request) {
 
 func storeKYCFile(userID, kind, filename, contentType string, data []byte) (string, error) {
 	switch kind {
-	case "national_id", "selfie", "liveness":
+	case "national_id", "national_id_back", "birth_cert", "selfie", "liveness", "guardian_letter", "vehicle":
 	default:
 		return "", errors.New("invalid document kind")
 	}
@@ -245,19 +272,112 @@ func storeKYCFile(userID, kind, filename, contentType string, data []byte) (stri
 	return url, nil
 }
 
-func applyDocURL(userID, kind, url string) (any, error) {
-	var national, selfie, live *string
+func applyDocURL(userID, kind, url string, notes *string) (any, error) {
+	patch := db.CourierDocPatch{}
 	switch kind {
 	case "national_id":
-		national = &url
+		if url == "" {
+			return nil, errors.New("invalid document kind")
+		}
+		patch.NationalIDPhoto = &url
+	case "national_id_back":
+		if url == "" {
+			return nil, errors.New("invalid document kind")
+		}
+		patch.NationalIDBack = &url
+	case "birth_cert":
+		if url == "" {
+			return nil, errors.New("invalid document kind")
+		}
+		patch.BirthCert = &url
 	case "selfie":
-		selfie = &url
+		if url == "" {
+			return nil, errors.New("invalid document kind")
+		}
+		patch.Selfie = &url
 	case "liveness":
-		live = &url
+		if url == "" {
+			return nil, errors.New("invalid document kind")
+		}
+		patch.Liveness = &url
+	case "vehicle":
+		if url != "" {
+			patch.Vehicle = &url
+		}
+		if notes != nil {
+			trimmed := strings.TrimSpace(*notes)
+			patch.VehicleNotes = &trimmed
+		}
+		if patch.Vehicle == nil && patch.VehicleNotes == nil {
+			return nil, errors.New("vehicle photo or notes required")
+		}
 	default:
 		return nil, errors.New("invalid document kind")
 	}
-	return db.UpdateCourierDocuments(context.Background(), dbPool(), userID, national, selfie, live)
+	return db.PatchCourierDocuments(context.Background(), dbPool(), userID, patch)
+}
+
+// UploadGuardianLetter stores the optional signed consent letter for a minor's
+// guardian. It is not attached to the courier profile; the URL is persisted at
+// KYC submit time into guardian_consents.letter_url.
+func UploadGuardianLetter(w http.ResponseWriter, r *http.Request) {
+	c, ok := requireAuth(w, r)
+	if !ok {
+		return
+	}
+	if c.Role != "courier" {
+		writeErr(w, 403, "courier role required")
+		return
+	}
+
+	const maxMem = 12 << 20
+	ctHeader := r.Header.Get("Content-Type")
+	if strings.HasPrefix(ctHeader, "application/json") {
+		var body struct {
+			Filename    string `json:"filename"`
+			ContentType string `json:"contentType"`
+			DataBase64  string `json:"dataBase64"`
+		}
+		if jerr := json.NewDecoder(r.Body).Decode(&body); jerr != nil {
+			writeErr(w, 400, "invalid upload")
+			return
+		}
+		raw, derr := base64.StdEncoding.DecodeString(body.DataBase64)
+		if derr != nil || len(raw) == 0 {
+			writeErr(w, 400, "invalid file data")
+			return
+		}
+		url, uerr := storeKYCFile(c.Sub, "guardian_letter", body.Filename, body.ContentType, raw)
+		if uerr != nil {
+			writeErr(w, 500, uerr.Error())
+			return
+		}
+		writeJSON(w, 200, map[string]any{"url": url})
+		return
+	}
+
+	if err := r.ParseMultipartForm(maxMem); err != nil {
+		writeErr(w, 400, "invalid multipart upload")
+		return
+	}
+	file, hdr, err := r.FormFile("file")
+	if err != nil {
+		writeErr(w, 400, "file required")
+		return
+	}
+	defer file.Close()
+	raw, err := io.ReadAll(io.LimitReader(file, maxMem))
+	if err != nil || len(raw) == 0 {
+		writeErr(w, 400, "empty file")
+		return
+	}
+	ct := hdr.Header.Get("Content-Type")
+	url, uerr := storeKYCFile(c.Sub, "guardian_letter", hdr.Filename, ct, raw)
+	if uerr != nil {
+		writeErr(w, 500, uerr.Error())
+		return
+	}
+	writeJSON(w, 200, map[string]any{"url": url})
 }
 
 func SubmitCourierKYC(w http.ResponseWriter, r *http.Request) {
@@ -272,8 +392,46 @@ func SubmitCourierKYC(w http.ResponseWriter, r *http.Request) {
 
 	var body struct {
 		TermsVersionID string `json:"termsVersionId"`
+		BirthDate      string `json:"birthDate"`
+		Guardian       *struct {
+			GuardianFullName   string  `json:"guardianFullName"`
+			GuardianNationalID *string `json:"guardianNationalId"`
+			GuardianMobile     string  `json:"guardianMobile"`
+			OtpVerified        bool    `json:"otpVerified"`
+			LetterURL          *string `json:"letterUrl"`
+		} `json:"guardian"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
+
+	// Persist / refresh birth date from the submit payload if provided.
+	if body.BirthDate != "" {
+		if bd, perr := time.Parse("2006-01-02", strings.TrimSpace(body.BirthDate)); perr == nil {
+			_ = db.SaveUserBirthDate(context.Background(), dbPool(), c.Sub, bd)
+		}
+	}
+
+	// Minor policy gate.
+	bd, berr := db.GetUserBirthDate(context.Background(), dbPool(), c.Sub)
+	if berr == nil && bd != nil {
+		age := ageFromBirthDate(*bd)
+		if age < minorFloorAge {
+			writeErr(w, 400, "ثبت‌نام برای افراد زیر ۱۵ سال امکان‌پذیر نیست")
+			return
+		}
+		if age >= minorFloorAge && age < minorTopAge {
+			if body.Guardian == nil || !body.Guardian.OtpVerified {
+				writeErr(w, 400, "تایید ولی یا سرپرست برای افراد زیر ۱۸ سال الزامی است")
+				return
+			}
+			if _, gerr := db.UpsertGuardianConsent(context.Background(), dbPool(), c.Sub,
+				body.Guardian.GuardianFullName, body.Guardian.GuardianNationalID,
+				body.Guardian.GuardianMobile, true, body.Guardian.LetterURL); gerr != nil {
+				log.Printf("upsert guardian consent: %v", gerr)
+				writeErr(w, 500, "ثبت رضایت سرپرست ناموفق بود")
+				return
+			}
+		}
+	}
 
 	if body.TermsVersionID != "" {
 		if err := db.AcceptTerms(context.Background(), dbPool(), c.Sub, body.TermsVersionID, r.RemoteAddr); err != nil {
@@ -283,7 +441,17 @@ func SubmitCourierKYC(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	p, err := db.SubmitCourierKYC(context.Background(), dbPool(), c.Sub)
+	p, err := db.GetCourierProfile(context.Background(), dbPool(), c.Sub)
+	if err != nil {
+		writeErr(w, 400, "profile not found")
+		return
+	}
+	if !db.CourierDocsComplete(p) {
+		writeErr(w, 400, "مدارک هویتی، تصویر کاربری، ویدئوی احراز و در صورت نیاز عکس وسیله نقلیه الزامی است")
+		return
+	}
+
+	p, err = db.SubmitCourierKYC(context.Background(), dbPool(), c.Sub)
 	if err != nil {
 		writeErr(w, 400, err.Error())
 		return
@@ -326,6 +494,16 @@ func digitsOnly(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// ageFromBirthDate computes the current Iranian-calendar-agnostic age in years.
+func ageFromBirthDate(bd time.Time) int {
+	now := time.Now()
+	age := now.Year() - bd.Year()
+	if now.YearDay() < bd.YearDay() {
+		age--
+	}
+	return age
 }
 
 func validIranianNationalID(code string) bool {

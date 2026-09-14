@@ -59,8 +59,8 @@ func RequestOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if body.Purpose != "registration" && body.Purpose != "login" {
-		writeErr(w, 400, "purpose must be registration or login")
+	if body.Purpose != "registration" && body.Purpose != "login" && body.Purpose != "guardian_consent" {
+		writeErr(w, 400, "purpose must be registration, login, or guardian_consent")
 		return
 	}
 
@@ -113,6 +113,13 @@ func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Guardian consent OTP only proves the responsible adult is reachable;
+	// it must not create a parent account or issue an auth token.
+	if body.Purpose == "guardian_consent" {
+		writeJSON(w, 200, map[string]any{"success": true, "purpose": "guardian_consent"})
+		return
+	}
+
 	userID, err := db.GetOrCreateUserByPhone(context.Background(), db.Pool, body.Phone, role)
 	if err != nil {
 		log.Printf("user creation failed: %v", err)
@@ -163,7 +170,7 @@ func issueToken(w http.ResponseWriter, userID, phone, role string) {
 				"kycStatus":       profile.KycStatus,
 				"tier":            profile.Tier,
 				"rejectionReason": profile.RejectionReason,
-				"hasDocuments":    profile.NationalIDPhotoURL != "" && profile.NationalIDPhotoURL != db.DraftPhotoPlaceholder && profile.SelfiePhotoURL != "" && profile.SelfiePhotoURL != db.DraftPhotoPlaceholder,
+				"hasDocuments":    db.CourierDocsComplete(profile),
 			}
 		} else if errors.Is(err, pgx.ErrNoRows) {
 			payload["courier"] = nil

@@ -5,9 +5,21 @@ export type CourierKycDraft = {
   nationalIdNumber: string;
   foreignNationalCode: string;
   tier: 'four_wheel' | 'hand_cart' | 'two_wheel' | 'on_foot';
+  birthDate?: string;
+  guardian?: {
+    guardianFullName: string;
+    guardianNationalId?: string;
+    guardianMobile: string;
+    otpVerified: boolean;
+    letterUrl?: string;
+  };
   nationalIdPhotoUrl?: string;
+  nationalIdBackUrl?: string;
+  birthCertPhotoUrl?: string;
   selfiePhotoUrl?: string;
   livenessVideoUrl?: string;
+  vehiclePhotoUrl?: string;
+  vehicleNotes?: string;
   nationalIdFileName?: string;
   selfieFileName?: string;
   livenessFileName?: string;

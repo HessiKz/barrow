@@ -60,6 +60,7 @@ func main() {
 	r.Post("/api/courier/location", handlers.UpdateCourierLocation)
 	r.Post("/api/courier/kyc/identity", handlers.SaveCourierIdentity)
 	r.Post("/api/courier/kyc/upload", handlers.UploadCourierDocument)
+	r.Post("/api/courier/kyc/guardian-letter", handlers.UploadGuardianLetter)
 	r.Post("/api/courier/kyc/submit", handlers.SubmitCourierKYC)
 	r.Get("/api/courier/media/*", handlers.ServeCourierMedia)
 	r.Get("/api/notifications", handlers.ListNotifications)

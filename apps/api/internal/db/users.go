@@ -98,18 +98,45 @@ func EnsureCourierRole(ctx context.Context, pool *pgxpool.Pool, userID string) e
 
 const courierProfileSelect = `SELECT id, user_id, tier, national_id_photo_url, selfie_photo_url, liveness_video_url,
 		national_id_number, foreign_national_code, kyc_status, in_person_verified, approved_by, approved_at,
-		rejection_reason, is_online, ST_AsText(current_location), total_trips, rating, created_at, updated_at
+		rejection_reason, is_online, ST_AsText(current_location), total_trips, rating, created_at, updated_at,
+		national_id_back_url, birth_cert_photo_url, vehicle_photo_url, vehicle_notes
 		FROM courier_profiles`
 
 func scanCourierProfile(row pgx.Row) (*types.CourierProfile, error) {
 	p := &types.CourierProfile{}
 	err := row.Scan(&p.ID, &p.UserID, &p.Tier, &p.NationalIDPhotoURL, &p.SelfiePhotoURL, &p.LivenessVideoURL,
 		&p.NationalIDNumber, &p.ForeignNationalCode, &p.KycStatus, &p.InPersonVerified, &p.ApprovedBy, &p.ApprovedAt,
-		&p.RejectionReason, &p.IsOnline, &p.CurrentLocation, &p.TotalTrips, &p.Rating, &p.CreatedAt, &p.UpdatedAt)
+		&p.RejectionReason, &p.IsOnline, &p.CurrentLocation, &p.TotalTrips, &p.Rating, &p.CreatedAt, &p.UpdatedAt,
+		&p.NationalIDBackURL, &p.BirthCertPhotoURL, &p.VehiclePhotoURL, &p.VehicleNotes)
 	if err != nil {
 		return nil, err
 	}
 	return p, nil
+}
+
+func isRealMedia(s string) bool {
+	return s != "" && s != draftPhotoPlaceholder
+}
+
+func isRealMediaPtr(p *string) bool {
+	return p != nil && isRealMedia(*p)
+}
+
+// CourierDocsComplete is true when identity photos, liveness, and (when required) vehicle are present.
+func CourierDocsComplete(p *types.CourierProfile) bool {
+	if p == nil {
+		return false
+	}
+	if !isRealMedia(p.NationalIDPhotoURL) || !isRealMediaPtr(p.NationalIDBackURL) || !isRealMediaPtr(p.BirthCertPhotoURL) {
+		return false
+	}
+	if !isRealMedia(p.SelfiePhotoURL) || !isRealMediaPtr(p.LivenessVideoURL) {
+		return false
+	}
+	if p.Tier != "on_foot" && !isRealMediaPtr(p.VehiclePhotoURL) {
+		return false
+	}
+	return true
 }
 
 func GetCourierProfile(ctx context.Context, pool *pgxpool.Pool, userID string) (*types.CourierProfile, error) {
@@ -141,14 +168,14 @@ func UpsertCourierIdentity(ctx context.Context, pool *pgxpool.Pool, userID, tier
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		p := &types.CourierProfile{
-			UserID:             userID,
-			Tier:               tier,
-			NationalIDPhotoURL: draftPhotoPlaceholder,
-			SelfiePhotoURL:     draftPhotoPlaceholder,
-			NationalIDNumber:   nationalID,
+			UserID:              userID,
+			Tier:                tier,
+			NationalIDPhotoURL:  draftPhotoPlaceholder,
+			SelfiePhotoURL:      draftPhotoPlaceholder,
+			NationalIDNumber:    nationalID,
 			ForeignNationalCode: foreignCode,
-			KycStatus:          "pending",
-			IsOnline:           false,
+			KycStatus:           "pending",
+			IsOnline:            false,
 		}
 		if cerr := CreateCourierProfile(ctx, pool, p); cerr != nil {
 			return nil, cerr
@@ -174,7 +201,25 @@ func UpsertCourierIdentity(ctx context.Context, pool *pgxpool.Pool, userID, tier
 	return GetCourierProfile(ctx, pool, userID)
 }
 
+type CourierDocPatch struct {
+	NationalIDPhoto *string
+	NationalIDBack  *string
+	BirthCert       *string
+	Selfie          *string
+	Liveness        *string
+	Vehicle         *string
+	VehicleNotes    *string
+}
+
 func UpdateCourierDocuments(ctx context.Context, pool *pgxpool.Pool, userID string, nationalIDPhoto, selfiePhoto *string, livenessVideo *string) (*types.CourierProfile, error) {
+	return PatchCourierDocuments(ctx, pool, userID, CourierDocPatch{
+		NationalIDPhoto: nationalIDPhoto,
+		Selfie:          selfiePhoto,
+		Liveness:        livenessVideo,
+	})
+}
+
+func PatchCourierDocuments(ctx context.Context, pool *pgxpool.Pool, userID string, patch CourierDocPatch) (*types.CourierProfile, error) {
 	_, err := GetCourierProfile(ctx, pool, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
@@ -186,21 +231,21 @@ func UpdateCourierDocuments(ctx context.Context, pool *pgxpool.Pool, userID stri
 	q := `UPDATE courier_profiles SET updated_at=now()`
 	args := []any{userID}
 	n := 2
-	if nationalIDPhoto != nil {
-		q += `, national_id_photo_url=$` + strconv.Itoa(n)
-		args = append(args, *nationalIDPhoto)
+	add := func(col string, val *string) {
+		if val == nil {
+			return
+		}
+		q += `, ` + col + `=$` + strconv.Itoa(n)
+		args = append(args, *val)
 		n++
 	}
-	if selfiePhoto != nil {
-		q += `, selfie_photo_url=$` + strconv.Itoa(n)
-		args = append(args, *selfiePhoto)
-		n++
-	}
-	if livenessVideo != nil {
-		q += `, liveness_video_url=$` + strconv.Itoa(n)
-		args = append(args, *livenessVideo)
-		n++
-	}
+	add("national_id_photo_url", patch.NationalIDPhoto)
+	add("national_id_back_url", patch.NationalIDBack)
+	add("birth_cert_photo_url", patch.BirthCert)
+	add("selfie_photo_url", patch.Selfie)
+	add("liveness_video_url", patch.Liveness)
+	add("vehicle_photo_url", patch.Vehicle)
+	add("vehicle_notes", patch.VehicleNotes)
 	q += ` WHERE user_id=$1`
 	if _, err := pool.Exec(ctx, q, args...); err != nil {
 		return nil, err

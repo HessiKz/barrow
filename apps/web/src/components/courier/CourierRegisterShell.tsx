@@ -101,8 +101,8 @@ export const courierRegShellCss = `
     max-width: 430px;
     margin: 0 auto;
     background:
-      radial-gradient(ellipse 120% 60% at 100% -10%, rgba(200,134,46,0.14), transparent 55%),
-      radial-gradient(ellipse 90% 50% at -20% 30%, rgba(232,178,101,0.12), transparent 50%),
+      radial-gradient(ellipse 120% 60% at 100% -10%, color-mix(in srgb, var(--accent-600) 16%, transparent), transparent 55%),
+      radial-gradient(ellipse 90% 50% at -20% 30%, color-mix(in srgb, var(--accent-400) 18%, transparent), transparent 50%),
       var(--cream-50);
     font-family: 'Vazirmatn', sans-serif;
     color: var(--ink-900);
