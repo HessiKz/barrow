@@ -10,20 +10,32 @@ interface LogoProps {
 
 export function Logo({ size = 32, className, variant = 'ink' }: LogoProps) {
   return (
-    <Image
-      src="/icons/logo-mark.webp"
-      width={size}
-      height={size}
-      alt="بارو"
+    <span
       className={className}
       style={{
-        flexShrink: 0,
-        borderRadius: '22%',
+        display: 'inline-flex',
+        width: size,
+        height: size,
+        borderRadius: '32%',
         overflow: 'hidden',
-        filter: variant === 'white' ? 'brightness(0) invert(1)' : 'none',
+        flexShrink: 0,
+        lineHeight: 0,
       }}
-      priority
-    />
+    >
+      <Image
+        src="/icons/logo-mark.webp"
+        width={size}
+        height={size}
+        alt="بارو"
+        style={{
+          width: size,
+          height: size,
+          objectFit: 'cover',
+          filter: variant === 'white' ? 'brightness(0) invert(1)' : 'none',
+        }}
+        priority
+      />
+    </span>
   );
 }
 
