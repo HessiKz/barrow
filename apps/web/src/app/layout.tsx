@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { cn } from '@/lib/utils';
 import { ThemePicker } from '@/components/theme/ThemePicker';
 import { FullscreenToggle } from '@/components/FullscreenToggle';
+import { InstallBanner } from '@/components/pwa/InstallBanner';
 import { MotionProvider } from '@/components/motion/MotionProvider';
 import { AppLocationGate } from '@/components/geo/LocationProvider';
 import './globals.css';
@@ -10,6 +11,10 @@ export const metadata: Metadata = {
   title: 'بارو',
   description: 'Barrow — pedestrian courier marketplace',
   manifest: '/manifest.webmanifest',
+  icons: {
+    icon: [{ url: '/icons/favicon-32.png', type: 'image/png', sizes: '32x32' }],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
@@ -47,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans antialiased" style={{ background: 'var(--cream-50)', color: 'var(--ink-900)' }}>
         <MotionProvider>
+          <InstallBanner />
           <AppLocationGate>{children}</AppLocationGate>
         </MotionProvider>
         <ThemePicker />
