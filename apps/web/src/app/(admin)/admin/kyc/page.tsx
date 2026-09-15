@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { toPersianDigits, formatJalaliPretty } from '@barrow/types';
 import { KycPlaybackVideo } from '@/components/courier/KycPlaybackVideo';
 
@@ -59,7 +60,10 @@ export default function KycPage() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
   const loadSeq = useRef(0);
+
+  useEffect(() => { setMounted(true); }, []);
 
   const load = useCallback(async (s: string) => {
     const seq = ++loadSeq.current;
@@ -85,6 +89,20 @@ export default function KycPage() {
   }, []);
 
   useEffect(() => { void load(status); }, [status, load]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !zoom && !rejectOpen) setSelected(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [selected, zoom, rejectOpen]);
 
   const decide = async (
     item: QueueItem,
@@ -136,7 +154,7 @@ export default function KycPage() {
         ))}
       </div>
 
-      <div className={`kyc-layout${selected ? ' has-detail' : ''}`}>
+      <div className="kyc-layout">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {loading ? (
             Array.from({ length: 4 }).map((_, i) => (
@@ -174,11 +192,23 @@ export default function KycPage() {
           )}
         </div>
 
-        {selected ? (
-          <aside key={selected.userId} className="kyc-detail">
+        {selected && mounted ? createPortal(
+          <div
+            className="kyc-overlay kyc-detail-ov"
+            role="presentation"
+            onClick={() => { if (!zoom && !rejectOpen) setSelected(null); }}
+          >
+          <aside
+            key={selected.userId}
+            className="kyc-detail"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="kyc-detail-title"
+            onClick={(e) => e.stopPropagation()}
+          >
             <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 14 }}>
               <div>
-                <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--ink-900)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div id="kyc-detail-title" style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--ink-900)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   {selected.fullName ?? 'بدون نام'}
                   {selected.isMinor ? <span className="kyc-chip minor">زیر ۱۸ سال</span> : null}
                 </div>
@@ -273,6 +303,8 @@ export default function KycPage() {
               </div>
             ) : null}
           </aside>
+          </div>,
+          document.body,
         ) : null}
       </div>
 
@@ -309,7 +341,7 @@ export default function KycPage() {
           font-size: .8rem; font-weight: 700; cursor: pointer; transition: all .22s cubic-bezier(.2,.7,.3,1); }
         .kyc-tab:hover { transform: translateY(-1px); border-color: var(--accent-600); }
         .kyc-tab.is-active { background: var(--accent-600); border-color: var(--accent-600); color: var(--cream-50); }
-        .kyc-layout { display: grid; grid-template-columns: minmax(280px, 480px) 1fr; gap: 20px; align-items: start; }
+        .kyc-layout { display: flex; flex-direction: column; max-width: 560px; }
         @keyframes kycRowIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         .kyc-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; text-align: right;
           background: var(--cream-50); border: 1px solid var(--cream-200); border-radius: 12px; cursor: pointer;
@@ -331,8 +363,11 @@ export default function KycPage() {
         .kyc-empty { padding: 40px; text-align: center; color: var(--ink-500); background: var(--cream-50);
           border: 1px dashed var(--cream-300); border-radius: 12px; }
         @keyframes kycDetailIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
-        .kyc-detail { position: sticky; top: 84px; background: var(--cream-50); border: 1px solid var(--cream-200);
-          border-radius: 14px; padding: 20px; animation: kycDetailIn .32s both cubic-bezier(.2,.7,.3,1); }
+        .kyc-detail-ov { z-index: 280; align-items: center; }
+        .kyc-detail { width: min(760px, 96vw); max-height: min(88vh, 920px); overflow: auto; overscroll-behavior: contain;
+          background: var(--cream-50); border: 1px solid var(--cream-200);
+          border-radius: 18px; padding: 22px; box-shadow: 0 28px 64px rgba(12, 32, 48, .28);
+          animation: kycPopIn .28s both cubic-bezier(.2,.7,.3,1); }
         .kyc-doc { background: var(--cream-100); border: 1px solid var(--cream-200); border-radius: 10px; overflow: hidden; }
         .kyc-doc-label { font-size: .68rem; font-weight: 700; color: var(--ink-500); padding: 8px 10px 0; }
         .kyc-doc-media { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block;
@@ -364,7 +399,7 @@ export default function KycPage() {
           font-size: .84rem; animation: kycToastIn .3s cubic-bezier(.2,.7,.3,1) both; }
         .kyc-toast.ok { background: var(--success); color: var(--cream-50); }
         .kyc-toast.bad { background: var(--danger); color: var(--cream-50); }
-        @media (max-width: 960px) { .kyc-layout { grid-template-columns: 1fr; } }
+        @media (max-width: 960px) { .kyc-detail { width: min(760px, 96vw); padding: 16px; border-radius: 16px; } }
       `}</style>
     </div>
   );
