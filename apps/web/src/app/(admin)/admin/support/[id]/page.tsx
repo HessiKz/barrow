@@ -2,7 +2,7 @@ export default function TicketChat(){return(<>
 <div className="sec"><div className="sec-num">۱۵</div><div className="sec-name">مکالمه تیکت</div><div className="sec-desc">سفارش من دیر تحویل داده شد</div></div>
 <div className="card" style={{marginBottom:20}}>
 <div className="chat-bubble user">سلام، سفارش PB-۱۰۲۳ من نصف ساعت دیرتر از زمان اعلام‌شده تحویل داده شد.<div className="chat-meta">علی رضایی · ۱۳:۴۰</div></div>
-<div className="chat-bubble admin"><div className="chat-meta" style={{color:'rgba(253,252,248,0.75)',marginBottom:4}}>پشتیبانی بارو · ۱۳:۵۰</div>با سلام، عذرخواهی می‌کنیم. علت تأخیر در ترافیک مسیر بوده. امتیاز سفارش اصلاح شد.</div>
+<div className="chat-bubble admin"><div className="chat-meta" style={{color:'color-mix(in srgb, var(--cream-50) 75%, transparent)',marginBottom:4}}>پشتیبانی بارو · ۱۳:۵۰</div>با سلام، عذرخواهی می‌کنیم. علت تأخیر در ترافیک مسیر بوده. امتیاز سفارش اصلاح شد.</div>
 </div>
 <div className="card"><div className="card-title">پاسخ</div>
 <textarea className="input" placeholder="پاسخ خود را بنویسید..." style={{minHeight:100}}/>

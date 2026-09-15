@@ -60,7 +60,7 @@ export default function TicketChatPage({ params }: { params: Promise<{ id: strin
         .chat-bubble.user { background: var(--cream-100); color: var(--ink-900); margin-inline-start: 20%; }
         .chat-bubble.admin { background: var(--accent-600); color: var(--cream-50); margin-inline-end: auto; border-radius: 12px 12px 2px 12px; }
         .chat-meta { font-size: 0.62rem; color: var(--ink-500); margin-top: 4px; }
-        .chat-meta.admin-meta { color: rgba(253,252,248,0.75); }
+        .chat-meta.admin-meta { color: color-mix(in srgb, var(--cream-50) 75%, transparent); }
         .chat-input { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; padding: 10px 16px; background: var(--cream-100); border-top: 1px solid var(--cream-200); display: flex; gap: 8px; align-items: center; }
         .input { border: 1px solid var(--cream-300); border-radius: 8px; font-family: 'Vazirmatn', sans-serif; font-size: 0.95rem; color: var(--ink-900); outline: none; }
         .input::placeholder { color: var(--ink-300); }
