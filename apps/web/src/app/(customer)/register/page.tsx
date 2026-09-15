@@ -113,7 +113,7 @@ export default function RegisterPage() {
           max-width: 430px;
           margin: 0 auto;
           background:
-            radial-gradient(ellipse 80% 40% at 50% 0%, rgba(200,134,46,0.12), transparent 55%),
+            radial-gradient(ellipse 80% 40% at 50% 0%, color-mix(in srgb, var(--accent-600) 12%, transparent), transparent 55%),
             var(--cream-50);
           font-family: 'Vazirmatn', sans-serif;
         }

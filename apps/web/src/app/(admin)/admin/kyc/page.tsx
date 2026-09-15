@@ -347,7 +347,7 @@ export default function KycPage() {
           background: var(--cream-50); border: 1px solid var(--cream-200); border-radius: 12px; cursor: pointer;
           font-family: inherit; animation: kycRowIn .34s both cubic-bezier(.2,.7,.3,1);
           transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-        .kyc-row:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(44,36,24,.08); }
+        .kyc-row:hover { transform: translateY(-2px); box-shadow: 0 8px 24px color-mix(in srgb, var(--ink-900) 8%, transparent); }
         .kyc-row.is-active { border-color: var(--accent-600); box-shadow: 0 8px 24px rgba(22,119,187,.14); }
         .kyc-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--cream-200);
           display: grid; place-items: center; font-weight: 800; color: var(--ink-700); flex-shrink: 0; }

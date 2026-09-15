@@ -52,7 +52,7 @@ export default function NewTicketPage() {
         .label.first { margin-top: 0; }
         .input { width: 100%; padding: 14px 16px; background: var(--cream-100); border: 1px solid var(--cream-300); border-radius: 8px; font-family: 'Vazirmatn', sans-serif; font-size: 0.95rem; font-weight: 500; color: var(--ink-900); outline: none; }
         textarea.input { min-height: 90px; resize: vertical; line-height: 1.5; }
-        .upload-area { border: 2px dashed var(--accent-600); background: rgba(200,134,46,0.04); border-radius: 8px; padding: 24px 16px; text-align: center; color: var(--ink-500); font-size: 0.82rem; cursor: pointer; }
+        .upload-area { border: 2px dashed var(--accent-600); background: color-mix(in srgb, var(--accent-600) 4%, transparent); border-radius: 8px; padding: 24px 16px; text-align: center; color: var(--ink-500); font-size: 0.82rem; cursor: pointer; }
         .btn-primary { width: 100%; padding: 16px; background: var(--accent-600); color: var(--cream-50); font-size: 0.95rem; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; font-family: 'Vazirmatn', sans-serif; }
         .btn-primary:disabled { background: var(--cream-300); color: var(--ink-500); cursor: not-allowed; }
       `}</style>

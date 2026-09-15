@@ -59,7 +59,7 @@ export default function DisputePage({ params }: { params: Promise<{ id: string }
         .text-xs { font-size: 0.72rem; color: var(--ink-500); }
         .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
         .compare-col { background: var(--cream-50); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--cream-200); }
-        .compare-col.accent { border-color: var(--accent-600); background: rgba(200,134,46,0.05); }
+        .compare-col.accent { border-color: var(--accent-600); background: color-mix(in srgb, var(--accent-600) 5%, transparent); }
         .compare-col-label { font-size: 0.65rem; color: var(--ink-500); margin-bottom: 3px; }
         .compare-col-val { font-size: 0.92rem; font-weight: 800; color: var(--ink-900); font-variant-numeric: tabular-nums; }
         .text-mustard { color: var(--accent-600); font-weight: 700; }

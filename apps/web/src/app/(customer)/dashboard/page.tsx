@@ -177,7 +177,7 @@ export default function CustomerDashboard() {
         .bx-home-service:active { transform: scale(0.98); }
         .bx-home-service:hover {
           border-color: color-mix(in srgb, var(--accent-600) 35%, var(--cream-300));
-          box-shadow: 0 8px 20px rgba(44,36,24,0.08);
+          box-shadow: 0 8px 20px color-mix(in srgb, var(--ink-900) 8%, transparent);
         }
         .bx-home-service-icon {
           width: 48px;

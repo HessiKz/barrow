@@ -41,7 +41,7 @@ export default function OrderPlacedPage() {
             color: 'var(--cream-50)',
             display: 'grid',
             placeItems: 'center',
-            boxShadow: '0 12px 28px rgba(200,134,46,0.3)',
+            boxShadow: '0 12px 28px color-mix(in srgb, var(--accent-600) 30%, transparent)',
             animation: 'scaleIn 0.45s cubic-bezier(0.22,1,0.36,1) both',
           }}
         >
@@ -63,7 +63,7 @@ export default function OrderPlacedPage() {
         <button
           type="button"
           className="bx-btn"
-          style={{ marginTop: 14, position: 'sticky', bottom: 12, zIndex: 2, boxShadow: '0 10px 22px rgba(200,134,46,0.24)' }}
+          style={{ marginTop: 14, position: 'sticky', bottom: 12, zIndex: 2, boxShadow: '0 10px 22px color-mix(in srgb, var(--accent-600) 24%, transparent)' }}
           onClick={() => router.push(`/order/track/${orderId}`)}
         >
           پیگیری زنده سفارش

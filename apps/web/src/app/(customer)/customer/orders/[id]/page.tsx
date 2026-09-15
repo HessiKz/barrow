@@ -16,8 +16,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   };
 
   const statusClass = (s: string) => {
-    const classes: Record<string, string> = { delivered: 'rgba(74,124,89,0.14)', cancelled: 'rgba(160,69,69,0.14)', matched: 'rgba(200,134,46,0.14)', picked_up: 'rgba(200,134,46,0.14)', in_transit: 'rgba(200,134,46,0.14)' };
-    return classes[s] || 'rgba(200,134,46,0.14)';
+    const classes: Record<string, string> = { delivered: 'rgba(74,124,89,0.14)', cancelled: 'rgba(160,69,69,0.14)', matched: 'color-mix(in srgb, var(--accent-600) 14%, transparent)', picked_up: 'color-mix(in srgb, var(--accent-600) 14%, transparent)', in_transit: 'color-mix(in srgb, var(--accent-600) 14%, transparent)' };
+    return classes[s] || 'color-mix(in srgb, var(--accent-600) 14%, transparent)';
   };
   const statusTextClass = (s: string) => {
     const classes: Record<string, string> = { delivered: 'var(--success)', cancelled: 'var(--danger)' };
