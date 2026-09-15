@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSession } from '@/lib/auth/session';
+import { decideAuthRedirect } from '@/lib/auth/session-guard';
 
 const roleRoutes: Record<string, string> = {
   '/dashboard': 'customer',
@@ -27,9 +28,9 @@ const allowedHosts = (process.env.APP_HOSTS ?? 'ai-barrow.ir,localhost')
  * absolute redirect built from it sends real users to their own machine.
  * Rebuild it from the proxy's forwarded headers, but only for known hosts.
  */
-function loginUrl(request: NextRequest) {
+function absoluteUrl(request: NextRequest, pathname: string) {
   const url = request.nextUrl.clone();
-  url.pathname = '/login';
+  url.pathname = pathname;
   url.search = '';
 
   const forwarded = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
@@ -50,18 +51,23 @@ export async function middleware(request: NextRequest) {
   const requiredRole = Object.entries(roleRoutes).find(([prefix]) =>
     path.startsWith(prefix)
   )?.[1];
-  if (!requiredRole) return NextResponse.next();
 
   const session = await getSession(request);
-  if (!session) {
-    return NextResponse.redirect(loginUrl(request));
-  }
-  if (session.role !== requiredRole) {
-    return NextResponse.redirect(loginUrl(request));
-  }
-  return NextResponse.next();
+  const dest = decideAuthRedirect(path, session?.role ?? null, requiredRole);
+  if (!dest) return NextResponse.next();
+  return NextResponse.redirect(absoluteUrl(request, dest));
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/customer/:path*', '/order/:path*', '/register/:path*', '/courier/:path*', '/admin/:path*'],
+  matcher: [
+    '/',
+    '/login',
+    '/courier-login',
+    '/dashboard/:path*',
+    '/customer/:path*',
+    '/order/:path*',
+    '/register/:path*',
+    '/courier/:path*',
+    '/admin/:path*',
+  ],
 };

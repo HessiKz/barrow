@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
 func TestRequestOTPDevSucceedsWithoutSmsir(t *testing.T) {
@@ -59,6 +61,36 @@ func TestRequestOTPSmsirFailureReturns502(t *testing.T) {
 	}
 	if body["error"] == "" {
 		t.Fatal("expected persian error")
+	}
+}
+
+func TestIssueTokenLastsAYear(t *testing.T) {
+	rec := httptest.NewRecorder()
+	issueToken(rec, "user-id", "09120000000", "customer")
+	if rec.Code != 200 {
+		t.Fatalf("code=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var body struct {
+		Token string `json:"token"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("json: %v", err)
+	}
+	tok, err := jwt.Parse(body.Token, func(t *jwt.Token) (interface{}, error) {
+		return jwtSecret(), nil
+	})
+	if err != nil || tok == nil || !tok.Valid {
+		t.Fatalf("parse: %v", err)
+	}
+	claims, ok := tok.Claims.(jwt.MapClaims)
+	if !ok {
+		t.Fatal("claims")
+	}
+	exp, _ := claims["exp"].(float64)
+	iat, _ := claims["iat"].(float64)
+	days := (exp - iat) / 86400
+	if days < 360 || days > 370 {
+		t.Fatalf("ttl days=%v want ~365", days)
 	}
 }
 
