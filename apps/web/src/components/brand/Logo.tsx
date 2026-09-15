@@ -18,6 +18,8 @@ export function Logo({ size = 32, className, variant = 'ink' }: LogoProps) {
       className={className}
       style={{
         flexShrink: 0,
+        borderRadius: '22%',
+        overflow: 'hidden',
         filter: variant === 'white' ? 'brightness(0) invert(1)' : 'none',
       }}
       priority
