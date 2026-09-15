@@ -1025,6 +1025,17 @@ body {
   letter-spacing: -0.02em;
   line-height: 1;
 }
+.bx-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.bx-logo-tile {
+  border-radius: 32%;
+  background: #fff;
+}
 .bx-pwa-banner {
   position: sticky;
   top: 0;
