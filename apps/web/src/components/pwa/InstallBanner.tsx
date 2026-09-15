@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { InstallGuide } from '@/components/pwa/InstallGuide';
 
 const DISMISS_KEY = 'barrow-pwa-banner-dismissed';
 
@@ -26,6 +27,7 @@ export function InstallBanner() {
   const barRef = useRef<HTMLDivElement>(null);
   const deferred = useRef<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const clearHeight = useCallback(() => {
     document.documentElement.style.removeProperty('--pwa-banner-h');
@@ -91,45 +93,28 @@ export function InstallBanner() {
     clearHeight();
   };
 
-  const install = async () => {
-    const ev = deferred.current ?? bootPrompt();
-    if (ev?.prompt) {
-      await ev.prompt();
-      try {
-        const choice = await ev.userChoice;
-        if (choice.outcome === 'accepted') {
-          setVisible(false);
-          clearHeight();
-        }
-      } catch {
-        /* ignore */
-      }
-      return;
-    }
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: 'بارو', url: window.location.origin });
-      } catch {
-        /* user cancelled */
-      }
-    }
+  const install = () => {
+    setGuideOpen(true);
   };
 
-  if (!visible) return null;
-
   return (
-    <div ref={barRef} className="bx-pwa-banner" role="region" aria-label="نصب برنامه">
-      <img src="/icons/favicon-32.png" width={28} height={28} alt="" />
-      <div className="bx-pwa-copy">
-        <strong>بارو را نصب کنید</strong>
-        <span>مثل اپلیکیشن، روی صفحه اصلی گوشی.</span>
-      </div>
-      <button type="button" className="bx-pwa-install" onClick={() => void install()}>
-        نصب
-      </button>
-      <button type="button" className="bx-pwa-close" onClick={dismiss} aria-label="بستن">
-        ×
-      </button>
-    </div>
+    <>
+      {visible ? (
+        <div ref={barRef} className="bx-pwa-banner" role="region" aria-label="نصب برنامه">
+          <img src="/icons/favicon-32.png" width={28} height={28} alt="" />
+          <div className="bx-pwa-copy">
+            <strong>بارو را نصب کنید</strong>
+            <span>مثل اپلیکیشن، روی صفحه اصلی گوشی.</span>
+          </div>
+          <button type="button" className="bx-pwa-install" onClick={install}>
+            نصب
+          </button>
+          <button type="button" className="bx-pwa-close" onClick={dismiss} aria-label="بستن">
+            ×
+          </button>
+        </div>
+      ) : null}
+      {guideOpen ? <InstallGuide onClose={() => setGuideOpen(false)} /> : null}
+    </>
   );
 }

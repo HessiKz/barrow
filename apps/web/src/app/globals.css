@@ -1087,6 +1087,146 @@ body {
   line-height: 1;
   cursor: pointer;
 }
+
+.bx-install-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, #0b2a40 52%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.bx-install-card {
+  width: min(392px, 100%);
+  padding: 28px 22px 22px;
+  border-radius: 32px;
+  background:
+    radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--accent-400) 16%, transparent), transparent 58%),
+    var(--cream-50);
+  border: 1.5px dashed color-mix(in srgb, var(--accent-600) 34%, var(--cream-300));
+  box-shadow:
+    0 28px 64px color-mix(in srgb, #0b2a40 28%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--cream-50) 70%, transparent) inset;
+  text-align: center;
+  color: var(--ink-900);
+}
+.bx-install-badge {
+  width: 78px;
+  height: 78px;
+  margin: 2px auto 18px;
+  border-radius: 26px;
+  display: grid;
+  place-items: center;
+  color: var(--cream-50);
+  background:
+    radial-gradient(circle at 32% 28%, color-mix(in srgb, #fff 28%, transparent), transparent 46%),
+    linear-gradient(160deg, color-mix(in srgb, var(--accent-400) 80%, #3ecf8e), var(--accent-600));
+  box-shadow:
+    0 14px 28px color-mix(in srgb, var(--accent-600) 32%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--accent-600) 10%, transparent);
+}
+.bx-install-check {
+  width: 42px;
+  height: 42px;
+}
+.bx-install-title {
+  margin: 0 10px 16px;
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.7;
+  letter-spacing: -0.02em;
+}
+.bx-install-rule {
+  height: 1px;
+  margin: 0 8px 20px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--ink-900) 14%, transparent),
+    transparent
+  );
+}
+.bx-install-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 4px 16px;
+  text-align: right;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 2;
+  color: var(--ink-900);
+}
+.bx-install-step b {
+  flex-shrink: 0;
+  min-width: 1.2em;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink-900);
+}
+.bx-install-step span {
+  flex: 1;
+}
+.bx-install-chip,
+.bx-install-appchip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin: 0 4px;
+  color: var(--ink-900);
+  background: color-mix(in srgb, var(--cream-100) 88%, var(--accent-400));
+  border: 1px solid color-mix(in srgb, var(--ink-900) 8%, var(--cream-300));
+  box-shadow: 0 1px 0 color-mix(in srgb, #fff 70%, transparent) inset;
+}
+.bx-install-chip {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+.bx-install-appchip {
+  gap: 6px;
+  min-height: 42px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 12px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: left;
+}
+.bx-install-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 168px;
+  margin-top: 10px;
+  padding: 11px 28px;
+  border-radius: 999px;
+  border: 1.6px solid var(--accent-600);
+  background: transparent;
+  color: var(--accent-600);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+}
+.bx-install-ok:hover {
+  background: var(--accent-600);
+  color: var(--cream-50);
+}
+.bx-install-ok:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bx-install-ok {
+    transition: none;
+  }
+}
 .bx-icon-btn {
   width: 36px;
   height: 36px;
