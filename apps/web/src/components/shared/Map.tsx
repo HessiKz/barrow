@@ -5,6 +5,8 @@ import maplibregl from '@neshan-maps-platform/maplibre-sdk';
 import '@neshan-maps-platform/maplibre-sdk/style.css';
 import { useOptionalLocation } from '@/components/geo/LocationProvider';
 import { requestPosition } from '@/lib/geo/location';
+import { applyBarrowMapPaint, NESHAN_STYLE } from '@/lib/maps/neshan';
+import { MapSkeleton } from '@/components/shared/MapSkeleton';
 
 interface MapProps {
   center?: [number, number];
@@ -34,7 +36,6 @@ interface MapProps {
 
 type MarkerIcon = 'start' | 'end' | 'courier';
 
-const NESHAN_STYLE = 'https://static.neshan.org/sdk/maplibre/styles/light.json';
 const NESHAN_KEY = process.env.NEXT_PUBLIC_NESHAN_API_KEY || '';
 
 function pinHtml(kind: 'start' | 'end', label: string) {
@@ -153,6 +154,8 @@ export function Map({
   const locateEnabled = showLocate ?? interactive;
   const [locBusy, setLocBusy] = useState(false);
   const [locHint, setLocHint] = useState('');
+  const [bootKey, setBootKey] = useState(0);
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
 
   const [ready, setReady] = useState(false);
   const skipNextCenter = useRef(false);
@@ -181,27 +184,37 @@ export function Map({
   }, []);
 
   useEffect(() => {
-    if (!mapRef.current || mapInstance.current) return;
+    if (!mapRef.current) return;
     if (!NESHAN_KEY) {
       console.error('NEXT_PUBLIC_NESHAN_API_KEY missing — Persian basemap unavailable');
       return;
     }
 
-    const map = new maplibregl.Map({
-      container: mapRef.current,
-      style: NESHAN_STYLE,
-      center: toLngLat(center ?? [35.6892, 51.389]),
-      zoom,
-      apiKey: NESHAN_KEY,
-      attributionControl: false,
-      logoPosition: 'bottom-left',
-      copyRightPosition: 'bottom-right',
-      interactive,
-      dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
-      fadeDuration: 0,
-    });
+    let cancelled = false;
+    setPhase('loading');
+    setReady(false);
+
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: mapRef.current,
+        style: NESHAN_STYLE,
+        center: toLngLat(center ?? [35.6892, 51.389]),
+        zoom,
+        apiKey: NESHAN_KEY,
+        attributionControl: false,
+        logoPosition: 'bottom-left',
+        copyRightPosition: 'bottom-right',
+        interactive,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        fadeDuration: 0,
+      });
+    } catch {
+      setPhase('error');
+      return;
+    }
 
     mapInstance.current = map;
     if (center) lastCenterRef.current = center;
@@ -219,7 +232,18 @@ export function Map({
       map.on('moveend', onMove);
     }
 
+    const hang = window.setTimeout(() => {
+      if (!cancelled && !map.loaded()) setPhase('error');
+    }, 15000);
+
     map.once('load', () => {
+      window.clearTimeout(hang);
+      if (cancelled) return;
+      try {
+        applyBarrowMapPaint(map);
+      } catch (err) {
+        console.warn('barrow map paint skipped', err);
+      }
       setReady(true);
       softResize(map);
       if (interactive) {
@@ -227,8 +251,13 @@ export function Map({
         onMoveEndRef.current?.(c.lat, c.lng);
       }
     });
+    map.once('idle', () => {
+      if (!cancelled) setPhase('ready');
+    });
 
     return () => {
+      cancelled = true;
+      window.clearTimeout(hang);
       map.off('click', onClick);
       map.off('moveend', onMove);
       markerObjs.current.forEach((m) => m.remove());
@@ -245,8 +274,9 @@ export function Map({
       sizeOnceRef.current = false;
       setReady(false);
     };
+    // First paint uses the mount center/zoom; later moves go through the dedicated effects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [bootKey]);
 
   useEffect(() => {
     const map = mapInstance.current;
@@ -409,7 +439,7 @@ export function Map({
         type: 'line',
         source: 'bx-route',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#1a7fd4', 'line-width': 6, 'line-opacity': 1 },
+        paint: { 'line-color': '#1677bb', 'line-width': 6, 'line-opacity': 1 },
       });
 
       if (distanceMeters && showRouteChip) {
@@ -477,55 +507,95 @@ export function Map({
     showRouteChip,
   ]);
 
+  const retry = () => {
+    setPhase('loading');
+    setBootKey((k) => k + 1);
+  };
+
+  const zoomBy = (delta: number) => {
+    const map = mapInstance.current;
+    if (!map) return;
+    map.easeTo({ zoom: map.getZoom() + delta, duration: 220 });
+  };
+
   return (
     <>
       <div
-        className={`map-shell h-full w-full ${picking ? 'is-picking' : ''} ${!interactive ? 'is-locked' : ''} ${className ?? ''}`}
+        className={`map-shell h-full w-full ${picking ? 'is-picking' : ''} ${!interactive ? 'is-locked' : ''} ${phase === 'ready' ? 'is-ready' : ''} ${className ?? ''}`}
         style={{ height: '100%', width: '100%' }}
+        role="region"
+        aria-label="نقشه"
       >
         <div ref={mapRef} className="map-root" />
+        {phase === 'loading' && NESHAN_KEY ? <MapSkeleton /> : null}
         {!NESHAN_KEY ? (
           <div className="bx-map-missing-key">کلید نقشه نشان تنظیم نشده</div>
         ) : null}
-        {locateEnabled ? (
-          <button
-            type="button"
-            className={`bx-map-locate${locBusy ? ' is-busy' : ''}`}
-            aria-label="موقعیت من"
-            title="موقعیت من"
-            disabled={locBusy}
-            onClick={async () => {
-              setLocHint('');
-              setLocBusy(true);
-              try {
-                const coords = loc ? await loc.request() : await requestPosition();
-                if (!coords) {
-                  setLocHint('دسترسی موقعیت داده نشد');
-                  return;
-                }
-                const map = mapInstance.current;
-                if (map) {
-                  skipNextCenter.current = true;
-                  map.easeTo({
-                    center: [coords.lng, coords.lat],
-                    zoom: Math.max(map.getZoom(), 16),
-                    duration: 650,
-                  });
-                }
-                onLocateRef.current?.(coords.lat, coords.lng);
-              } catch {
-                setLocHint('دسترسی موقعیت داده نشد');
-              } finally {
-                setLocBusy(false);
-              }
-            }}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <circle cx="12" cy="12" r="3.1" fill="currentColor" />
-              <path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              <circle cx="12" cy="12" r="7.2" stroke="currentColor" strokeWidth="1.8" />
-            </svg>
-          </button>
+        {phase === 'error' ? (
+          <div className="bx-map-error" role="alert">
+            <p>بارگذاری نقشه با مشکل مواجه شد</p>
+            <button type="button" className="bx-map-retry" onClick={retry}>
+              تلاش مجدد
+            </button>
+          </div>
+        ) : null}
+        {locateEnabled || interactive ? (
+          <div className="bx-map-tools">
+            {interactive ? (
+              <div className="bx-map-zoom" role="group" aria-label="بزرگنمایی نقشه">
+                <button type="button" className="bx-map-tool" aria-label="بزرگنمایی" onClick={() => zoomBy(1)}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+                    <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                </button>
+                <button type="button" className="bx-map-tool" aria-label="کوچک‌نمایی" onClick={() => zoomBy(-1)}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+                    <path d="M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+            ) : null}
+            {locateEnabled ? (
+              <button
+                type="button"
+                className={`bx-map-tool bx-map-locate${locBusy ? ' is-busy' : ''}`}
+                aria-label="موقعیت من"
+                title="موقعیت من"
+                disabled={locBusy}
+                onClick={async () => {
+                  setLocHint('');
+                  setLocBusy(true);
+                  try {
+                    const coords = loc ? await loc.request() : await requestPosition();
+                    if (!coords) {
+                      setLocHint('دسترسی موقعیت داده نشد');
+                      return;
+                    }
+                    const map = mapInstance.current;
+                    if (map) {
+                      skipNextCenter.current = true;
+                      map.easeTo({
+                        center: [coords.lng, coords.lat],
+                        zoom: Math.max(map.getZoom(), 16),
+                        duration: 650,
+                      });
+                    }
+                    onLocateRef.current?.(coords.lat, coords.lng);
+                  } catch {
+                    setLocHint('دسترسی موقعیت داده نشد');
+                  } finally {
+                    setLocBusy(false);
+                  }
+                }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <circle cx="12" cy="12" r="3.1" fill="currentColor" />
+                  <path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                  <circle cx="12" cy="12" r="7.2" stroke="currentColor" strokeWidth="1.8" />
+                </svg>
+              </button>
+            ) : null}
+          </div>
         ) : null}
         {locHint ? <div className="bx-map-locate-hint">{locHint}</div> : null}
       </div>
@@ -533,7 +603,7 @@ export function Map({
         .map-shell {
           overflow: hidden;
           position: relative;
-          background: #E8F2F8;
+          background: var(--cream-100, #eff8ff);
         }
         .map-shell,
         .map-shell .map-root {
@@ -548,9 +618,12 @@ export function Map({
           height: 100% !important;
           width: 100% !important;
         }
-        /* Soft blue wash without killing park greens / Persian labels. */
-        .map-shell .maplibregl-canvas {
-          filter: saturate(1.08) brightness(1.02) hue-rotate(4deg);
+        .map-shell .maplibregl-canvas-container {
+          opacity: 0;
+          transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .map-shell.is-ready .maplibregl-canvas-container {
+          opacity: 1;
         }
         .map-shell.is-locked,
         .map-shell.is-locked .maplibregl-canvas {
@@ -565,33 +638,75 @@ export function Map({
         .map-shell .maplibregl-ctrl-attrib {
           display: none !important;
         }
-        .bx-map-missing-key {
+        .bx-map-missing-key,
+        .bx-map-error {
           position: absolute;
           inset: 0;
           display: grid;
           place-items: center;
-          background: #E8F2F8;
-          color: #12354d;
+          align-content: center;
+          gap: 12px;
+          background: var(--cream-100, #eff8ff);
+          color: var(--ink-900, #12354d);
           font-family: 'Vazirmatn', Tahoma, sans-serif;
           font-weight: 700;
           font-size: 0.85rem;
-          z-index: 2;
+          z-index: 5;
+          text-align: center;
+          padding: 20px;
         }
-        .bx-map-locate {
+        .bx-map-error p { margin: 0; }
+        .bx-map-retry {
+          border: none;
+          border-radius: 12px;
+          padding: 10px 16px;
+          background: var(--accent-600, #1677bb);
+          color: var(--cream-50, #f8fcff);
+          font-family: inherit;
+          font-weight: 800;
+          font-size: 0.82rem;
+          cursor: pointer;
+        }
+        .bx-map-retry:focus-visible,
+        .bx-map-tool:focus-visible {
+          outline: 2px solid var(--accent-600, #1677bb);
+          outline-offset: 2px;
+        }
+        .bx-map-tools {
           position: absolute;
           z-index: 6;
           right: 12px;
-          bottom: 18px;
+          bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 8px;
+        }
+        .bx-map-zoom {
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          border-radius: 14px;
+          box-shadow: 0 8px 22px color-mix(in srgb, var(--ink-900) 16%, transparent);
+        }
+        .bx-map-zoom .bx-map-tool + .bx-map-tool {
+          border-top: 1px solid var(--cream-200, #dff0ff);
+        }
+        .bx-map-tool {
           width: 44px;
           height: 44px;
           border: none;
           border-radius: 14px;
           background: var(--cream-50, #f8fcff);
           color: var(--accent-600, #1677bb);
-          box-shadow: 0 8px 22px rgba(18, 53, 77, 0.18);
+          box-shadow: 0 8px 22px color-mix(in srgb, var(--ink-900) 16%, transparent);
           display: grid;
           place-items: center;
           cursor: pointer;
+        }
+        .bx-map-zoom .bx-map-tool {
+          box-shadow: none;
+          border-radius: 0;
         }
         .bx-map-locate:disabled { opacity: .6; cursor: wait; }
         .bx-map-locate.is-busy { animation: bxLocatePulse .9s ease-in-out infinite; }
@@ -643,7 +758,8 @@ export function Map({
           transform: rotate(-45deg);
           background: var(--pin, #1677bb);
           border: 2px solid #fff;
-          box-shadow: 0 2px 8px rgba(0,0,0,.2);
+          box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-600, #1677bb) 28%, transparent);
+          transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
         }
         .bx-pin-shadow {
           position: absolute;

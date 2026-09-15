@@ -28,7 +28,7 @@ test('customer can place an order', async ({ page }) => {
   await expect(page.getByText(/سفارش جدید/)).toBeVisible();
 
   // Pick origin on map
-  const map = page.locator('.leaflet-container').first();
+  const map = page.locator('.map-shell').first();
   await expect(map).toBeVisible({ timeout: 10000 });
   await page.waitForTimeout(2000);
   await map.click({ position: { x: 120, y: 130 } });

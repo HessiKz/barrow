@@ -5,7 +5,7 @@ import { useRouter } from '@/lib/motion/navigation';
 import { useQueries } from '@tanstack/react-query';
 import { Logo } from '@/components/brand/Logo';
 import { AddressSearch } from '@/components/shared/AddressSearch';
-import Map from '@/components/shared/Map';
+import Map from '@/components/shared/MapView';
 import { BottomSheet } from '@/components/order/BottomSheet';
 import { MapCenterPin } from '@/components/order/MapCenterPin';
 import { ServicePicker } from '@/components/order/ServicePicker';

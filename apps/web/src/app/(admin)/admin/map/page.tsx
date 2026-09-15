@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import Map from '@/components/shared/Map';
+import Map from '@/components/shared/MapView';
 
 type CourierLocation = {
   courierId: string;

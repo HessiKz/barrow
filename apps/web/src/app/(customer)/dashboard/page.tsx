@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from '@/lib/motion/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -7,6 +8,7 @@ import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
 import { GariIcon, HandCartIcon, DollyIcon, WalkIcon, TierIcon } from '@/components/icons/TierIcon';
 import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
+import { preloadMapAssets } from '@/lib/maps/neshan';
 
 const ACTIVE = ['placed', 'matched', 'picked_up', 'in_transit', 'weight_dispute_pending'];
 
@@ -63,6 +65,16 @@ export default function CustomerDashboard() {
     router.push('/order');
   };
 
+  useEffect(() => {
+    const idle = window.requestIdleCallback;
+    if (typeof idle === 'function') {
+      const id = idle(() => { void preloadMapAssets(); });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = window.setTimeout(() => { void preloadMapAssets(); }, 400);
+    return () => window.clearTimeout(t);
+  }, []);
+
   return (
     <>
       <AppHeader
@@ -118,7 +130,7 @@ export default function CustomerDashboard() {
               <p>سرویس را انتخاب کن و ارسال بعدی را شروع کن.</p>
               <div className="bx-home-services">
                 {SERVICES.map(({ id, tier, label, hint, Icon }) => (
-                  <button key={id} type="button" className="bx-home-service" onClick={() => startOrder(tier)}>
+                  <button key={id} type="button" className="bx-home-service" onPointerEnter={() => void preloadMapAssets()} onClick={() => startOrder(tier)}>
                     <span className="bx-home-service-icon">
                       <Icon size={48} />
                     </span>
@@ -137,7 +149,7 @@ export default function CustomerDashboard() {
             <p>سرویس را انتخاب کن، مبدأ و مقصد را مشخص کن و سفیر را زنده دنبال کن.</p>
             <div className="bx-home-services">
               {SERVICES.map(({ id, tier, label, hint, Icon }) => (
-                <button key={id} type="button" className="bx-home-service" onClick={() => startOrder(tier)}>
+                <button key={id} type="button" className="bx-home-service" onPointerEnter={() => void preloadMapAssets()} onClick={() => startOrder(tier)}>
                   <span className="bx-home-service-icon">
                     <Icon size={48} />
                   </span>

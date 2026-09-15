@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { AppHeader } from '@/components/snapp/AppHeader';
-import Map from '@/components/shared/Map';
+import Map from '@/components/shared/MapView';
 import { LocationNavRow, NavAppButtons } from '@/components/courier/NavAppButtons';
 import { HoldConfirmButton } from '@/components/courier/HoldConfirmButton';
 import { formatToman } from '@barrow/types';

@@ -330,10 +330,10 @@ body {
   width: 100% !important;
   min-height: 100%;
 }
-.order-map-shell.is-sheet-compact .bx-map-locate {
+.order-map-shell.is-sheet-compact .bx-map-tools {
   bottom: calc(min(32vh, 240px) + 14px);
 }
-.order-map-shell.is-sheet-tall .bx-map-locate {
+.order-map-shell.is-sheet-tall .bx-map-tools {
   bottom: calc(min(52vh, 440px) + 14px);
 }
 .order-map-shell.is-sheet-compact .bx-map-locate-hint,
@@ -440,6 +440,7 @@ body {
   border: 3px solid var(--cream-50);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--accent-600) 35%, transparent);
   animation: pinBounce 1.4s ease-in-out infinite;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
 }
 .map-center-pin-shadow {
   position: absolute;

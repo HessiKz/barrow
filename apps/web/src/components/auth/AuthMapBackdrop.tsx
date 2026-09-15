@@ -1,11 +1,6 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-
-const Map = dynamic(() => import('@/components/shared/Map'), {
-  ssr: false,
-  loading: () => <div className="bx-auth-map-fallback" aria-hidden />,
-});
+import Map from '@/components/shared/MapView';
 
 /**
  * نقشهٔ واقعی پشت شیت ورود (سبک اسنپ‌باکس).

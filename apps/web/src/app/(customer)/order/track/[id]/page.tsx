@@ -2,7 +2,7 @@
 
 import { use, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import Map from '@/components/shared/Map';
+import Map from '@/components/shared/MapView';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { OrderProgress } from '@/components/order/OrderProgress';
 
