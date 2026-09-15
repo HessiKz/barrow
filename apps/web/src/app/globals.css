@@ -1041,8 +1041,9 @@ body {
   flex-shrink: 0;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
-  background: var(--cream-50);
+  border-radius: 0;
+  background: transparent;
+  filter: brightness(0) invert(1);
 }
 .bx-pwa-copy {
   flex: 1;
