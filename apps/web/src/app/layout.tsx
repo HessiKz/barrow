@@ -39,7 +39,7 @@ export const viewport: Viewport = {
 };
 
 /** Runs before paint so localStorage orange never flashes warm tokens. */
-const THEME_BOOT_SCRIPT = `(function(){try{document.documentElement.setAttribute('data-color-theme','sky');localStorage.setItem('barrow-color-theme','sky');}catch(e){}})();`;
+const THEME_BOOT_SCRIPT = `(function(){try{document.documentElement.setAttribute('data-color-theme','sky');localStorage.setItem('barrow-color-theme','sky');}catch(e){}try{window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__barrowInstall=e;});}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
