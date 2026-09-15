@@ -29,7 +29,7 @@ export async function POST(request: Request) {
           token = await new SignJWT({ ...payload, role: 'courier' })
             .setProtectedHeader({ alg: 'HS256' })
             .setIssuedAt()
-            .setExpirationTime('8h')
+            .setExpirationTime('365d')
             .sign(secret);
           data.token = token;
         }
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       path: '/',
-      maxAge: 60 * 60 * 8,
+      maxAge: 60 * 60 * 24 * 365,
     });
     return response;
   } catch {

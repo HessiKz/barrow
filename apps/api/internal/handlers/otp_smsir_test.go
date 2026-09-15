@@ -20,6 +20,20 @@ func TestRequestOTPDevSucceedsWithoutSmsir(t *testing.T) {
 	}
 }
 
+func TestRequestOTPDevCodeSkipsSmsir(t *testing.T) {
+	t.Setenv("OTP_DEV_CODE", "111111")
+	t.Setenv("SMS_IR_API_KEY", "test-key")
+	t.Setenv("SMS_IR_BASE_URL", "http://127.0.0.1:1")
+	t.Setenv("OTP_DISABLE_RATE", "1")
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/otp/request", strings.NewReader(`{"phone":"09121112233","purpose":"login"}`))
+	RequestOTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("code=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestRequestOTPSmsirFailureReturns502(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -27,6 +41,7 @@ func TestRequestOTPSmsirFailureReturns502(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
+	t.Setenv("OTP_DEV_CODE", "")
 	t.Setenv("SMS_IR_API_KEY", "test-key")
 	t.Setenv("SMS_IR_BASE_URL", srv.URL)
 	t.Setenv("SMS_IR_TEMPLATE_ID", "123456")
@@ -48,6 +63,7 @@ func TestRequestOTPSmsirFailureReturns502(t *testing.T) {
 }
 
 func TestRequestOTPSandboxKeyReturns502(t *testing.T) {
+	t.Setenv("OTP_DEV_CODE", "")
 	t.Setenv("SMS_IR_API_KEY", "test-key")
 	t.Setenv("SMS_IR_BASE_URL", "https://api.sms.ir/v1")
 	t.Setenv("SMS_IR_TEMPLATE_ID", "123456")

@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 
-// Assumes OTP_DEV_CODE=123456 on the API for deterministic login.
+// Assumes OTP_DEV_CODE=111111 on the API for deterministic login.
 const ADMIN_PHONE = '09120000000';
-const DEV_CODE = '123456';
+const DEV_CODE = '111111';
 
 async function adminLogin(page: import('@playwright/test').Page) {
   await page.goto('/login');

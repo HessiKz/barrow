@@ -74,14 +74,17 @@ func RequestOTP(w http.ResponseWriter, r *http.Request) {
 	code := otp.GenerateOTP()
 	otp.DefaultStore.Insert(body.Phone, code, body.Purpose, time.Now().Add(2*time.Minute))
 
-	if smsir.Configured() {
-		if err := smsir.SendOTP(r.Context(), body.Phone, code); err != nil {
-			log.Printf("smsir send failed: %v", err)
-			writeErr(w, http.StatusBadGateway, smsir.UserMessage(err))
-			return
+	// Dev OTP short-circuits live SMS so a known code (OTP_DEV_CODE) can be used.
+	if os.Getenv("OTP_DEV_CODE") == "" {
+		if smsir.Configured() {
+			if err := smsir.SendOTP(r.Context(), body.Phone, code); err != nil {
+				log.Printf("smsir send failed: %v", err)
+				writeErr(w, http.StatusBadGateway, smsir.UserMessage(err))
+				return
+			}
+		} else if err := kavenegar.SendOTP(body.Phone, code); err != nil {
+			log.Printf("kavenegar send failed (dev continues): %v", err)
 		}
-	} else if err := kavenegar.SendOTP(body.Phone, code); err != nil {
-		log.Printf("kavenegar send failed (dev continues): %v", err)
 	}
 
 	writeJSON(w, 200, map[string]any{"success": true})
@@ -157,7 +160,7 @@ func issueToken(w http.ResponseWriter, userID, phone, role string) {
 		"phone": phone,
 		"role":  role,
 		"iat":   now.Unix(),
-		"exp":   now.Add(8 * time.Hour).Unix(),
+		"exp":   now.Add(365 * 24 * time.Hour).Unix(),
 	})
 	tokenString, err := token.SignedString([]byte(secret))
 	if err != nil {
