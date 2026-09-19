@@ -68,24 +68,20 @@ export default function PaymentPage() {
     onSuccess: async (data) => {
       setOrderId(data.id);
       if (paymentMethod === 'online') {
-        try {
-          const pRes = await fetch('/api/payments/zarinpal/request', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              orderId: data.id,
-              amount: data.quotedPrice,
-              callback: window.location.origin + '/payment/callback',
-            }),
-          });
-          const pData = await pRes.json();
-          if (pData.paymentUrl) {
-            window.location.href = pData.paymentUrl;
-            return;
-          }
-        } catch {
-          /* fall through to placed */
+        const pRes = await fetch('/api/payments/zarinpal/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: data.id,
+            amount: data.quotedPrice,
+          }),
+        });
+        const pData = await pRes.json();
+        if (!pRes.ok || !pData.paymentUrl) {
+          throw new Error(pData.error ?? 'اتصال به درگاه پرداخت ناموفق بود');
         }
+        window.location.href = pData.paymentUrl;
+        return;
       }
       router.push('/order/placed');
     },

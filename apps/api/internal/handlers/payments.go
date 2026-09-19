@@ -8,35 +8,124 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
+	"time"
 
 	"github.com/barrow/api/internal/db"
 )
 
-type zarinpalReq struct {
-	MerchantID  string `json:"MerchantID"`
-	Amount      int    `json:"Amount"`
-	CallbackURL string `json:"CallbackURL"`
-	Description string `json:"Description"`
-}
-
-type zarinpalResp struct {
-	Status    int    `json:"Status"`
-	Authority string `json:"Authority"`
-	Errors    []struct {
-		Code string `json:"code"`
-	} `json:"errors"`
-}
+var zarinpalHTTP = &http.Client{Timeout: 20 * time.Second}
 
 func zarinpalMerchant() string {
-	m := os.Getenv("ZARINPAL_MERCHANT_ID")
-	if m == "" {
-		m = "00000000-0000-0000-0000-000000000000"
-	}
-	return m
+	return strings.TrimSpace(os.Getenv("ZARINPAL_MERCHANT_ID"))
 }
 
-func zarinpalBase() string {
-	return "https://sandbox.zarinpal.com/pg/rest/WebGate"
+func zarinpalUseSandbox() bool {
+	return os.Getenv("ZARINPAL_SANDBOX") == "1"
+}
+
+func zarinpalAPIRoot() string {
+	if base := strings.TrimRight(os.Getenv("ZARINPAL_API_BASE"), "/"); base != "" {
+		return base
+	}
+	if zarinpalUseSandbox() {
+		return "https://sandbox.zarinpal.com/pg/v4/payment"
+	}
+	return "https://api.zarinpal.com/pg/v4/payment"
+}
+
+func zarinpalRequestURL() string {
+	return zarinpalAPIRoot() + "/request.json"
+}
+
+func zarinpalVerifyURL() string {
+	return zarinpalAPIRoot() + "/verify.json"
+}
+
+func zarinpalStartPayURL(authority string) string {
+	if zarinpalUseSandbox() {
+		return "https://sandbox.zarinpal.com/pg/StartPay/" + authority
+	}
+	return "https://www.zarinpal.com/pg/StartPay/" + authority
+}
+
+func zarinpalCallbackURL(_ string) string {
+	if u := strings.TrimSpace(os.Getenv("ZARINPAL_CALLBACK_URL")); u != "" {
+		return u
+	}
+	return "https://ai-barrow.ir/payment/callback"
+}
+
+func zarinpalRequestPayload(merchantID string, amount int, callback, description string) []byte {
+	b, _ := json.Marshal(map[string]any{
+		"merchant_id":  merchantID,
+		"amount":       amount,
+		"callback_url": callback,
+		"description":  description,
+		"currency":     "IRT",
+	})
+	return b
+}
+
+type zarinpalData struct {
+	Code      int             `json:"code"`
+	Authority string          `json:"authority"`
+	Message   string          `json:"message"`
+	RefID     json.RawMessage `json:"ref_id"`
+}
+
+type zarinpalEnvelope struct {
+	Data zarinpalData `json:"data"`
+}
+
+func parseZarinpalRequestBody(raw []byte) (authority string, code int, err error) {
+	var env zarinpalEnvelope
+	if err = json.Unmarshal(raw, &env); err != nil {
+		return "", 0, err
+	}
+	return env.Data.Authority, env.Data.Code, nil
+}
+
+func refIDString(raw json.RawMessage) string {
+	if len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var asString string
+	if json.Unmarshal(raw, &asString) == nil && asString != "" {
+		return asString
+	}
+	var asNum json.Number
+	if json.Unmarshal(raw, &asNum) == nil {
+		return asNum.String()
+	}
+	return strings.Trim(string(raw), `"`)
+}
+
+func parseZarinpalVerifyBody(raw []byte) (refID string, code int, err error) {
+	var env zarinpalEnvelope
+	if err = json.Unmarshal(raw, &env); err != nil {
+		return "", 0, err
+	}
+	return refIDString(env.Data.RefID), env.Data.Code, nil
+}
+
+func postZarinpal(url string, payload []byte) ([]byte, error) {
+	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(payload))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	resp, err := zarinpalHTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	var buf bytes.Buffer
+	if _, err := buf.ReadFrom(resp.Body); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 func ZarinpalRequest(w http.ResponseWriter, r *http.Request) {
@@ -44,51 +133,46 @@ func ZarinpalRequest(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	merchant := zarinpalMerchant()
+	if merchant == "" {
+		writeErr(w, 503, "درگاه پرداخت پیکربندی نشده")
+		return
+	}
+
 	var body struct {
-		OrderID    string `json:"orderId"`
-		Callback   string `json:"callback"`
-		Amount     int    `json:"amount"`
+		OrderID  string `json:"orderId"`
+		Callback string `json:"callback"`
+		Amount   int    `json:"amount"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeErr(w, 400, "invalid request")
 		return
 	}
-
 	if body.Amount <= 0 {
 		writeErr(w, 400, "invalid amount")
 		return
 	}
 
-	callbackURL := body.Callback
-	if callbackURL == "" {
-		callbackURL = os.Getenv("ZARINPAL_CALLBACK_URL")
-	}
-	if callbackURL == "" {
-		callbackURL = "http://localhost:3000/payment/callback"
-	}
-
-	payload := zarinpalReq{
-		MerchantID:  zarinpalMerchant(),
-		Amount:      body.Amount,
-		CallbackURL: callbackURL,
-		Description: "سفارش بارو شماره " + body.OrderID,
-	}
-	b, _ := json.Marshal(payload)
-	resp, err := http.Post(zarinpalBase()+"/PaymentRequest.json", "application/json", bytes.NewReader(b))
+	payload := zarinpalRequestPayload(
+		merchant,
+		body.Amount,
+		zarinpalCallbackURL(body.Callback),
+		"سفارش بارو شماره "+body.OrderID,
+	)
+	raw, err := postZarinpal(zarinpalRequestURL(), payload)
 	if err != nil {
 		log.Printf("zarinpal request error: %v", err)
 		writeErr(w, 502, "payment gateway unavailable")
 		return
 	}
-	defer resp.Body.Close()
-	var zResp zarinpalResp
-	if err := json.NewDecoder(resp.Body).Decode(&zResp); err != nil {
+	authority, code, err := parseZarinpalRequestBody(raw)
+	if err != nil {
 		writeErr(w, 502, "invalid gateway response")
 		return
 	}
-
-	if zResp.Status != 100 {
-		writeErr(w, 400, fmt.Sprintf("payment error: status %d", zResp.Status))
+	if code != 100 || authority == "" {
+		log.Printf("zarinpal request rejected code=%d", code)
+		writeErr(w, 400, fmt.Sprintf("payment error: status %d", code))
 		return
 	}
 
@@ -96,14 +180,14 @@ func ZarinpalRequest(w http.ResponseWriter, r *http.Request) {
 		ctx := context.Background()
 		if _, err := db.Pool.Exec(ctx,
 			`UPDATE orders SET payment_ref_id=$1, payment_method='online' WHERE id=$2 AND customer_id=$3`,
-			zResp.Authority, body.OrderID, c.Sub); err != nil {
+			authority, body.OrderID, c.Sub); err != nil {
 			log.Printf("update order ref: %v", err)
 		}
 	}
 
 	writeJSON(w, 200, map[string]any{
-		"authority": zResp.Authority,
-		"paymentUrl": zarinpalBase() + "/StartPay/" + zResp.Authority,
+		"authority":  authority,
+		"paymentUrl": zarinpalStartPayURL(authority),
 	})
 }
 
@@ -115,50 +199,51 @@ func ZarinpalVerify(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "missing authority")
 		return
 	}
-
 	if status == "NOK" || status == "Canceled" {
 		writeJSON(w, 200, map[string]any{"status": "cancelled", "message": "پرداخت لغو شد"})
 		return
 	}
 
-	// find order by authority to get amount
+	merchant := zarinpalMerchant()
+	if merchant == "" {
+		writeJSON(w, 200, map[string]any{"status": "error", "message": "درگاه پرداخت پیکربندی نشده"})
+		return
+	}
+
 	var amount int
 	var orderID string
 	if err := db.Pool.QueryRow(context.Background(),
 		`SELECT id, quoted_price FROM orders WHERE payment_ref_id=$1 AND payment_method='online'`, authority).Scan(&orderID, &amount); err != nil {
-		log.Printf("order not found for authority %s: %v", authority, err)
+		log.Printf("order not found for authority: %v", err)
 		writeJSON(w, 200, map[string]any{"status": "error", "message": "سفارش یافت نشد"})
 		return
 	}
 
-	payload := map[string]any{
-		"MerchantID": zarinpalMerchant(),
-		"Authority":  authority,
-		"Amount":     amount,
-	}
-	b, _ := json.Marshal(payload)
-	resp, err := http.Post(zarinpalBase()+"/PaymentVerification.json", "application/json", bytes.NewReader(b))
+	payload, _ := json.Marshal(map[string]any{
+		"merchant_id": merchant,
+		"authority":   authority,
+		"amount":      amount,
+	})
+	raw, err := postZarinpal(zarinpalVerifyURL(), payload)
 	if err != nil {
 		log.Printf("zarinpal verify error: %v", err)
 		writeJSON(w, 200, map[string]any{"status": "error", "message": "خطا در تأیید پرداخت"})
 		return
 	}
-	defer resp.Body.Close()
-	var vResp struct {
-		Status int    `json:"Status"`
-		RefID  string `json:"RefID"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&vResp); err != nil {
+	refID, code, err := parseZarinpalVerifyBody(raw)
+	if err != nil {
 		writeJSON(w, 200, map[string]any{"status": "error", "message": "پاسخ نامعتبر"})
 		return
 	}
 
-	if vResp.Status == 101 || vResp.Status == 100 {
-		db.Pool.Exec(context.Background(),
+	if code == 100 || code == 101 {
+		if _, err := db.Pool.Exec(context.Background(),
 			`UPDATE orders SET payment_status='paid', payment_ref_id=$1, status='placed' WHERE id=$2`,
-			vResp.RefID, orderID)
-		writeJSON(w, 200, map[string]any{"status": "success", "refId": vResp.RefID, "message": "پرداخت موفق"})
-	} else {
-		writeJSON(w, 200, map[string]any{"status": "failed", "message": "پرداخت ناموفق"})
+			refID, orderID); err != nil {
+			log.Printf("mark paid: %v", err)
+		}
+		writeJSON(w, 200, map[string]any{"status": "success", "refId": refID, "message": "پرداخت موفق"})
+		return
 	}
+	writeJSON(w, 200, map[string]any{"status": "failed", "message": "پرداخت ناموفق"})
 }
