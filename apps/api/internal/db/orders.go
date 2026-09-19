@@ -15,12 +15,12 @@ func CreateOrder(ctx context.Context, pool *pgxpool.Pool, o *types.Order) error 
 	row := pool.QueryRow(ctx, `INSERT INTO orders
 		(order_number, customer_id, tier, origin_address, origin_lat, origin_lng,
 		 destination_address, dest_lat, dest_lng, parcel_description, declared_weight_kg,
-		 quoted_price, pricing_rule_id, status)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+		 quoted_price, pricing_rule_id, status, payment_method)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		RETURNING id, order_number, status, created_at`,
 		nextVal, o.CustomerID, o.Tier, o.OriginAddress, o.OriginLat, o.OriginLng,
 		o.DestAddress, o.DestLat, o.DestLng, o.ParcelDescription, o.DeclaredWeightKg,
-		o.QuotedPrice, o.PricingRuleID, "placed")
+		o.QuotedPrice, o.PricingRuleID, "placed", o.PaymentMethod)
 	err := row.Scan(&o.ID, &o.OrderNumber, &o.Status, &o.CreatedAt)
 	if err != nil {
 		return err
@@ -128,13 +128,15 @@ func ResolveDispute(ctx context.Context, pool *pgxpool.Pool, orderID string, dec
 	return err
 }
 
+const dispatchablePaymentSQL = `(payment_method IS DISTINCT FROM 'online' OR payment_status = 'paid')`
+
 func ListAvailableOrders(ctx context.Context, pool *pgxpool.Pool, tier string) ([]types.Order, error) {
-	// Show every open `placed` order. Prefer the courier's own tier first so
-	// a four_wheel courier still sees a two_wheel job instead of an empty panel.
+	// Show every open `placed` order that is payable for a courier (cash, or
+	// online only after ZarinPal verify). Prefer the courier's own tier first.
 	rows, err := pool.Query(ctx, `
 		SELECT `+orderColumns+`
 		FROM orders
-		WHERE status='placed'
+		WHERE status='placed' AND `+dispatchablePaymentSQL+`
 		ORDER BY CASE WHEN tier=$1 THEN 0 ELSE 1 END, created_at DESC
 		LIMIT 50`, tier)
 	if err != nil {
@@ -176,6 +178,7 @@ func AcceptOrder(ctx context.Context, pool *pgxpool.Pool, orderID, courierID str
 		SET courier_id=$1, status='matched', matched_at=now(), updated_at=now()
 		WHERE id=$2
 		  AND status='placed'
+		  AND (payment_method IS DISTINCT FROM 'online' OR payment_status = 'paid')
 		  AND NOT EXISTS (
 			SELECT 1 FROM orders o2
 			WHERE o2.courier_id=$1

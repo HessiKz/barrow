@@ -25,6 +25,7 @@ type orderCreateBody struct {
 	DestLng           float64 `json:"destLng"`
 	ParcelDescription string  `json:"parcelDescription"`
 	DeclaredWeightKg  float64 `json:"declaredWeightKg"`
+	PaymentMethod     string  `json:"paymentMethod"`
 }
 
 func quotePrice(tier string, distanceM int, weightKg float64) (int, string, error) {
@@ -122,6 +123,7 @@ func CreateOrder(w http.ResponseWriter, r *http.Request) {
 		DeclaredWeightKg:  body.DeclaredWeightKg,
 		QuotedPrice:       price,
 		PricingRuleID:     ruleID,
+		PaymentMethod:     normalizeCreatePaymentMethod(body.PaymentMethod),
 		PaymentStatus:     "pending",
 	}
 

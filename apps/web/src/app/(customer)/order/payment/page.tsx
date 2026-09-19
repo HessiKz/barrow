@@ -59,6 +59,7 @@ export default function PaymentPage() {
           destLng: destination?.lng,
           parcelDescription,
           declaredWeightKg,
+          paymentMethod: paymentMethod === 'online' || paymentMethod === 'cash' ? paymentMethod : undefined,
         }),
       });
       const data = await res.json();
@@ -73,7 +74,6 @@ export default function PaymentPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             orderId: data.id,
-            amount: data.quotedPrice,
           }),
         });
         const pData = await pRes.json();

@@ -3,36 +3,34 @@
 import { Suspense } from 'react';
 import { useSearchParams, useRouter } from '@/lib/motion/navigation';
 import { useEffect, useState } from 'react';
+import { verifyPaymentCallback } from '@/lib/payments/verify-callback';
 
 function CallbackContent() {
   const params = useSearchParams();
   const router = useRouter();
   const [status, setStatus] = useState<'loading' | 'success' | 'failed' | 'cancelled'>('loading');
   const [refId, setRefId] = useState('');
+  const authority = params.get('Authority');
+  const statusParam = params.get('Status');
 
   useEffect(() => {
-    const authority = params.get('Authority');
-    const statusParam = params.get('Status');
-    if (!authority) {
-      setStatus('failed');
-      return;
-    }
-    if (statusParam === 'NOK') {
-      setStatus('cancelled');
-      return;
-    }
-    fetch(`/api/payments/zarinpal/verify?Authority=${authority}&Status=${statusParam ?? 'OK'}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.status === 'success') {
-          setStatus('success');
-          setRefId(data.refId);
-        } else {
-          setStatus('failed');
-        }
-      })
-      .catch(() => setStatus('failed'));
-  }, []);
+    let cancelled = false;
+    verifyPaymentCallback({
+      authority,
+      status: statusParam,
+      verify: async (auth, st) => {
+        const r = await fetch(`/api/payments/zarinpal/verify?Authority=${encodeURIComponent(auth)}&Status=${encodeURIComponent(st)}`);
+        return r.json();
+      },
+    }).then((result) => {
+      if (cancelled) return;
+      setStatus(result.kind);
+      if (result.refId) setRefId(result.refId);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authority, statusParam]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-cream-50 p-4" style={{ fontFamily: 'Vazirmatn, sans-serif' }}>
