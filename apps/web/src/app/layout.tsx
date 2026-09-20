@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
-      { url: '/icons/favicon-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/icons/favicon-32.png?v=squircle', type: 'image/png', sizes: '32x32' },
+      { url: '/icons/favicon-192.png?v=squircle', type: 'image/png', sizes: '192x192' },
     ],
     apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
   },
