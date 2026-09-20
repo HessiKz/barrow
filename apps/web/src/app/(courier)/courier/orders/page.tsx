@@ -6,6 +6,7 @@ import { useRouter } from '@/lib/motion/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { formatToman } from '@barrow/types';
+import { courierPaymentLabel } from '@/lib/payments/labels';
 import {
   courierStatusLabel,
   findCourierActiveOrder,
@@ -131,6 +132,9 @@ export default function AvailableOrders() {
               walkingDistanceM?: number;
               declaredWeightKg: number;
               quotedPrice?: number;
+              paymentMethod?: string;
+              paymentStatus?: string;
+              paidBy?: string;
             }) => (
               <div key={o.id} className="bx-panel">
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
@@ -140,9 +144,12 @@ export default function AvailableOrders() {
                 <div className="bx-row-title" style={{ marginBottom: 4 }}>
                   {o.originAddress} → {o.destinationAddress}
                 </div>
-                <div className="bx-row-sub" style={{ marginBottom: 12 }}>
+                <div className="bx-row-sub" style={{ marginBottom: 8 }}>
                   {o.walkingDistanceM ? `${Math.round(o.walkingDistanceM / 100) / 10} ک.م · ` : ''}
                   {o.declaredWeightKg} کیلو · {o.quotedPrice ? formatToman(o.quotedPrice) : '—'}
+                </div>
+                <div className="bx-row-sub" style={{ marginBottom: 12, fontWeight: 800, color: 'var(--accent-600)' }}>
+                  {courierPaymentLabel(o)}
                 </div>
                 <button
                   type="button"

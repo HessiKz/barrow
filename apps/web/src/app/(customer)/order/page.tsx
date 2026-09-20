@@ -10,9 +10,9 @@ import { BottomSheet } from '@/components/order/BottomSheet';
 import { MapCenterPin } from '@/components/order/MapCenterPin';
 import { ServicePicker } from '@/components/order/ServicePicker';
 import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
-import { useLocation } from '@/components/geo/LocationProvider';
+import { useOptionalLocation } from '@/components/geo/LocationProvider';
 import type { SearchResult } from '@/lib/maps/search';
-import { formatToman } from '@barrow/types';
+import { formatToman, roundToman } from '@barrow/types';
 
 type Step = 'origin' | 'dest' | 'service';
 
@@ -24,7 +24,7 @@ function quoteFromRule(
   const km = distanceM / 1000;
   let p = (rule.baseFee ?? 0) + Math.round(km * (rule.perKmRate ?? 0));
   if (rule.minFee != null && p < rule.minFee) p = rule.minFee;
-  return p;
+  return roundToman(p);
 }
 
 export default function NewOrderPage() {
@@ -38,7 +38,7 @@ export default function NewOrderPage() {
     setTier,
     setWalkingDistanceM,
   } = useOrderDraft();
-  const { coords: myCoords } = useLocation();
+  const myCoords = useOptionalLocation()?.coords ?? null;
 
   const [step, setStep] = useState<Step>(() => {
     if (origin && destination) return 'service';

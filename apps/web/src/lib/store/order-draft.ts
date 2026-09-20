@@ -12,6 +12,7 @@ interface Draft {
   parcelDescription: string;
   declaredWeightKg: number;
   paymentMethod: 'online' | 'cash' | 'wallet';
+  paidBy: 'sender' | 'recipient';
   orderId?: string;
   walkingDistanceM?: number;
   setOrigin: (r: SearchResult) => void;
@@ -19,6 +20,7 @@ interface Draft {
   setTier: (t: Tier) => void;
   setParcel: (desc: string, weight: number) => void;
   setPayment: (m: 'online' | 'cash' | 'wallet') => void;
+  setPaidBy: (p: 'sender' | 'recipient') => void;
   setOrderId: (id: string) => void;
   setWalkingDistanceM: (m: number) => void;
   reset: () => void;
@@ -27,12 +29,18 @@ interface Draft {
 export const useOrderDraft = create<Draft>((set) => ({
   parcelDescription: '',
   declaredWeightKg: 1,
-  paymentMethod: 'wallet',
+  paymentMethod: 'online',
+  paidBy: 'sender',
   setOrigin: (origin) => set({ origin }),
   setDestination: (destination) => set({ destination }),
   setTier: (tier) => set({ tier }),
   setParcel: (parcelDescription, declaredWeightKg) => set({ parcelDescription, declaredWeightKg }),
   setPayment: (paymentMethod) => set({ paymentMethod }),
+  setPaidBy: (paidBy) =>
+    set((s) => ({
+      paidBy,
+      paymentMethod: paidBy === 'recipient' ? 'cash' : s.paymentMethod === 'wallet' ? 'online' : s.paymentMethod,
+    })),
   setOrderId: (orderId) => set({ orderId }),
   setWalkingDistanceM: (walkingDistanceM) => set({ walkingDistanceM }),
   reset: () =>
@@ -42,7 +50,8 @@ export const useOrderDraft = create<Draft>((set) => ({
       tier: undefined,
       parcelDescription: '',
       declaredWeightKg: 1,
-      paymentMethod: 'wallet',
+      paymentMethod: 'online',
+      paidBy: 'sender',
       orderId: undefined,
       walkingDistanceM: undefined,
     }),

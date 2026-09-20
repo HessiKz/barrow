@@ -12,15 +12,18 @@ import (
 
 func CreateOrder(ctx context.Context, pool *pgxpool.Pool, o *types.Order) error {
 	nextVal := fmt.Sprintf("PB-%06d", rand.Intn(1000000))
+	if o.PaidBy == "" {
+		o.PaidBy = "sender"
+	}
 	row := pool.QueryRow(ctx, `INSERT INTO orders
 		(order_number, customer_id, tier, origin_address, origin_lat, origin_lng,
 		 destination_address, dest_lat, dest_lng, parcel_description, declared_weight_kg,
-		 quoted_price, pricing_rule_id, status, payment_method)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+		 quoted_price, pricing_rule_id, status, payment_method, paid_by)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
 		RETURNING id, order_number, status, created_at`,
 		nextVal, o.CustomerID, o.Tier, o.OriginAddress, o.OriginLat, o.OriginLng,
 		o.DestAddress, o.DestLat, o.DestLng, o.ParcelDescription, o.DeclaredWeightKg,
-		o.QuotedPrice, o.PricingRuleID, "placed", o.PaymentMethod)
+		o.QuotedPrice, o.PricingRuleID, "placed", o.PaymentMethod, o.PaidBy)
 	err := row.Scan(&o.ID, &o.OrderNumber, &o.Status, &o.CreatedAt)
 	if err != nil {
 		return err
@@ -69,7 +72,7 @@ func GetOrder(ctx context.Context, pool *pgxpool.Pool, orderID string) (*types.O
 	row := pool.QueryRow(ctx, `SELECT id, order_number, customer_id, courier_id, tier,
 		origin_address, origin_lat, origin_lng, destination_address, dest_lat, dest_lng,
 		walking_distance_m, parcel_description, declared_weight_kg, quoted_price, final_price,
-		status, payment_method, payment_status, payment_ref_id, pricing_rule_id, commission_rule_id,
+		status, payment_method, payment_status, payment_ref_id, paid_by, pricing_rule_id, commission_rule_id,
 		commission_amount, courier_payout, matched_at, picked_up_at, delivered_at, cancelled_at,
 		cancellation_reason, created_at, updated_at FROM orders WHERE id=$1`, orderID)
 	return scanOrder(row)
@@ -80,7 +83,7 @@ func scanOrder(row pgx.Row) (*types.Order, error) {
 	err := row.Scan(&o.ID, &o.OrderNumber, &o.CustomerID, &o.CourierID, &o.Tier,
 		&o.OriginAddress, &o.OriginLat, &o.OriginLng, &o.DestAddress, &o.DestLat, &o.DestLng,
 		&o.WalkingDistanceM, &o.ParcelDescription, &o.DeclaredWeightKg, &o.QuotedPrice, &o.FinalPrice,
-		&o.Status, &o.PaymentMethod, &o.PaymentStatus, &o.PaymentRefID, &o.PricingRuleID, &o.CommissionRuleID,
+		&o.Status, &o.PaymentMethod, &o.PaymentStatus, &o.PaymentRefID, &o.PaidBy, &o.PricingRuleID, &o.CommissionRuleID,
 		&o.CommissionAmount, &o.CourierPayout, &o.MatchedAt, &o.PickedUpAt, &o.DeliveredAt, &o.CancelledAt,
 		&o.CancellationReason, &o.CreatedAt, &o.UpdatedAt)
 	if err != nil {
@@ -92,7 +95,7 @@ func scanOrder(row pgx.Row) (*types.Order, error) {
 const orderColumns = `id, order_number, customer_id, courier_id, tier,
 	origin_address, origin_lat, origin_lng, destination_address, dest_lat, dest_lng,
 	walking_distance_m, parcel_description, declared_weight_kg, quoted_price, final_price,
-	status, payment_method, payment_status, payment_ref_id, pricing_rule_id, commission_rule_id,
+	status, payment_method, payment_status, payment_ref_id, paid_by, pricing_rule_id, commission_rule_id,
 	commission_amount, courier_payout, matched_at, picked_up_at, delivered_at, cancelled_at,
 	cancellation_reason, created_at, updated_at`
 
@@ -128,15 +131,12 @@ func ResolveDispute(ctx context.Context, pool *pgxpool.Pool, orderID string, dec
 	return err
 }
 
-const dispatchablePaymentSQL = `(payment_method IS DISTINCT FROM 'online' OR payment_status = 'paid')`
-
 func ListAvailableOrders(ctx context.Context, pool *pgxpool.Pool, tier string) ([]types.Order, error) {
-	// Show every open `placed` order that is payable for a courier (cash, or
-	// online only after ZarinPal verify). Prefer the courier's own tier first.
+	// Show every open `placed` order. Payment happens after a courier accepts.
 	rows, err := pool.Query(ctx, `
 		SELECT `+orderColumns+`
 		FROM orders
-		WHERE status='placed' AND `+dispatchablePaymentSQL+`
+		WHERE status='placed'
 		ORDER BY CASE WHEN tier=$1 THEN 0 ELSE 1 END, created_at DESC
 		LIMIT 50`, tier)
 	if err != nil {
@@ -178,7 +178,6 @@ func AcceptOrder(ctx context.Context, pool *pgxpool.Pool, orderID, courierID str
 		SET courier_id=$1, status='matched', matched_at=now(), updated_at=now()
 		WHERE id=$2
 		  AND status='placed'
-		  AND (payment_method IS DISTINCT FROM 'online' OR payment_status = 'paid')
 		  AND NOT EXISTS (
 			SELECT 1 FROM orders o2
 			WHERE o2.courier_id=$1

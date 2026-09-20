@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useEffect, useMemo, useRef } from 'react';
+import { use, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import gsap from 'gsap';
@@ -10,6 +10,7 @@ import Map from '@/components/shared/MapView';
 import { LocationNavRow, NavAppButtons } from '@/components/courier/NavAppButtons';
 import { HoldConfirmButton } from '@/components/courier/HoldConfirmButton';
 import { formatToman } from '@barrow/types';
+import { courierPaymentLabel } from '@/lib/payments/labels';
 import {
   courierNavTarget,
   courierStatusLabel,
@@ -97,29 +98,6 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
   }, [order?.originLat, order?.originLng, order?.destLat, order?.destLng, route?.coords]);
 
   const distanceMeters = route?.distanceMeters ?? order?.walkingDistanceM ?? 0;
-
-  useEffect(() => {
-    if (!order?.id || !isCourierActiveStatus(order.status) || !navigator.geolocation) return;
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        void fetch('/api/courier/location', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderId: order.id,
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-            heading: typeof position.coords.heading === 'number' ? position.coords.heading : null,
-            speed: typeof position.coords.speed === 'number' ? position.coords.speed : null,
-            accuracy: position.coords.accuracy,
-          }),
-        });
-      },
-      () => undefined,
-      { enableHighAccuracy: true, maximumAge: 8_000, timeout: 15_000 },
-    );
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [order?.id, order?.status]);
 
   useGSAP(
     () => {
@@ -217,6 +195,13 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
             {mins ? ` · حدود ${mins} دقیقه` : null}
             {order.declaredWeightKg != null ? ` · ${order.declaredWeightKg} کیلو` : null}
             {order.parcelDescription ? ` · ${order.parcelDescription}` : null}
+          </div>
+          <div className="bx-row-sub" style={{ marginTop: 8, fontWeight: 800, color: 'var(--accent-600)' }}>
+            {courierPaymentLabel({
+              paymentMethod: order.paymentMethod,
+              paymentStatus: order.paymentStatus,
+              paidBy: order.paidBy,
+            })}
           </div>
         </div>
 

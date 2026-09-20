@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
 import { formatToman } from '@barrow/types';
+import { courierPaymentLabel } from '@/lib/payments/labels';
 import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
 import {
   courierStatusLabel,
@@ -76,33 +77,6 @@ export default function CourierDashboard() {
       void qc.invalidateQueries({ queryKey: ['orders-available'] });
     }
   }, [activeOrder, online, kycOk, qc]);
-
-  useEffect(() => {
-    if (!online || !activeOrder || !navigator.geolocation) return;
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        void fetch('/api/courier/location', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderId: activeOrder.id,
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-            heading: typeof position.coords.heading === 'number' ? position.coords.heading : null,
-            speed: typeof position.coords.speed === 'number' ? position.coords.speed : null,
-            accuracy: position.coords.accuracy,
-          }),
-        })
-          .then((response) => {
-            setLocationStatus(response.ok ? 'موقعیت زنده فعال است' : 'ارسال موقعیت ناموفق بود');
-          })
-          .catch(() => setLocationStatus('ارسال موقعیت ناموفق بود'));
-      },
-      () => setLocationStatus('اجازهٔ موقعیت مکانی داده نشده است'),
-      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 },
-    );
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [online, activeOrder?.id]);
 
   const toggleOnline = async () => {
     const nextOnline = !online;
@@ -267,7 +241,7 @@ export default function CourierDashboard() {
           <div className="bx-empty">سفارشی نزدیک شما نیست</div>
         ) : (
           <div className="bx-list">
-            {list.map((o: { id: string; originAddress: string; destinationAddress: string; walkingDistanceM?: number; declaredWeightKg: number; quotedPrice?: number }) => (
+            {list.map((o: { id: string; originAddress: string; destinationAddress: string; walkingDistanceM?: number; declaredWeightKg: number; quotedPrice?: number; paymentMethod?: string; paymentStatus?: string; paidBy?: string }) => (
               <Link key={o.id} href="/courier/orders" className="bx-row">
                 <div className="bx-row-body">
                   <div className="bx-row-title">
@@ -276,6 +250,7 @@ export default function CourierDashboard() {
                   <div className="bx-row-sub">
                     {o.walkingDistanceM ? `${Math.round(o.walkingDistanceM / 100) / 10} ک.م · ` : ''}
                     {o.declaredWeightKg} کیلو
+                    {` · ${courierPaymentLabel(o)}`}
                   </div>
                 </div>
                 <div className="bx-price">{o.quotedPrice ? formatToman(o.quotedPrice) : '—'}</div>

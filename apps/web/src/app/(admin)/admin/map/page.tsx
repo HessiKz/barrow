@@ -33,7 +33,7 @@ export default function LiveMapPage() {
         <div>
           <span className="live-map-eyebrow">عملیات</span>
           <h1>نقشه زنده</h1>
-          <p>موقعیت سفیران دارای سفارش فعال، هر ۱۵ ثانیه به‌روزرسانی می‌شود.</p>
+          <p>موقعیت زنده سفیران — حتی بدون سفارش فعال، اگر موقعیت ارسال شده باشد روی نقشه می‌ماند.</p>
         </div>
         <div className="live-map-status" aria-live="polite">
           <span className="live-map-pulse" />

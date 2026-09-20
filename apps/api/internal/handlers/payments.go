@@ -173,6 +173,10 @@ func ZarinpalRequest(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 409, "این سفارش قبلاً پرداخت شده")
 		return
 	}
+	if !canRequestGateway(order.Status, order.PaymentStatus, order.PaymentMethod, order.PaidBy) {
+		writeErr(w, 409, "پرداخت پس از قبول سفیر انجام می‌شود")
+		return
+	}
 
 	amount, err := gatewayAmount(order.QuotedPrice)
 	if err != nil {
@@ -276,7 +280,7 @@ func ZarinpalVerify(w http.ResponseWriter, r *http.Request) {
 		if err := db.MarkOrderPaid(ctx, db.Pool, orderID, paidPaymentRef(authority, storedRef)); err != nil {
 			log.Printf("heal paid order: %v", err)
 		}
-		writeJSON(w, 200, map[string]any{"status": "success", "refId": storedRef, "message": "پرداخت موفق"})
+		writeJSON(w, 200, map[string]any{"status": "success", "refId": storedRef, "orderId": orderID, "message": "پرداخت موفق"})
 		return
 	case verifyCancel:
 		if payment != nil {
@@ -323,7 +327,7 @@ func ZarinpalVerify(w http.ResponseWriter, r *http.Request) {
 		if err := db.MarkOrderPaid(ctx, db.Pool, orderID, paidPaymentRef(authority, refID)); err != nil {
 			log.Printf("mark paid: %v", err)
 		}
-		writeJSON(w, 200, map[string]any{"status": "success", "refId": refID, "message": "پرداخت موفق"})
+		writeJSON(w, 200, map[string]any{"status": "success", "refId": refID, "orderId": orderID, "message": "پرداخت موفق"})
 		return
 	}
 	if payment != nil {

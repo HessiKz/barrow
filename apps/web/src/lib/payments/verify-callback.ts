@@ -1,12 +1,12 @@
 export type VerifyKind = 'success' | 'failed' | 'cancelled';
 
-export type VerifyResult = { status: string; refId?: string };
+export type VerifyResult = { status: string; refId?: string; orderId?: string };
 
 export async function verifyPaymentCallback(opts: {
   authority: string | null;
   status: string | null;
   verify: (authority: string, status: string) => Promise<VerifyResult>;
-}): Promise<{ kind: VerifyKind; refId?: string }> {
+}): Promise<{ kind: VerifyKind; refId?: string; orderId?: string }> {
   const authority = opts.authority?.trim() ?? '';
   if (!authority) {
     return { kind: 'failed' };
@@ -29,7 +29,7 @@ export async function verifyPaymentCallback(opts: {
   }
 
   if (data.status === 'success') {
-    return { kind: 'success', refId: data.refId };
+    return { kind: 'success', refId: data.refId, orderId: data.orderId };
   }
   if (data.status === 'cancelled' || status === 'NOK' || status === 'Canceled') {
     return { kind: 'cancelled' };

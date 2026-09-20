@@ -16,11 +16,64 @@ func gatewayAmount(quotedPrice int) (int, error) {
 	return quotedPrice, nil
 }
 
-func orderVisibleToCouriers(paymentMethod *string, paymentStatus string) bool {
-	if paymentMethod != nil && *paymentMethod == "online" {
-		return paymentStatus == "paid"
+func roundToman(price int) int {
+	if price <= 0 {
+		return 0
 	}
+	rounded := ((price + 500) / 1000) * 1000
+	if rounded < 1000 {
+		return 1000
+	}
+	return rounded
+}
+
+func orderVisibleToCouriers(paymentMethod *string, paymentStatus string) bool {
+	_ = paymentMethod
+	_ = paymentStatus
 	return true
+}
+
+func canRequestGateway(status, paymentStatus string, method *string, paidBy string) bool {
+	if paymentStatus == "paid" || paymentStatus == "verified" {
+		return false
+	}
+	if method == nil || *method != "online" {
+		return false
+	}
+	if normalizePaidBy(paidBy) != "sender" {
+		return false
+	}
+	switch status {
+	case "matched", "picked_up", "weight_dispute_pending", "in_transit":
+		return true
+	default:
+		return false
+	}
+}
+
+func normalizePaidBy(s string) string {
+	if strings.ToLower(strings.TrimSpace(s)) == "recipient" {
+		return "recipient"
+	}
+	return "sender"
+}
+
+func courierPaymentLabel(method *string, status, paidBy string) string {
+	if status == "paid" {
+		return "پرداخت شده"
+	}
+	who := "فرستنده"
+	if normalizePaidBy(paidBy) == "recipient" {
+		who = "گیرنده"
+	}
+	if method != nil && *method == "online" {
+		return "در انتظار پرداخت آنلاین (" + who + ")"
+	}
+	return "نقدی هنگام تحویل (" + who + ")"
+}
+
+func courierLocationValid(_ string, lat, lng float64) bool {
+	return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
 }
 
 type verifyAction string

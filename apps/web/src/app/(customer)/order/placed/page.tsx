@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useOrderDraft } from '@/lib/store/order-draft';
@@ -14,7 +15,14 @@ export default function OrderPlacedPage() {
     queryKey: ['order', orderId],
     enabled: !!orderId,
     queryFn: async () => (await fetch(`/api/orders/${orderId}`)).json(),
+    refetchInterval: 5000,
   });
+
+  useEffect(() => {
+    if (orderId && order?.status && order.status !== 'placed') {
+      router.replace(`/order/track/${orderId}`);
+    }
+  }, [orderId, order?.status, router]);
 
   if (!orderId) {
     return (

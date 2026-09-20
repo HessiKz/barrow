@@ -26,6 +26,7 @@ type orderCreateBody struct {
 	ParcelDescription string  `json:"parcelDescription"`
 	DeclaredWeightKg  float64 `json:"declaredWeightKg"`
 	PaymentMethod     string  `json:"paymentMethod"`
+	PaidBy            string  `json:"paidBy"`
 }
 
 func quotePrice(tier string, distanceM int, weightKg float64) (int, string, error) {
@@ -45,7 +46,7 @@ func quotePrice(tier string, distanceM int, weightKg float64) (int, string, erro
 			price += extra
 		}
 	}
-	return price, rule.ID, nil
+	return roundToman(price), rule.ID, nil
 }
 
 func ListCourierOrders(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +125,12 @@ func CreateOrder(w http.ResponseWriter, r *http.Request) {
 		QuotedPrice:       price,
 		PricingRuleID:     ruleID,
 		PaymentMethod:     normalizeCreatePaymentMethod(body.PaymentMethod),
+		PaidBy:            normalizePaidBy(body.PaidBy),
 		PaymentStatus:     "pending",
+	}
+	if o.PaidBy == "recipient" {
+		cash := "cash"
+		o.PaymentMethod = &cash
 	}
 
 	if err := db.CreateOrder(context.Background(), dbPool(), o); err != nil {

@@ -46,6 +46,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
   const payments = [
     { label: 'روش پرداخت', value: paymentLabels[order.paymentMethod || ''] || '—' },
+    { label: 'پرداخت‌کننده', value: order.paidBy === 'recipient' ? 'گیرنده' : 'فرستنده' },
     { label: 'مبلغ', value: formatToman(order.finalPrice || order.quotedPrice), accent: true },
     { label: 'وضعیت', value: paymentStatusLabels[order.paymentStatus] || order.paymentStatus || '—' },
   ];

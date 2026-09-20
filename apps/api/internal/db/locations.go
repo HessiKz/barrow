@@ -57,13 +57,24 @@ func SaveCourierLocation(ctx context.Context, pool *pgxpool.Pool, location Locat
 
 func ListActiveCourierLocations(ctx context.Context, pool *pgxpool.Pool) ([]ActiveCourierLocation, error) {
 	rows, err := pool.Query(ctx, `
-		SELECT DISTINCT ON (cl.courier_id)
-			cl.courier_id, o.order_number, cl.lat, cl.lng, cl.recorded_at
-		FROM courier_locations cl
-		JOIN orders o ON o.id = cl.order_id
-		WHERE o.status IN ('matched', 'picked_up', 'in_transit')
-			AND cl.recorded_at >= now() - interval '30 minutes'
-		ORDER BY cl.courier_id, cl.recorded_at DESC`)
+		SELECT
+			cp.user_id,
+			COALESCE(o.order_number, 'آزاد'),
+			ST_Y(cp.current_location::geometry),
+			ST_X(cp.current_location::geometry),
+			cp.updated_at
+		FROM courier_profiles cp
+		LEFT JOIN LATERAL (
+			SELECT order_number
+			FROM orders
+			WHERE courier_id = cp.user_id
+			  AND status IN ('matched', 'picked_up', 'weight_dispute_pending', 'in_transit')
+			ORDER BY matched_at DESC NULLS LAST
+			LIMIT 1
+		) o ON true
+		WHERE cp.current_location IS NOT NULL
+		  AND cp.updated_at >= now() - interval '30 minutes'
+		ORDER BY cp.updated_at DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +127,18 @@ func GetLatestLocationForOrder(ctx context.Context, pool *pgxpool.Pool, orderID 
 		`SELECT courier_id, lat, lng, recorded_at FROM courier_locations WHERE order_id=$1 ORDER BY recorded_at DESC LIMIT 1`,
 		orderID).Scan(&cid, &lat, &lng, &recordedAt)
 	if err != nil {
-		return "", err
+		err = pool.QueryRow(ctx, `
+			SELECT o.courier_id,
+			       ST_Y(cp.current_location::geometry),
+			       ST_X(cp.current_location::geometry),
+			       cp.updated_at
+			FROM orders o
+			JOIN courier_profiles cp ON cp.user_id = o.courier_id
+			WHERE o.id=$1 AND o.courier_id IS NOT NULL AND cp.current_location IS NOT NULL`,
+			orderID).Scan(&cid, &lat, &lng, &recordedAt)
+		if err != nil {
+			return "", err
+		}
 	}
 	return fmt.Sprintf(`{"courierId":"%s","lat":%f,"lng":%f,"time":"%s"}`, cid, lat, lng, recordedAt.Format(time.RFC3339)), nil
 }

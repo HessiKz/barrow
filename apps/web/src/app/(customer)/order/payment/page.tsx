@@ -4,7 +4,7 @@ import { useRouter } from '@/lib/motion/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useOrderDraft } from '@/lib/store/order-draft';
-import { formatToman } from '@barrow/types';
+import { formatToman, roundToman } from '@barrow/types';
 
 export default function PaymentPage() {
   const router = useRouter();
@@ -15,15 +15,12 @@ export default function PaymentPage() {
     parcelDescription,
     declaredWeightKg,
     paymentMethod,
+    paidBy,
     walkingDistanceM,
     setPayment,
+    setPaidBy,
     setOrderId,
   } = useOrderDraft();
-
-  const { data: wallet } = useQuery({
-    queryKey: ['wallet'],
-    queryFn: async () => (await fetch('/api/wallet')).json(),
-  });
 
   const { data: pricing } = useQuery({
     queryKey: ['pricing', tier],
@@ -41,11 +38,12 @@ export default function PaymentPage() {
     const km = (walkingDistanceM || 0) / 1000;
     let p = (pricing.baseFee ?? 0) + Math.round(km * (pricing.perKmRate ?? 0));
     if (pricing.minFee != null && p < pricing.minFee) p = pricing.minFee;
-    return p;
+    return roundToman(p);
   }, [pricing, walkingDistanceM]);
 
   const create = useMutation({
     mutationFn: async () => {
+      const method = paidBy === 'recipient' ? 'cash' : paymentMethod === 'online' ? 'online' : 'cash';
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -59,7 +57,8 @@ export default function PaymentPage() {
           destLng: destination?.lng,
           parcelDescription,
           declaredWeightKg,
-          paymentMethod: paymentMethod === 'online' || paymentMethod === 'cash' ? paymentMethod : undefined,
+          paymentMethod: method,
+          paidBy,
         }),
       });
       const data = await res.json();
@@ -68,42 +67,22 @@ export default function PaymentPage() {
     },
     onSuccess: async (data) => {
       setOrderId(data.id);
-      if (paymentMethod === 'online') {
-        const pRes = await fetch('/api/payments/zarinpal/request', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderId: data.id,
-          }),
-        });
-        const pData = await pRes.json();
-        if (!pRes.ok || !pData.paymentUrl) {
-          throw new Error(pData.error ?? 'اتصال به درگاه پرداخت ناموفق بود');
-        }
-        window.location.href = pData.paymentUrl;
-        return;
-      }
       router.push('/order/placed');
     },
   });
 
-  const methods = [
-    {
-      key: 'online' as const,
-      label: 'پرداخت آنلاین',
-      desc: 'درگاه زرین‌پال',
-    },
-    {
-      key: 'cash' as const,
-      label: 'پرداخت در محل',
-      desc: 'نقدی هنگام تحویل',
-    },
-    {
-      key: 'wallet' as const,
-      label: 'کیف پول بارو',
-      desc: wallet ? `موجودی: ${formatToman(wallet.balance)}` : 'موجودی: —',
-    },
+  const payers = [
+    { key: 'sender' as const, label: 'فرستنده پرداخت می‌کند', desc: 'بعد از قبول سفیر، خودتان تسویه می‌کنید' },
+    { key: 'recipient' as const, label: 'گیرنده پرداخت می‌کند', desc: 'نقدی هنگام تحویل در مقصد' },
   ];
+
+  const methods =
+    paidBy === 'recipient'
+      ? [{ key: 'cash' as const, label: 'نقدی هنگام تحویل', desc: 'سفیر مبلغ را از گیرنده می‌گیرد' }]
+      : [
+          { key: 'online' as const, label: 'پرداخت آنلاین', desc: 'زرین‌پال؛ بعد از قبول سفیر' },
+          { key: 'cash' as const, label: 'نقدی به سفیر', desc: 'هنگام دریافت بار در مبدأ' },
+        ];
 
   return (
     <div className="order-flow-page">
@@ -111,17 +90,40 @@ export default function PaymentPage() {
         <button type="button" className="order-sheet-back" onClick={() => router.back()} aria-label="بازگشت">
           ‹
         </button>
-        <h1 className="order-flow-title">روش پرداخت</h1>
+        <h1 className="order-flow-title">پرداخت</h1>
         <span style={{ width: 28 }} />
       </header>
 
       <div className="order-flow-body animate-sheet-in">
         <p className="field-label" style={{ marginTop: 0 }}>
-          انتخاب روش پرداخت
+          چه کسی هزینه را می‌دهد؟
         </p>
         <div className="pay-list">
+          {payers.map((m) => {
+            const active = paidBy === m.key;
+            return (
+              <button
+                key={m.key}
+                type="button"
+                className={`pay-option${active ? ' is-active' : ''}`}
+                onClick={() => setPaidBy(m.key)}
+              >
+                <span className="pay-option-text">
+                  <span className="pay-option-label">{m.label}</span>
+                  <span className="pay-option-desc">{m.desc}</span>
+                </span>
+                <span className={`pay-check${active ? ' is-on' : ''}`} aria-hidden>
+                  {active ? '✓' : ''}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="field-label">روش پرداخت</p>
+        <div className="pay-list">
           {methods.map((m) => {
-            const active = paymentMethod === m.key;
+            const active = (paidBy === 'recipient' ? 'cash' : paymentMethod) === m.key;
             return (
               <button
                 key={m.key}

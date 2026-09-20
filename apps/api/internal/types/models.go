@@ -94,6 +94,7 @@ type Order struct {
 	PaymentMethod      *string    `json:"paymentMethod,omitempty"`
 	PaymentStatus      string     `json:"paymentStatus"`
 	PaymentRefID       *string    `json:"paymentRefId,omitempty"`
+	PaidBy             string     `json:"paidBy,omitempty"`
 	PricingRuleID      string     `json:"pricingRuleId"`
 	CommissionRuleID   *string    `json:"commissionRuleId,omitempty"`
 	CommissionAmount   *int       `json:"commissionAmount,omitempty"`

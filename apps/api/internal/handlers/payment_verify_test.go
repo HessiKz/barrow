@@ -21,20 +21,20 @@ func TestGatewayAmountRejectsBelowMinimum(t *testing.T) {
 	}
 }
 
-func TestUnpaidOnlineHiddenFromCouriers(t *testing.T) {
+func TestUnpaidOnlineVisibleToCouriers(t *testing.T) {
 	online := "online"
-	if orderVisibleToCouriers(&online, "pending") {
-		t.Fatal("unpaid online orders must stay out of the courier pool")
+	if !orderVisibleToCouriers(&online, "pending") {
+		t.Fatal("unpaid online orders must be in the courier pool before payment")
 	}
-	if orderVisibleToCouriers(&online, "failed") {
-		t.Fatal("failed online orders must stay out of the courier pool")
+	if !orderVisibleToCouriers(&online, "failed") {
+		t.Fatal("failed online retries must still be dispatchable")
 	}
 }
 
 func TestPaidOnlineVisibleToCouriers(t *testing.T) {
 	online := "online"
 	if !orderVisibleToCouriers(&online, "paid") {
-		t.Fatal("paid online orders should be dispatched")
+		t.Fatal("paid online orders should stay visible")
 	}
 }
 
@@ -106,4 +106,122 @@ func TestNormalizeCreatePaymentMethod(t *testing.T) {
 	if got := normalizeCreatePaymentMethod(""); got != nil {
 		t.Fatal("empty method stays unset")
 	}
+}
+
+func TestRoundTomanDropsLooseChange(t *testing.T) {
+	if got := roundToman(45200); got != 45000 {
+		t.Fatalf("45200 → %d", got)
+	}
+	if got := roundToman(45600); got != 46000 {
+		t.Fatalf("45600 → %d", got)
+	}
+	if got := roundToman(1000); got != 1000 {
+		t.Fatalf("1000 → %d", got)
+	}
+	if got := roundToman(1); got != 1000 {
+		t.Fatalf("tiny fare must still be 1000, got %d", got)
+	}
+	if got := roundToman(0); got != 0 {
+		t.Fatalf("zero → %d", got)
+	}
+}
+
+func TestGatewayOnlyAfterCourierAccepts(t *testing.T) {
+	online := "online"
+	cash := "cash"
+	if canRequestGateway("placed", "pending", &online, "sender") {
+		t.Fatal("sender must not pay before a courier accepts")
+	}
+	if !canRequestGateway("matched", "pending", &online, "sender") {
+		t.Fatal("sender online pay is allowed after accept")
+	}
+	if !canRequestGateway("picked_up", "pending", &online, "sender") {
+		t.Fatal("late online pay after pickup is still allowed")
+	}
+	if canRequestGateway("matched", "pending", &online, "recipient") {
+		t.Fatal("recipient pays in cash at delivery, not via gateway")
+	}
+	if canRequestGateway("matched", "pending", &cash, "sender") {
+		t.Fatal("cash never opens ZarinPal")
+	}
+	if canRequestGateway("matched", "paid", &online, "sender") {
+		t.Fatal("already paid must not request again")
+	}
+	if canRequestGateway("cancelled", "pending", &online, "sender") {
+		t.Fatal("cancelled orders cannot pay")
+	}
+}
+
+func TestNormalizePaidBy(t *testing.T) {
+	if normalizePaidBy("recipient") != "recipient" {
+		t.Fatal("recipient must stick")
+	}
+	if normalizePaidBy("SENDER") != "sender" {
+		t.Fatal("sender is the default")
+	}
+	if normalizePaidBy("") != "sender" {
+		t.Fatal("empty paidBy is sender")
+	}
+}
+
+func TestCourierPaymentLabel(t *testing.T) {
+	online := "online"
+	cash := "cash"
+	if got := courierPaymentLabel(&online, "paid", "sender"); got != "پرداخت شده" {
+		t.Fatalf("paid label=%s", got)
+	}
+	if got := courierPaymentLabel(&online, "pending", "sender"); !containsPersian(got, "آنلاین") {
+		t.Fatalf("pending online label=%s", got)
+	}
+	if got := courierPaymentLabel(&cash, "pending", "recipient"); !containsPersian(got, "گیرنده") {
+		t.Fatalf("recipient cash label=%s", got)
+	}
+	if got := courierPaymentLabel(&cash, "pending", "sender"); !containsPersian(got, "فرستنده") {
+		t.Fatalf("sender cash label=%s", got)
+	}
+}
+
+func TestTripPayAfterAcceptFlow(t *testing.T) {
+	online := "online"
+	if !orderVisibleToCouriers(&online, "pending") {
+		t.Fatal("step 1: placed unpaid must reach couriers")
+	}
+	if canRequestGateway("placed", "pending", &online, "sender") {
+		t.Fatal("step 2: pay is blocked until accept")
+	}
+	if !canRequestGateway("matched", "pending", &online, "sender") {
+		t.Fatal("step 3: after accept, sender can pay")
+	}
+	if canRequestGateway("matched", "paid", &online, "sender") {
+		t.Fatal("step 4: paid trip does not reopen the gateway")
+	}
+}
+
+func TestCourierLocationAllowsPresenceWithoutOrder(t *testing.T) {
+	if !courierLocationValid("", 35.7, 51.4) {
+		t.Fatal("couriers can broadcast location with no active trip")
+	}
+	if courierLocationValid("", 200, 51.4) {
+		t.Fatal("invalid lat must fail")
+	}
+	if !courierLocationValid("order-1", 35.7, 51.4) {
+		t.Fatal("order-scoped pings stay valid")
+	}
+}
+
+func containsPersian(s, needle string) bool {
+	return len(s) > 0 && (s == needle || (len(needle) > 0 && stringContains(s, needle)))
+}
+
+func stringContains(s, needle string) bool {
+	return len(needle) == 0 || (len(s) >= len(needle) && (s == needle || len(s) > 0 && containsFold(s, needle)))
+}
+
+func containsFold(s, needle string) bool {
+	for i := 0; i+len(needle) <= len(s); i++ {
+		if s[i:i+len(needle)] == needle {
+			return true
+		}
+	}
+	return false
 }

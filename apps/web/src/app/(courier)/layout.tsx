@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { CourierBottomNav } from '@/components/layouts/CourierBottomNav';
+import { CourierPresence } from '@/components/geo/CourierPresence';
 
 export default function CourierLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -14,6 +15,7 @@ export default function CourierLayout({ children }: { children: React.ReactNode 
 
   return (
     <QueryProvider>
+      <CourierPresence />
       <main className="courier-shell" dir="rtl">
         {children}
         {!hideNav ? <CourierBottomNav /> : null}

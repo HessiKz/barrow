@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { shouldAskLocation } from '@/lib/geo/location-gate';
 import {
   geoSupported,
   requestPosition,
@@ -87,11 +88,11 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
         <div className="bx-geo-ov" role="dialog" aria-modal="true" aria-labelledby="bx-geo-title">
           <div className="bx-geo-card">
             <div className="bx-geo-kicker">موقعیت مکانی</div>
-            <h2 id="bx-geo-title">دسترسی به موقعیت لازم است</h2>
+            <h2 id="bx-geo-title">موقعیت سفیر لازم است</h2>
             <p>
               {status === 'unavailable'
-                ? 'مرورگر شما موقعیت مکانی را پشتیبانی نمی‌کند. بارو برای نمایش نقشه و سفیر نزدیک به موقعیت شما نیاز دارد.'
-                : 'بدون موقعیت، نقشه و سفارش کار نمی‌کند. لطفاً دسترسی موقعیت را در مرورگر فعال کنید و دوباره تلاش کنید.'}
+                ? 'مرورگر شما موقعیت مکانی را پشتیبانی نمی‌کند. برای نمایش زنده موقعیت روی نقشه، موقعیت باید فعال باشد.'
+                : 'بدون موقعیت، مشتری و ادمین سفیر را روی نقشه نمی‌بینند. لطفاً دسترسی موقعیت را فعال کنید.'}
             </p>
             <button type="button" className="bx-geo-cta" onClick={() => void request()}>
               درخواست دوباره دسترسی
@@ -104,10 +105,10 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Ask for GPS on every public surface; skip admin (ops console). */
+/** GPS is required for couriers only. Senders pick addresses on the map. */
 export function AppLocationGate({ children }: { children: React.ReactNode }) {
   const path = usePathname() || '';
-  if (path.startsWith('/admin')) return children;
+  if (!shouldAskLocation(path)) return children;
   return <LocationProvider>{children}</LocationProvider>;
 }
 

@@ -10,6 +10,7 @@ function CallbackContent() {
   const router = useRouter();
   const [status, setStatus] = useState<'loading' | 'success' | 'failed' | 'cancelled'>('loading');
   const [refId, setRefId] = useState('');
+  const [orderId, setOrderId] = useState('');
   const authority = params.get('Authority');
   const statusParam = params.get('Status');
 
@@ -26,6 +27,7 @@ function CallbackContent() {
       if (cancelled) return;
       setStatus(result.kind);
       if (result.refId) setRefId(result.refId);
+      if (result.orderId) setOrderId(result.orderId);
     });
     return () => {
       cancelled = true;
@@ -42,7 +44,7 @@ function CallbackContent() {
           </div>
           <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: 8 }}>پرداخت موفق</h2>
           <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)', marginBottom: 4 }}>کد پیگیری: <b style={{ color: 'var(--ink-900)' }}>{refId}</b></p>
-          <button onClick={() => router.push('/order')} style={{ marginTop: 20, padding: '14px 28px', background: 'var(--accent-600)', color: 'var(--cream-50)', border: 'none', borderRadius: 8, fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer' }}>بازگشت به سفارشات</button>
+          <button onClick={() => router.push(orderId ? `/order/track/${orderId}` : '/customer/orders')} style={{ marginTop: 20, padding: '14px 28px', background: 'var(--accent-600)', color: 'var(--cream-50)', border: 'none', borderRadius: 8, fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer' }}>بازگشت به سفارش</button>
         </>}
         {status === 'cancelled' && <>
           <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'var(--cream-300)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
