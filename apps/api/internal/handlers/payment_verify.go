@@ -37,7 +37,8 @@ func canRequestGateway(status, paymentStatus string, method *string, paidBy stri
 	if paymentStatus == "paid" || paymentStatus == "verified" {
 		return false
 	}
-	if method == nil || *method != "online" {
+	// Cash is settled with the courier. An unset method is chosen here, after accept.
+	if method != nil && *method != "online" {
 		return false
 	}
 	if normalizePaidBy(paidBy) != "sender" {
@@ -69,7 +70,10 @@ func courierPaymentLabel(method *string, status, paidBy string) string {
 	if method != nil && *method == "online" {
 		return "در انتظار پرداخت آنلاین (" + who + ")"
 	}
-	return "نقدی هنگام تحویل (" + who + ")"
+	if method != nil && *method == "cash" {
+		return "نقدی هنگام تحویل (" + who + ")"
+	}
+	return "پرداخت پس از قبول سفیر"
 }
 
 func courierLocationValid(_ string, lat, lng float64) bool {

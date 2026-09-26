@@ -2,6 +2,7 @@
 import { use } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { formatToman, formatJalaliFull } from '@barrow/types';
+import { SenderPayment } from '@/components/order/SenderPayment';
 
 export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -79,6 +80,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             </div>
           ))}
         </div>
+        <SenderPayment order={order} />
         <div style={{ background: 'var(--cream-100)', border: '1px solid var(--cream-200)', borderRadius: 8, padding: 16, marginBottom: 14 }}>
           {payments.map((r, i) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', fontSize: '.85rem' }}>

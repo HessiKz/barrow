@@ -48,9 +48,6 @@ test('customer can place an order', async ({ page }) => {
   // Package details (screen 5)
   await expect(page.getByText(/جزئیات بسته/)).toBeVisible();
   await page.getByPlaceholder(/مثال/).fill('یک جعبه کتاب');
-  await page.getByRole('button', { name: /ادامه/ }).click();
-  await page.waitForURL('**/order/payment', { timeout: 10000 });
-  await page.waitForTimeout(500);
   await page.getByRole('button', { name: /ثبت سفارش/ }).click();
   await page.waitForURL('**/order/placed', { timeout: 15000 });
 

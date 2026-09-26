@@ -144,6 +144,12 @@ func TestGatewayOnlyAfterCourierAccepts(t *testing.T) {
 	if canRequestGateway("matched", "pending", &cash, "sender") {
 		t.Fatal("cash never opens ZarinPal")
 	}
+	if !canRequestGateway("matched", "pending", nil, "sender") {
+		t.Fatal("sender can open the gateway after accept before choosing a method")
+	}
+	if canRequestGateway("placed", "pending", nil, "sender") {
+		t.Fatal("unset method still cannot pay before accept")
+	}
 	if canRequestGateway("matched", "paid", &online, "sender") {
 		t.Fatal("already paid must not request again")
 	}
@@ -178,6 +184,9 @@ func TestCourierPaymentLabel(t *testing.T) {
 	}
 	if got := courierPaymentLabel(&cash, "pending", "sender"); !containsPersian(got, "فرستنده") {
 		t.Fatalf("sender cash label=%s", got)
+	}
+	if got := courierPaymentLabel(nil, "pending", "sender"); !containsPersian(got, "قبول") {
+		t.Fatalf("unset method label=%s", got)
 	}
 }
 

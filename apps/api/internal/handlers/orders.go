@@ -376,3 +376,51 @@ func derefInt(v *int) int {
 	}
 	return *v
 }
+
+func ChooseOrderPayment(w http.ResponseWriter, r *http.Request) {
+	c, ok := requireAuth(w, r)
+	if !ok {
+		return
+	}
+	id := chi.URLParam(r, "id")
+	var body struct {
+		PaymentMethod string `json:"paymentMethod"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, 400, "invalid request")
+		return
+	}
+	if body.PaymentMethod != "cash" {
+		writeErr(w, 400, "فقط پرداخت نقدی از اینجا ثبت می‌شود")
+		return
+	}
+	ctx := context.Background()
+	o, err := db.GetOrder(ctx, dbPool(), id)
+	if err != nil {
+		writeErr(w, 404, "order not found")
+		return
+	}
+	if o.CustomerID != c.Sub {
+		writeErr(w, 403, "forbidden")
+		return
+	}
+	if o.PaymentStatus == "paid" {
+		writeErr(w, 409, "این سفارش قبلاً پرداخت شده")
+		return
+	}
+	switch o.Status {
+	case "matched", "picked_up", "weight_dispute_pending", "in_transit":
+	default:
+		writeErr(w, 409, "پرداخت پس از قبول سفیر انجام می‌شود")
+		return
+	}
+	if normalizePaidBy(o.PaidBy) != "sender" {
+		writeErr(w, 409, "گیرنده هزینه را نقدی می‌دهد")
+		return
+	}
+	if err := db.SetCashPayment(ctx, dbPool(), id, c.Sub); err != nil {
+		writeErr(w, 409, "ثبت پرداخت نقدی ممکن نیست")
+		return
+	}
+	writeJSON(w, 200, map[string]string{"paymentMethod": "cash", "paidBy": "sender"})
+}

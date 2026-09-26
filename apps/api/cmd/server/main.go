@@ -51,6 +51,7 @@ func main() {
 		r.Post("/{id}/status", handlers.UpdateOrderStatus)
 		r.Post("/{id}/dispute", handlers.CreateDispute)
 		r.Post("/{id}/dispute/decision", handlers.ResolveDispute)
+		r.Post("/{id}/payment", handlers.ChooseOrderPayment)
 	})
 
 	r.Get("/api/wallet", handlers.GetWallet)

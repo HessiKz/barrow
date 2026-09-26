@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { courierPaymentLabel, needsOnlinePayAfterAccept } from '../payments/labels.ts';
+import { courierPaymentLabel, needsOnlinePayAfterAccept, needsPaymentChoice } from '../payments/labels.ts';
 
 describe('courierPaymentLabel', () => {
   it('shows paid clearly', () => {
@@ -12,6 +12,16 @@ describe('courierPaymentLabel', () => {
     const recipient = courierPaymentLabel({ paymentMethod: 'cash', paymentStatus: 'pending', paidBy: 'recipient' });
     assert.match(sender, /فرستنده/);
     assert.match(recipient, /گیرنده/);
+  });
+});
+
+describe('needsPaymentChoice', () => {
+  it('shows the choice only after the courier accepts and before a method is set', () => {
+    assert.equal(needsPaymentChoice({ status: 'placed', paymentStatus: 'pending', paidBy: 'sender' }), false);
+    assert.equal(needsPaymentChoice({ status: 'matched', paymentStatus: 'pending', paidBy: 'sender' }), true);
+    assert.equal(needsPaymentChoice({ status: 'matched', paymentMethod: 'online', paymentStatus: 'pending', paidBy: 'sender' }), false);
+    assert.equal(needsPaymentChoice({ status: 'matched', paymentMethod: 'cash', paymentStatus: 'pending', paidBy: 'sender' }), false);
+    assert.equal(needsPaymentChoice({ status: 'matched', paymentStatus: 'paid', paidBy: 'sender' }), false);
   });
 });
 

@@ -10,7 +10,25 @@ export function courierPaymentLabel(input: {
   if (input.paymentMethod === 'online') {
     return `در انتظار پرداخت آنلاین (${who})`;
   }
-  return `نقدی هنگام تحویل (${who})`;
+  if (input.paymentMethod === 'cash') {
+    return `نقدی هنگام تحویل (${who})`;
+  }
+  return 'پرداخت پس از قبول سفیر';
+}
+
+const PAY_AFTER_ACCEPT = new Set(['matched', 'picked_up', 'weight_dispute_pending', 'in_transit']);
+
+/** Sender still has to pick online or cash, and the courier has already accepted. */
+export function needsPaymentChoice(input: {
+  status?: string | null;
+  paymentMethod?: string | null;
+  paymentStatus?: string | null;
+  paidBy?: string | null;
+}): boolean {
+  if (input.paymentStatus === 'paid') return false;
+  if (input.paidBy === 'recipient') return false;
+  if (input.paymentMethod === 'cash' || input.paymentMethod === 'online') return false;
+  return PAY_AFTER_ACCEPT.has(input.status ?? '');
 }
 
 export function needsOnlinePayAfterAccept(input: {
@@ -22,5 +40,5 @@ export function needsOnlinePayAfterAccept(input: {
   if (input.paymentStatus === 'paid') return false;
   if (input.paymentMethod !== 'online') return false;
   if (input.paidBy === 'recipient') return false;
-  return input.status === 'matched' || input.status === 'picked_up' || input.status === 'weight_dispute_pending' || input.status === 'in_transit';
+  return PAY_AFTER_ACCEPT.has(input.status ?? '');
 }

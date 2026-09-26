@@ -73,7 +73,7 @@ func MarkPaymentFailed(ctx context.Context, pool *pgxpool.Pool, authority string
 func MarkOrderPaid(ctx context.Context, pool *pgxpool.Pool, orderID, authority string) error {
 	_, err := pool.Exec(ctx,
 		`UPDATE orders SET payment_status='paid', payment_method='online',
-		        payment_ref_id=$1, status='placed', updated_at=now()
+		        payment_ref_id=$1, updated_at=now()
 		 WHERE id=$2 AND payment_status IS DISTINCT FROM 'paid'`,
 		authority, orderID)
 	return err
@@ -92,6 +92,26 @@ func BindOrderPaymentAuthority(ctx context.Context, pool *pgxpool.Pool, orderID,
 		`UPDATE orders SET payment_ref_id=$1, payment_method='online', payment_status='pending', updated_at=now()
 		 WHERE id=$2 AND customer_id=$3 AND payment_status IS DISTINCT FROM 'paid'`,
 		authority, orderID, customerID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.New("order not payable")
+	}
+	return nil
+}
+
+// SetCashPayment records that the sender will pay the courier in cash.
+// Only an accepted, unpaid order can take this choice.
+func SetCashPayment(ctx context.Context, pool *pgxpool.Pool, orderID, customerID string) error {
+	tag, err := pool.Exec(ctx, `
+		UPDATE orders
+		SET payment_method='cash', paid_by='sender', payment_status='pending', updated_at=now()
+		WHERE id=$1 AND customer_id=$2
+		  AND payment_status IS DISTINCT FROM 'paid'
+		  AND COALESCE(paid_by, 'sender') = 'sender'
+		  AND status IN ('matched','picked_up','weight_dispute_pending','in_transit')
+	`, orderID, customerID)
 	if err != nil {
 		return err
 	}

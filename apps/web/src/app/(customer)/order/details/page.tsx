@@ -2,13 +2,13 @@
 
 import { useRouter } from '@/lib/motion/navigation';
 import { useEffect, useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useOrderDraft } from '@/lib/store/order-draft';
 import { formatToman, toPersianDigits } from '@barrow/types';
 
 export default function PackageDetailsPage() {
   const router = useRouter();
-  const { tier, parcelDescription, declaredWeightKg, walkingDistanceM, origin, destination, setParcel } =
+  const { tier, parcelDescription, declaredWeightKg, walkingDistanceM, origin, destination, setParcel, setOrderId } =
     useOrderDraft();
   const [desc, setDesc] = useState(parcelDescription);
   const [weight, setWeight] = useState(String(declaredWeightKg || 1));
@@ -41,6 +41,34 @@ export default function PackageDetailsPage() {
     if (pricing.minFee != null && p < pricing.minFee) p = pricing.minFee;
     return p;
   }, [pricing, weight, walkingDistanceM]);
+
+  const create = useMutation({
+    mutationFn: async () => {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tier,
+          originAddress: origin?.label,
+          originLat: origin?.lat,
+          originLng: origin?.lng,
+          destAddress: destination?.label,
+          destLat: destination?.lat,
+          destLng: destination?.lng,
+          parcelDescription: desc,
+          declaredWeightKg: Number(weight) || 1,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'خطا در ثبت سفارش');
+      return data as { id: string };
+    },
+    onSuccess: (data) => {
+      setParcel(desc, Number(weight) || 1);
+      setOrderId(data.id);
+      router.push('/order/placed');
+    },
+  });
 
   return (
     <div className="order-flow-page">
@@ -92,8 +120,9 @@ export default function PackageDetailsPage() {
         />
 
         <div className="order-note">
-          وزن بسته توسط سفیر پس از دریافت بررسی می‌شود. در صورت اختلاف، از شما تأیید مجدد گرفته می‌شود.
+          وزن بسته توسط سفیر پس از دریافت بررسی می‌شود. در صورت اختلاف، از شما تأیید مجدد گرفته می‌شود. پرداخت بعد از قبول سفیر انجام می‌شود.
         </div>
+        {create.isError ? <p className="order-error">{(create.error as Error).message}</p> : null}
 
         <div className="price-bar">
           <span>مجموع تخمینی</span>
@@ -105,12 +134,10 @@ export default function PackageDetailsPage() {
         <button
           type="button"
           className="order-cta"
-          onClick={() => {
-            setParcel(desc, Number(weight) || 1);
-            router.push('/order/payment');
-          }}
+          disabled={create.isPending || !origin || !destination || !tier}
+          onClick={() => create.mutate()}
         >
-          ادامه به پرداخت
+          {create.isPending ? 'در حال ثبت…' : 'ثبت سفارش'}
         </button>
       </div>
     </div>

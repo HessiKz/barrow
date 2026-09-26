@@ -5,8 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import Map from '@/components/shared/MapView';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { OrderProgress } from '@/components/order/OrderProgress';
-import { formatToman } from '@barrow/types';
-import { courierPaymentLabel, needsOnlinePayAfterAccept } from '@/lib/payments/labels';
+import { SenderPayment } from '@/components/order/SenderPayment';
 
 function statusBadgeText(s: string) {
   const map: Record<string, string> = {
@@ -32,8 +31,6 @@ function statusHint(s: string) {
 export default function TrackPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [courierLocation, setCourierLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [payError, setPayError] = useState('');
-  const [paying, setPaying] = useState(false);
 
   const { data: order } = useQuery({
     queryKey: ['order', id],
@@ -136,45 +133,7 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
 
           <OrderProgress status={order.status} />
 
-          <div className="bx-row-sub" style={{ marginTop: 12, fontWeight: 800, color: 'var(--accent-600)' }}>
-            {courierPaymentLabel({
-              paymentMethod: order.paymentMethod,
-              paymentStatus: order.paymentStatus,
-              paidBy: order.paidBy,
-            })}
-            {order.quotedPrice != null ? ` · ${formatToman(order.quotedPrice)}` : ''}
-          </div>
-
-          {needsOnlinePayAfterAccept(order) ? (
-            <button
-              type="button"
-              className="bx-btn"
-              style={{ width: '100%', marginTop: 14, minHeight: 48 }}
-              disabled={paying}
-              onClick={async () => {
-                setPayError('');
-                setPaying(true);
-                try {
-                  const r = await fetch('/api/payments/zarinpal/request', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ orderId: order.id }),
-                  });
-                  const data = await r.json();
-                  if (!r.ok || !data.paymentUrl) {
-                    throw new Error(data.error ?? 'اتصال به درگاه ناموفق بود');
-                  }
-                  window.location.href = data.paymentUrl;
-                } catch (err) {
-                  setPayError(err instanceof Error ? err.message : 'پرداخت ناموفق بود');
-                  setPaying(false);
-                }
-              }}
-            >
-              {paying ? 'در حال اتصال به درگاه…' : 'پرداخت آنلاین'}
-            </button>
-          ) : null}
-          {payError ? <div className="bx-row-sub" style={{ color: 'var(--danger)', marginTop: 8 }}>{payError}</div> : null}
+          <SenderPayment order={order} />
 
           {order.status !== 'placed' && order.status !== 'delivered' ? (
             <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>

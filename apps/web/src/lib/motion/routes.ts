@@ -26,7 +26,6 @@ const AUTH_PATHS = new Set(['/login', '/courier-login']);
 const CUSTOMER_WIZARD = [
   '/order',
   '/order/details',
-  '/order/payment',
   '/order/placed',
 ] as const;
 
