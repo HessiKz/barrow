@@ -1,16 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSession } from '@/lib/auth/session';
-import { decideAuthRedirect } from '@/lib/auth/session-guard';
-
-const roleRoutes: Record<string, string> = {
-  '/dashboard': 'customer',
-  '/customer': 'customer',
-  '/register': 'customer',
-  '/order': 'customer',
-  '/courier': 'courier',
-  '/admin': 'admin',
-};
+import { decideAuthRedirect, requiredRoleForPath } from '@/lib/auth/session-guard';
 
 /**
  * Hosts this app is allowed to redirect to. Anything else in X-Forwarded-Host
@@ -48,9 +39,7 @@ function absoluteUrl(request: NextRequest, pathname: string) {
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  const requiredRole = Object.entries(roleRoutes).find(([prefix]) =>
-    path.startsWith(prefix)
-  )?.[1];
+  const requiredRole = requiredRoleForPath(path);
 
   const session = await getSession(request);
   const dest = decideAuthRedirect(path, session?.role ?? null, requiredRole);

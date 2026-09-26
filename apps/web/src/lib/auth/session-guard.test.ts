@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { decideAuthRedirect } from './session-guard.ts';
+import { decideAuthRedirect, requiredRoleForPath } from './session-guard.ts';
 
 describe('decideAuthRedirect', () => {
+  it('does not treat courier login as a protected courier page', () => {
+    assert.equal(requiredRoleForPath('/courier-login'), undefined);
+    assert.equal(requiredRoleForPath('/courier'), 'courier');
+    assert.equal(requiredRoleForPath('/courier/orders'), 'courier');
+    assert.equal(decideAuthRedirect('/courier-login', null, requiredRoleForPath('/courier-login')), null);
+  });
+
   it('lets logged-out visitors stay on public screens', () => {
     assert.equal(decideAuthRedirect('/', null, undefined), null);
     assert.equal(decideAuthRedirect('/login', null, undefined), null);

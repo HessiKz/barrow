@@ -59,17 +59,26 @@ function resolveHref(anchor: HTMLAnchorElement): string | null {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-function waitForPath(toPath: string, timeoutMs = 4000): Promise<void> {
+function waitForPath(toPath: string, fromPath: string, timeoutMs = 4000): Promise<void> {
   return new Promise((resolve) => {
-    const start = performance.now();
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
     const tick = () => {
+      if (settled) return;
       const now = normalizePath(window.location.pathname);
-      if (now === toPath || performance.now() - start > timeoutMs) {
-        resolve();
+      // A middleware redirect lands on a different path than the link.
+      // Treat that as arrived so the cover veil cannot sit on a blank page.
+      if (now === toPath || now !== fromPath) {
+        finish();
         return;
       }
       requestAnimationFrame(tick);
     };
+    window.setTimeout(finish, timeoutMs);
     requestAnimationFrame(tick);
   });
 }
@@ -166,7 +175,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 
         const nav = options?.replace ? router.replace.bind(router) : router.push.bind(router);
         nav(to, { scroll: options?.scroll ?? true });
-        await waitForPath(toPath);
+        await waitForPath(toPath, fromPath);
         await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
         if (veil && useVeil) {
@@ -184,6 +193,12 @@ export function MotionProvider({ children }: { children: ReactNode }) {
         }
       } finally {
         busyRef.current = false;
+        const stuck = veilRef.current;
+        if (stuck?.dataset.active === 'true') {
+          gsap.killTweensOf(stuck);
+          gsap.set(stuck, { autoAlpha: 0, x: 0, scale: 1, clearProps: 'transform' });
+          stuck.dataset.active = 'false';
+        }
       }
     },
     [router],

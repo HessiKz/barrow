@@ -8,6 +8,29 @@ export const ROLE_HOME: Record<SessionRole, string> = {
 
 const AUTH_SCREENS = new Set(['/', '/login', '/courier-login']);
 
+const ROLE_PREFIXES: Array<[string, SessionRole]> = [
+  ['/dashboard', 'customer'],
+  ['/customer', 'customer'],
+  ['/register', 'customer'],
+  ['/order', 'customer'],
+  ['/courier', 'courier'],
+  ['/admin', 'admin'],
+];
+
+/**
+ * Role a path requires, or undefined when anyone may open it.
+ * A prefix matches only a whole segment, so `/courier-login` is not `/courier`.
+ */
+export function requiredRoleForPath(pathname: string): SessionRole | undefined {
+  const bare = pathname.split('?')[0]?.split('#')[0] || '/';
+  const path = bare.length > 1 && bare.endsWith('/') ? bare.slice(0, -1) : bare;
+  if (AUTH_SCREENS.has(path)) return undefined;
+  for (const [prefix, role] of ROLE_PREFIXES) {
+    if (path === prefix || path.startsWith(`${prefix}/`)) return role;
+  }
+  return undefined;
+}
+
 export function homeForRole(role: string | null | undefined): string | null {
   if (role === 'customer' || role === 'courier' || role === 'admin') {
     return ROLE_HOME[role];
