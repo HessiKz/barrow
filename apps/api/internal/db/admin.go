@@ -42,35 +42,49 @@ type AdminEvent struct {
 }
 
 type AdminOrder struct {
-	ID               string     `json:"id"`
-	OrderNumber      string     `json:"orderNumber"`
-	CustomerName     string     `json:"customerName"`
-	CustomerPhone    string     `json:"customerPhone"`
-	CourierName      string     `json:"courierName"`
-	CourierPhone     string     `json:"courierPhone"`
-	CourierID        *string    `json:"courierId,omitempty"`
-	CustomerID       string     `json:"customerId"`
-	Tier             string     `json:"tier"`
-	OriginAddress    string     `json:"originAddress"`
-	DestAddress      string     `json:"destinationAddress"`
-	OriginLat        float64    `json:"originLat"`
-	OriginLng        float64    `json:"originLng"`
-	DestLat          float64    `json:"destLat"`
-	DestLng          float64    `json:"destLng"`
-	WalkingDistanceM *int       `json:"walkingDistanceM,omitempty"`
-	DeclaredWeightKg float64    `json:"declaredWeightKg"`
-	QuotedPrice      int        `json:"quotedPrice"`
-	FinalPrice       *int       `json:"finalPrice,omitempty"`
-	Status           string     `json:"status"`
-	PaymentMethod    *string    `json:"paymentMethod,omitempty"`
-	PaymentStatus    string     `json:"paymentStatus"`
-	PaymentRefID     *string    `json:"paymentRefId,omitempty"`
-	PaidBy           string     `json:"paidBy,omitempty"`
-	MatchedAt        *time.Time `json:"matchedAt,omitempty"`
-	PickedUpAt       *time.Time `json:"pickedUpAt,omitempty"`
-	DeliveredAt      *time.Time `json:"deliveredAt,omitempty"`
-	CancelledAt      *time.Time `json:"cancelledAt,omitempty"`
-	CreatedAt        time.Time  `json:"createdAt"`
+	ID               string               `json:"id"`
+	OrderNumber      string               `json:"orderNumber"`
+	CustomerName     string               `json:"customerName"`
+	CustomerPhone    string               `json:"customerPhone"`
+	CourierName      string               `json:"courierName"`
+	CourierPhone     string               `json:"courierPhone"`
+	CourierID        *string              `json:"courierId,omitempty"`
+	CustomerID       string               `json:"customerId"`
+	Tier             string               `json:"tier"`
+	OriginAddress    string               `json:"originAddress"`
+	DestAddress      string               `json:"destinationAddress"`
+	OriginLat        float64              `json:"originLat"`
+	OriginLng        float64              `json:"originLng"`
+	DestLat          float64              `json:"destLat"`
+	DestLng          float64              `json:"destLng"`
+	WalkingDistanceM *int                 `json:"walkingDistanceM,omitempty"`
+	DeclaredWeightKg float64              `json:"declaredWeightKg"`
+	QuotedPrice      int                  `json:"quotedPrice"`
+	FinalPrice       *int                 `json:"finalPrice,omitempty"`
+	Status           string               `json:"status"`
+	PaymentMethod    *string              `json:"paymentMethod,omitempty"`
+	PaymentStatus    string               `json:"paymentStatus"`
+	PaymentRefID     *string              `json:"paymentRefId,omitempty"`
+	PaidBy           string               `json:"paidBy,omitempty"`
+	MatchedAt        *time.Time           `json:"matchedAt,omitempty"`
+	PickedUpAt       *time.Time           `json:"pickedUpAt,omitempty"`
+	DeliveredAt      *time.Time           `json:"deliveredAt,omitempty"`
+	CancelledAt      *time.Time           `json:"cancelledAt,omitempty"`
+	CreatedAt        time.Time            `json:"createdAt"`
+	Messages         []types.OrderMessage `json:"messages,omitempty"`
+	MessageCount     int                  `json:"messageCount"`
+}
+
+type AdminChatThread struct {
+	OrderID      string    `json:"orderId"`
+	OrderNumber  string    `json:"orderNumber"`
+	CustomerName string    `json:"customerName"`
+	CourierName  string    `json:"courierName"`
+	LastMessage  string    `json:"lastMessage"`
+	LastRole     string    `json:"lastRole"`
+	LastAt       time.Time `json:"lastAt"`
+	MessageCount int       `json:"messageCount"`
+	Status       string    `json:"status"`
 }
 
 const adminOrderSelect = `
@@ -260,7 +274,48 @@ func GetAdminOrder(ctx context.Context, pool *pgxpool.Pool, id string) (*AdminOr
 	if err != nil {
 		return nil, err
 	}
+	msgs, merr := ListOrderMessages(ctx, pool, o.ID)
+	if merr != nil {
+		return nil, merr
+	}
+	o.Messages = msgs
+	o.MessageCount = len(msgs)
 	return &o, nil
+}
+
+func ListAdminChats(ctx context.Context, pool *pgxpool.Pool) ([]AdminChatThread, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT o.id::text, o.order_number,
+		       COALESCE(NULLIF(cu.full_name, ''), cu.phone),
+		       COALESCE(NULLIF(co.full_name, ''), COALESCE(co.phone, '—')),
+		       last.message, last.sender_role, last.created_at,
+		       last.n, o.status::text
+		FROM (
+		  SELECT DISTINCT ON (order_id)
+		         order_id, message, sender_role, created_at,
+		         COUNT(*) OVER (PARTITION BY order_id)::int AS n
+		  FROM order_messages
+		  ORDER BY order_id, created_at DESC
+		) last
+		JOIN orders o ON o.id = last.order_id
+		JOIN users cu ON cu.id = o.customer_id
+		LEFT JOIN users co ON co.id = o.courier_id
+		ORDER BY last.created_at DESC
+		LIMIT 80`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []AdminChatThread{}
+	for rows.Next() {
+		var t AdminChatThread
+		if err := rows.Scan(&t.OrderID, &t.OrderNumber, &t.CustomerName, &t.CourierName,
+			&t.LastMessage, &t.LastRole, &t.LastAt, &t.MessageCount, &t.Status); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
 }
 
 func AdminCancelOrder(ctx context.Context, pool *pgxpool.Pool, id, reason string) error {

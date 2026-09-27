@@ -45,6 +45,7 @@ func main() {
 	r.Get("/api/admin/orders", handlers.AdminListOrders)
 	r.Get("/api/admin/orders/{id}", handlers.AdminGetOrder)
 	r.Post("/api/admin/orders/{id}/cancel", handlers.AdminCancelOrder)
+	r.Get("/api/admin/chats", handlers.AdminListChats)
 	r.Get("/api/admin/couriers", handlers.AdminListCouriers)
 	r.Get("/api/admin/couriers/{id}", handlers.AdminGetCourier)
 	r.Get("/api/admin/customers", handlers.AdminListCustomers)

@@ -91,11 +91,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           {order.courier ? <PartyCard title="سفیر" party={order.courier} /> : null}
           {order.recipient ? <PartyCard title="گیرنده" party={order.recipient} /> : null}
         </div>
-        {order.status !== 'placed' && order.status !== 'delivered' && order.status !== 'cancelled' ? (
+        {order.courier && order.status !== 'cancelled' ? (
           <div style={{ marginBottom: 14 }}>
             <OrderContactBar
               callLabel="تماس با سفیر"
-              chatLabel="پیام"
+              chatLabel="گفتگو"
+              chatTitle="گفتگو با سفیر"
+              chatPeer={order.courier.name || 'سفیر'}
               phone={order.courier?.phone}
               orderId={id}
             />

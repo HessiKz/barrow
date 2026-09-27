@@ -305,7 +305,7 @@ func ListOrderMessages(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, []types.OrderMessage{})
 		return
 	}
-	msgs, err := db.ListOrderMessages(r.Context(), dbPool(), id)
+	msgs, err := db.ListOrderMessages(r.Context(), dbPool(), o.ID)
 	if err != nil {
 		writeErr(w, 500, "query failed")
 		return
@@ -335,8 +335,7 @@ func PostOrderMessage(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 409, "سفیر هنوز تعیین نشده")
 		return
 	}
-	switch o.Status {
-	case "cancelled", "delivered":
+	if o.Status == "cancelled" {
 		writeErr(w, 409, "چت این سفارش بسته است")
 		return
 	}
@@ -361,7 +360,7 @@ func PostOrderMessage(w http.ResponseWriter, r *http.Request) {
 	} else if o.CourierID != nil && *o.CourierID == c.Sub {
 		role = "courier"
 	}
-	msg, err := db.AddOrderMessage(r.Context(), dbPool(), id, c.Sub, role, text)
+	msg, err := db.AddOrderMessage(r.Context(), dbPool(), o.ID, c.Sub, role, text)
 	if err != nil {
 		log.Printf("order message: %v", err)
 		writeErr(w, 500, "send failed")

@@ -216,10 +216,12 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           <PartyCard title="گیرنده" party={order.recipient} />
         </div>
 
-        {active ? (
+        {order.status !== 'cancelled' && order.status !== 'placed' ? (
           <OrderContactBar
             callLabel="تماس با فرستنده"
-            chatLabel="پیام"
+            chatLabel="گفتگو"
+            chatTitle="گفتگو با فرستنده"
+            chatPeer={order.sender?.name || 'فرستنده'}
             phone={order.sender?.phone}
             orderId={id}
           />

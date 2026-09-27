@@ -160,10 +160,12 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
             </div>
           )}
 
-          {order.status !== 'placed' && order.status !== 'delivered' && order.status !== 'cancelled' ? (
+          {order.courier && order.status !== 'cancelled' ? (
             <OrderContactBar
               callLabel="تماس با سفیر"
-              chatLabel="پیام"
+              chatLabel="گفتگو"
+              chatTitle="گفتگو با سفیر"
+              chatPeer={order.courier.name || 'سفیر'}
               phone={order.courier?.phone}
               orderId={id}
             />

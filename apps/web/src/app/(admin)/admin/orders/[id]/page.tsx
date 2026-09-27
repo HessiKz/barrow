@@ -6,7 +6,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatJalaliPretty, formatToman, toPersianDigits } from '@barrow/types';
 import { formatKm } from '@/lib/courier/orders';
 import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
-import { ORDER_STATUS_FA, TIER_FA, badgeClass } from '@/lib/admin/labels';
+import { ORDER_STATUS_FA, ROLE_FA, TIER_FA, badgeClass } from '@/lib/admin/labels';
+
+type ChatMsg = { id: string; senderRole: string; message: string; createdAt: string };
 
 type Order = {
   id: string;
@@ -27,6 +29,8 @@ type Order = {
   deliveredAt?: string | null;
   cancelledAt?: string | null;
   createdAt: string;
+  messages?: ChatMsg[];
+  messageCount?: number;
 };
 
 export default function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -86,8 +90,27 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
               </div>
             </div>
           </div>
+          <div className="card" style={{ marginBottom: 20 }}>
+            <div className="card-title">
+              گفتگوی سفارش
+              {o.messageCount ? ` · ${toPersianDigits(o.messageCount)} پیام` : ''}
+            </div>
+            {(o.messages ?? []).length === 0 ? (
+              <AdminEmpty text="پیامی بین فرستنده و سفیر ثبت نشده." />
+            ) : (
+              (o.messages ?? []).map((m) => (
+                <div key={m.id} className={`chat-bubble ${m.senderRole === 'courier' ? 'admin' : 'user'}`}>
+                  <div className="chat-meta" style={m.senderRole === 'courier' ? { color: 'color-mix(in srgb, var(--cream-50) 75%, transparent)', marginBottom: 4 } : undefined}>
+                    {ROLE_FA[m.senderRole] || m.senderRole} · {formatJalaliPretty(m.createdAt)}
+                  </div>
+                  {m.message}
+                </div>
+              ))
+            )}
+          </div>
           <div className="btn-row">
             <Link className="btn btn-outline" href="/admin/orders">بازگشت به فهرست</Link>
+            <Link className="btn btn-outline" href="/admin/chats">همه گفتگوها</Link>
             {canCancel ? (
               <button type="button" className="btn btn-outline danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
                 {cancel.isPending ? 'در حال لغو…' : 'لغو سفارش'}

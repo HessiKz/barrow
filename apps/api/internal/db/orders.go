@@ -115,7 +115,7 @@ func CancelOpenOrder(ctx context.Context, pool *pgxpool.Pool, orderID, reason st
 }
 
 func GetOrder(ctx context.Context, pool *pgxpool.Pool, orderID string) (*types.Order, error) {
-	row := pool.QueryRow(ctx, `SELECT `+orderColumns+` FROM orders WHERE id=$1`, orderID)
+	row := pool.QueryRow(ctx, `SELECT `+orderColumns+` FROM orders WHERE id::text=$1 OR order_number=$1`, orderID)
 	return scanOrder(row)
 }
 

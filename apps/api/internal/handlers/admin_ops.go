@@ -57,6 +57,19 @@ func AdminGetOrder(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, o)
 }
 
+func AdminListChats(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	items, err := db.ListAdminChats(r.Context(), dbPool())
+	if err != nil {
+		log.Printf("admin chats: %v", err)
+		writeErr(w, 500, "query failed")
+		return
+	}
+	writeJSON(w, 200, map[string]any{"items": items})
+}
+
 func AdminCancelOrder(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireAdmin(w, r); !ok {
 		return
@@ -489,11 +502,11 @@ func AdminSaveSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	allowed := map[string]bool{
-		"max_order_distance_km": true,
-		"max_courier_wait_min":  true,
-		"max_kyc_retries":       true,
+		"max_order_distance_km":  true,
+		"max_courier_wait_min":   true,
+		"max_kyc_retries":        true,
 		"default_commission_pct": true,
-		"maintenance_mode":      true,
+		"maintenance_mode":       true,
 	}
 	for k, v := range body {
 		if !allowed[k] {
