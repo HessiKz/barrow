@@ -4,14 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
 import { useQueries } from '@tanstack/react-query';
 import { Logo } from '@/components/brand/Logo';
-import { AddressSearch } from '@/components/shared/AddressSearch';
+import { PlaceSearchOverlay } from '@/components/shared/AddressSearch';
 import Map from '@/components/shared/MapView';
 import { BottomSheet } from '@/components/order/BottomSheet';
 import { MapCenterPin } from '@/components/order/MapCenterPin';
 import { ServicePicker } from '@/components/order/ServicePicker';
 import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
 import { useOptionalLocation } from '@/components/geo/LocationProvider';
-import type { SearchResult } from '@/lib/maps/search';
+import { distanceMeters as metersBetween, useReverseGeocode, type SearchResult } from '@/lib/maps/search';
 import { formatToman, roundToman } from '@barrow/types';
 
 type Step = 'origin' | 'dest' | 'service';
@@ -50,6 +50,11 @@ export default function NewOrderPage() {
     lat: 35.6892,
     lng: 51.3890,
   });
+  const [mapZoom, setMapZoom] = useState(15);
+  const [moving, setMoving] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  /** Search result the pin was moved to; previewed, not yet confirmed. */
+  const [searchPick, setSearchPick] = useState<SearchResult | null>(null);
   const [routeCoords, setRouteCoords] = useState<[number, number][]>([]);
   const [distanceMeters, setDistanceMeters] = useState(0);
   const [routeDurationSec, setRouteDurationSec] = useState<number | undefined>();
@@ -130,60 +135,68 @@ export default function NewOrderPage() {
 
   const markers = useMemo(() => {
     const list: Array<{ lat: number; lng: number; label?: string; icon: 'start' | 'end' }> = [];
-    if (origin) list.push({ lat: origin.lat, lng: origin.lng, label: 'مبدأ', icon: 'start' });
-    if (destination) list.push({ lat: destination.lat, lng: destination.lng, label: 'مقصد', icon: 'end' });
+    // The point being picked is shown by the center pin, not a fixed marker.
+    if (origin && step !== 'origin') list.push({ lat: origin.lat, lng: origin.lng, label: 'مبدأ', icon: 'start' });
+    if (destination && step !== 'dest') list.push({ lat: destination.lat, lng: destination.lng, label: 'مقصد', icon: 'end' });
     return list;
-  }, [origin, destination]);
+  }, [origin, destination, step]);
 
+  const onMoveStart = useCallback(() => setMoving(true), []);
   const onMoveEnd = useCallback((lat: number, lng: number) => {
+    setMoving(false);
     setLiveCenter({ lat, lng });
+    // Dragging away from a search result drops its label; the street name takes over.
+    setSearchPick((prev) => (prev && metersBetween(prev, { lat, lng }) > 25 ? null : prev));
   }, []);
 
-  /** کلیک فقط نقطهٔ پیشنهادی را جابه‌جا می‌کند؛ ثبت نهایی با دکمهٔ تأیید */
-  const onMapClick = useCallback(
-    (lat: number, lng: number) => {
-      if (step !== 'origin' && step !== 'dest') return;
-      setLiveCenter({ lat, lng });
-      setMapCenter([lat, lng]);
-    },
-    [step],
-  );
+  const reverse = useReverseGeocode(liveCenter, picking && !moving && !searchPick);
+  const preview: SearchResult | null = searchPick
+    ? searchPick
+    : reverse.data?.label
+      ? { ...reverse.data, lat: liveCenter.lat, lng: liveCenter.lng }
+      : null;
+  const resolving = picking && (moving || (!searchPick && reverse.isFetching));
+
+  const goToStep = (next: Step) => {
+    setSearchPick(null);
+    if (next === 'origin' && origin) setMapCenter([origin.lat, origin.lng]);
+    if (next === 'dest' && destination) setMapCenter([destination.lat, destination.lng]);
+    setStep(next);
+  };
 
   const confirmMapPoint = () => {
     if (step !== 'origin' && step !== 'dest') return;
+    if (moving) return;
     const pick: SearchResult = {
       lat: liveCenter.lat,
       lng: liveCenter.lng,
-      label: step === 'origin' ? 'مبدأ روی نقشه' : 'مقصد روی نقشه',
-      address: '',
+      label: preview?.label || (step === 'origin' ? 'مبدأ روی نقشه' : 'مقصد روی نقشه'),
+      address: preview?.address ?? '',
     };
-    setMapCenter([liveCenter.lat, liveCenter.lng]);
+    setSearchPick(null);
     if (step === 'origin') {
       setOrigin(pick);
-      setStep('dest');
+      if (destination) {
+        setStep('service');
+      } else {
+        setStep('dest');
+      }
     } else {
       setDestination(pick);
       setStep('service');
     }
   };
 
-  const onSelectOrigin = (r: SearchResult) => {
-    setOrigin(r);
+  const onSearchPick = (r: SearchResult) => {
+    setSearchPick(r);
+    setMapZoom(16.5);
     setMapCenter([r.lat, r.lng]);
     setLiveCenter({ lat: r.lat, lng: r.lng });
-    setStep('dest');
-  };
-
-  const onSelectDest = (r: SearchResult) => {
-    setDestination(r);
-    setMapCenter([r.lat, r.lng]);
-    setLiveCenter({ lat: r.lat, lng: r.lng });
-    setStep('service');
   };
 
   const goBack = () => {
-    if (step === 'dest') setStep('origin');
-    else if (step === 'service') setStep('dest');
+    if (step === 'dest') goToStep('origin');
+    else if (step === 'service') goToStep('dest');
     else router.push('/dashboard');
   };
 
@@ -193,7 +206,7 @@ export default function NewOrderPage() {
   const sheetTitle =
     step === 'origin' ? 'مبدأ را مشخص کنید' : step === 'dest' ? 'مقصد را مشخص کنید' : 'انتخاب سرویس';
 
-  const pinLabel = step === 'origin' ? 'مبدأ اینجاست؟' : step === 'dest' ? 'مقصد اینجاست؟' : '';
+  const pinLabel = step === 'origin' ? 'تأیید مبدأ' : step === 'dest' ? 'تأیید مقصد' : '';
 
   return (
     <div className={`order-map-shell is-sheet-${step === 'service' ? 'tall' : 'compact'}`}>
@@ -205,16 +218,23 @@ export default function NewOrderPage() {
           distanceMeters={step === 'service' ? distanceMeters : undefined}
           durationSec={step === 'service' ? routeDurationSec : undefined}
           onMoveEnd={onMoveEnd}
-          onMapClick={onMapClick}
+          onMoveStart={onMoveStart}
           picking={picking}
           fitPaddingBottom={step === 'service' ? 300 : 200}
-          zoom={14}
+          zoom={mapZoom}
           onLocate={(lat, lng) => {
             setMapCenter([lat, lng]);
             setLiveCenter({ lat, lng });
           }}
         />
-        {picking ? <MapCenterPin label={pinLabel} /> : null}
+        {picking ? (
+          <MapCenterPin
+            label={moving ? 'در حال جابه‌جایی…' : pinLabel}
+            kind={step === 'dest' ? 'dest' : 'origin'}
+            moving={moving}
+            onConfirm={confirmMapPoint}
+          />
+        ) : null}
       </div>
 
       <header className="order-topbar">
@@ -247,46 +267,47 @@ export default function NewOrderPage() {
               </span>
             </button>
           ) : (
-            <button type="button" className="order-cta" onClick={confirmMapPoint}>
-              {step === 'origin' ? 'تأیید مبدأ همین‌جا' : 'تأیید مقصد همین‌جا'}
+            <button type="button" className="order-cta" onClick={confirmMapPoint} disabled={moving}>
+              {step === 'origin' ? 'تأیید مبدأ' : 'تأیید مقصد'}
             </button>
           )
         }
       >
-        {step === 'origin' && (
-          <div className="order-sheet-stack animate-sheet-in">
-            <div className="addr-row">
-              <span className="addr-dot addr-dot-origin" />
-              <AddressSearch
-                placeholder="جستجوی مبدأ یا کلیک روی نقشه"
-                value={origin?.label}
-                onSelect={onSelectOrigin}
-                autoFocus
-              />
-            </div>
-            <p className="order-hint">
-              روی نقشه بزنید یا بکشید تا پین روی مبدأ بنشیند، بعد «تأیید مبدأ همین‌جا» را بزنید.
-            </p>
-          </div>
-        )}
-
-        {step === 'dest' && (
-          <div className="order-sheet-stack animate-sheet-in">
-            <button type="button" className="addr-row is-filled" onClick={() => setStep('origin')}>
-              <span className="addr-dot addr-dot-origin" />
-              <span className="addr-row-text">{origin?.label || 'مبدأ'}</span>
+        {picking && (
+          <div className="order-sheet-stack animate-sheet-in" key={step}>
+            {step === 'dest' ? (
+              <button type="button" className="addr-row is-filled" onClick={() => goToStep('origin')}>
+                <span className="addr-dot addr-dot-origin" />
+                <span className="addr-row-text">{origin?.label || 'مبدأ'}</span>
+                <span className="addr-row-edit">ویرایش</span>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={`addr-row addr-search-trigger${resolving ? ' is-resolving' : ''}`}
+              onClick={() => setSearchOpen(true)}
+              aria-label={step === 'origin' ? 'جستجوی مبدأ' : 'جستجوی مقصد'}
+            >
+              <span className={`addr-dot ${step === 'origin' ? 'addr-dot-origin' : 'addr-dot-dest'}`} />
+              <span className="addr-row-stack">
+                <span className="addr-row-text">
+                  {resolving && !searchPick
+                    ? 'در حال یافتن آدرس…'
+                    : preview?.label || (step === 'origin' ? 'مبدأ را جستجو کنید' : 'مقصد را جستجو کنید')}
+                </span>
+                {preview?.address && !resolving ? <span className="addr-row-sub">{preview.address}</span> : null}
+              </span>
+              <span className="addr-row-search" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4 4" />
+                </svg>
+              </span>
             </button>
-            <div className="addr-row">
-              <span className="addr-dot addr-dot-dest" />
-              <AddressSearch
-                placeholder="جستجوی مقصد یا کلیک روی نقشه"
-                value={destination?.label}
-                onSelect={onSelectDest}
-                autoFocus
-              />
-            </div>
             <p className="order-hint">
-              روی نقشه بزنید یا بکشید تا پین روی مقصد بنشیند، بعد «تأیید مقصد همین‌جا» را بزنید.
+              {searchPick
+                ? 'پین روی مکان انتخابی رفت. برای ثبت، روی پین یا دکمهٔ تأیید بزنید.'
+                : 'نقشه را بکشید تا پین روی نقطهٔ دقیق بنشیند؛ برای ثبت روی پین بزنید.'}
             </p>
           </div>
         )}
@@ -294,11 +315,11 @@ export default function NewOrderPage() {
         {step === 'service' && (
           <div className="order-sheet-stack animate-sheet-in">
             <div className="addr-summary">
-              <button type="button" className="addr-row is-filled" onClick={() => setStep('origin')}>
+              <button type="button" className="addr-row is-filled" onClick={() => goToStep('origin')}>
                 <span className="addr-dot addr-dot-origin" />
                 <span className="addr-row-text">{origin?.label}</span>
               </button>
-              <button type="button" className="addr-row is-filled" onClick={() => setStep('dest')}>
+              <button type="button" className="addr-row is-filled" onClick={() => goToStep('dest')}>
                 <span className="addr-dot addr-dot-dest" />
                 <span className="addr-row-text">{destination?.label}</span>
               </button>
@@ -312,6 +333,15 @@ export default function NewOrderPage() {
           </div>
         )}
       </BottomSheet>
+
+      <PlaceSearchOverlay
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onPick={onSearchPick}
+        bias={liveCenter}
+        kind={step === 'dest' ? 'dest' : 'origin'}
+        placeholder={step === 'dest' ? 'مقصد کجاست؟' : 'مبدأ کجاست؟'}
+      />
     </div>
   );
 }

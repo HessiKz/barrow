@@ -50,6 +50,13 @@ const groups = [
       { href: '/admin/profile', label: 'پروفایل و خروج' },
     ],
   },
+  {
+    label: 'پنل‌ها',
+    items: [
+      { href: '/dashboard', label: 'پنل فرستنده' },
+      { href: '/courier', label: 'پنل سفیر' },
+    ],
+  },
 ];
 
 export function AdminSidebar() {

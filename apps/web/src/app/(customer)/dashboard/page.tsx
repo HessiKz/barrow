@@ -6,6 +6,7 @@ import { useRouter } from '@/lib/motion/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
+import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
 import { GariIcon, HandCartIcon, DollyIcon, WalkIcon, TierIcon } from '@/components/icons/TierIcon';
 import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
 import { preloadMapAssets } from '@/lib/maps/neshan';
@@ -59,6 +60,7 @@ export default function CustomerDashboard() {
   const list = Array.isArray(orders) ? orders : [];
   const active = list.find((o: { status: string }) => ACTIVE.includes(o.status));
   const name = displayName(profile);
+  const recent = list.filter((o: { id: string }) => o.id !== active?.id).slice(0, 3);
 
   const startOrder = (tier?: Tier) => {
     if (tier) setTier(tier);
@@ -79,20 +81,34 @@ export default function CustomerDashboard() {
     <>
       <AppHeader
         right={
+          <span className="bx-header-actions">
+          <AdminPanelButton />
           <Link href="/customer/notifications" className="bx-icon-btn" aria-label="اعلان‌ها">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
               <path d="M12 3a6 6 0 0 1 6 6c0 4 2 6 2 6H4s2-2 2-6a6 6 0 0 1 6-6z" />
               <path d="M10 19a2 2 0 0 0 4 0" />
             </svg>
           </Link>
+          </span>
         }
       />
 
-      <div className="bx-page">
-        <div style={{ marginBottom: 16 }}>
-          <div style={{ fontSize: '0.78rem', color: 'var(--ink-500)', fontWeight: 600 }}>سلام</div>
-          <div style={{ fontSize: '1.2rem', fontWeight: 900, color: 'var(--ink-900)' }}>{name}</div>
+      <div className="bx-page bx-stagger">
+        <div className="bx-greet">
+          <div className="bx-greet-hi">سلام</div>
+          <div className="bx-greet-name">{name}</div>
         </div>
+
+        <button type="button" className="bx-where" onClick={() => startOrder()} onPointerEnter={() => void preloadMapAssets()}>
+          <span className="bx-where-dot" aria-hidden="true" />
+          <span className="bx-where-text">بار را کجا بفرستیم؟</span>
+          <span className="bx-where-go" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+          </span>
+        </button>
 
         {active ? (
           <>
@@ -100,11 +116,7 @@ export default function CustomerDashboard() {
               <span>سفارش فعال</span>
               <Link href={`/order/track/${active.id}`}>پیگیری</Link>
             </div>
-            <Link
-              href={`/order/track/${active.id}`}
-              className="bx-row"
-              style={{ borderColor: 'color-mix(in srgb, var(--accent-600) 30%, var(--cream-200))', marginBottom: 14 }}
-            >
+            <Link href={`/order/track/${active.id}`} className="bx-row bx-row-live">
               <div
                 className="bx-row-icon"
                 style={{
@@ -162,6 +174,33 @@ export default function CustomerDashboard() {
             </div>
           </div>
         )}
+
+        {recent.length > 0 ? (
+          <>
+            <div className="bx-section-title">
+              <span>ارسال‌های اخیر</span>
+              <Link href="/customer/orders">همه</Link>
+            </div>
+            <div className="bx-list">
+              {recent.map((o: { id: string; tier: string; status: string; destinationAddress: string; originAddress: string; orderNumber?: string }) => (
+                <Link key={o.id} href={ACTIVE.includes(o.status) ? `/order/track/${o.id}` : `/customer/orders`} className="bx-row bx-row-order">
+                  <span className="bx-row-tier" aria-hidden="true">
+                    <TierIcon tier={(o.tier as Tier) || 'on_foot'} size={34} />
+                  </span>
+                  <div className="bx-row-body">
+                    <div className="bx-row-title">{o.destinationAddress}</div>
+                    <div className="bx-row-sub">از {o.originAddress}</div>
+                  </div>
+                  <div className="bx-row-meta">
+                    <span className={`bx-badge${o.status === 'delivered' ? ' bx-badge-ok' : o.status === 'cancelled' ? ' bx-badge-bad' : ' bx-badge-live'}`}>
+                      {statusLabel(o.status)}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </>
+        ) : null}
 
         <AdBanner slot="home_below_cta" />
       </div>

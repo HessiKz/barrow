@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
@@ -11,6 +11,27 @@ import {
   courierStatusLabel,
   findCourierActiveOrder,
 } from '@/lib/courier/active-order';
+import { acceptOrder, asOrderList, formatKm, type CourierOrder } from '@/lib/courier/orders';
+
+type SortKey = 'nearest' | 'newest' | 'price';
+
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: 'nearest', label: 'نزدیک‌ترین' },
+  { key: 'newest', label: 'جدیدترین' },
+  { key: 'price', label: 'بیشترین درآمد' },
+];
+
+function sortOrders(list: CourierOrder[], key: SortKey): CourierOrder[] {
+  const out = list.slice();
+  if (key === 'nearest') {
+    out.sort((a, b) => (a.pickupDistanceM ?? Number.MAX_SAFE_INTEGER) - (b.pickupDistanceM ?? Number.MAX_SAFE_INTEGER));
+  } else if (key === 'newest') {
+    out.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  } else {
+    out.sort((a, b) => (b.quotedPrice ?? 0) - (a.quotedPrice ?? 0));
+  }
+  return out;
+}
 
 function tierLabel(t: string) {
   if (t === 'four_wheel') return 'گاری';
@@ -50,21 +71,9 @@ export default function AvailableOrders() {
     }
   }, [activeOrder, qc]);
 
+  const [sort, setSort] = useState<SortKey>('nearest');
   const accept = useMutation({
-    mutationFn: async (id: string) => {
-      const r = await fetch(`/api/orders/${id}/accept`, { method: 'POST' });
-      const body = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        const msg =
-          body?.error === 'courier has active order'
-            ? 'سفارش فعال داری؛ اول همان را تمام کن'
-            : body?.error === 'kyc_not_approved'
-              ? 'احراز هویت شما تایید نشده؛ ابتدا مدارک را تکمیل کنید'
-              : 'پذیرش سفارش ناموفق بود';
-        throw new Error(msg);
-      }
-      return { id, ...body };
-    },
+    mutationFn: acceptOrder,
     onSuccess: (data) => {
       void qc.invalidateQueries({ queryKey: ['orders-available'] });
       void qc.invalidateQueries({ queryKey: ['courier-orders'] });
@@ -72,7 +81,7 @@ export default function AvailableOrders() {
     },
   });
 
-  const list = Array.isArray(orders) ? orders : [];
+  const list = sortOrders(asOrderList(orders), sort);
 
   return (
     <>
@@ -103,9 +112,16 @@ export default function AvailableOrders() {
           </div>
         ) : (
           <div className="bx-chip-row" style={{ marginBottom: 14 }}>
-            <button type="button" className="bx-chip is-active">نزدیک‌ترین</button>
-            <button type="button" className="bx-chip">جدیدترین</button>
-            <button type="button" className="bx-chip">بیشترین درآمد</button>
+            {SORTS.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className={`bx-chip${sort === s.key ? ' is-active' : ''}`}
+                onClick={() => setSort(s.key)}
+              >
+                {s.label}
+              </button>
+            ))}
           </div>
         )}
 
@@ -122,29 +138,17 @@ export default function AvailableOrders() {
 
         {!activeOrder ? (
           <div className="bx-list">
-            {list.map((o: {
-              id: string;
-              orderNumber?: string;
-              tierCategory?: string;
-              tier: string;
-              originAddress: string;
-              destinationAddress: string;
-              walkingDistanceM?: number;
-              declaredWeightKg: number;
-              quotedPrice?: number;
-              paymentMethod?: string;
-              paymentStatus?: string;
-              paidBy?: string;
-            }) => (
+            {list.map((o) => (
               <div key={o.id} className="bx-panel">
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
                   <span className="bx-price">{o.orderNumber || o.id}</span>
-                  <span className="bx-badge">{tierLabel(o.tierCategory || o.tier)}</span>
+                  <span className="bx-badge">{tierLabel(o.tier)}</span>
                 </div>
                 <div className="bx-row-title" style={{ marginBottom: 4 }}>
                   {o.originAddress} → {o.destinationAddress}
                 </div>
                 <div className="bx-row-sub" style={{ marginBottom: 8 }}>
+                  {o.pickupDistanceM != null ? `${formatKm(o.pickupDistanceM)} تا مبدأ · ` : ''}
                   {o.walkingDistanceM ? `${Math.round(o.walkingDistanceM / 100) / 10} ک.م · ` : ''}
                   {o.declaredWeightKg} کیلو · {o.quotedPrice ? formatToman(o.quotedPrice) : '—'}
                 </div>

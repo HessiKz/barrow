@@ -62,6 +62,10 @@ export function LoginPanel({ variant }: { variant: Variant }) {
     courier?: { kycStatus?: string; hasDocuments?: boolean; rejectionReason?: string | null } | null;
   }) => {
     if (isCourier) {
+      if (data?.user?.role === 'admin') {
+        router.replace('/courier');
+        return;
+      }
       if (data?.user?.role && data.user.role !== 'courier') {
         setError('ورود سفیر انجام نشد. دوباره تلاش کنید.');
         submitting.current = false;
@@ -86,10 +90,6 @@ export function LoginPanel({ variant }: { variant: Variant }) {
         }
       }
       router.replace(courierPostLoginPath(courier));
-      return;
-    }
-    if (data?.user?.role === 'admin') {
-      router.replace('/admin');
       return;
     }
     try {

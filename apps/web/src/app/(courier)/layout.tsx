@@ -11,6 +11,7 @@ export default function CourierLayout({ children }: { children: React.ReactNode 
   const hideNav =
     path.startsWith('/courier/register') ||
     path.startsWith('/courier/kyc') ||
+    path.startsWith('/courier/radar') ||
     /^\/courier\/orders\/[^/]+/.test(path);
 
   return (

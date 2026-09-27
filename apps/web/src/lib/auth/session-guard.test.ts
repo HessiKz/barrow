@@ -27,7 +27,7 @@ describe('decideAuthRedirect', () => {
     assert.equal(decideAuthRedirect('/login', 'customer', undefined), '/dashboard');
     assert.equal(decideAuthRedirect('/courier-login', 'customer', undefined), '/dashboard');
     assert.equal(decideAuthRedirect('/', 'courier', undefined), '/courier');
-    assert.equal(decideAuthRedirect('/login', 'admin', undefined), '/admin');
+    assert.equal(decideAuthRedirect('/', 'admin', undefined), '/admin');
   });
 
   it('lets a logged-in user stay on matching protected screens', () => {
@@ -38,9 +38,17 @@ describe('decideAuthRedirect', () => {
   });
 
   it('does not treat a wrong-role visit as logout', () => {
-    assert.equal(decideAuthRedirect('/dashboard', 'admin', 'customer'), '/admin');
     assert.equal(decideAuthRedirect('/courier', 'customer', 'courier'), '/dashboard');
     assert.equal(decideAuthRedirect('/admin', 'courier', 'admin'), '/courier');
-    assert.equal(decideAuthRedirect('/register', 'admin', 'customer'), '/admin');
+    assert.equal(decideAuthRedirect('/admin', 'customer', 'admin'), '/dashboard');
+  });
+
+  it('lets admins operate the sender and courier panels', () => {
+    assert.equal(decideAuthRedirect('/dashboard', 'admin', 'customer'), null);
+    assert.equal(decideAuthRedirect('/order', 'admin', 'customer'), null);
+    assert.equal(decideAuthRedirect('/courier', 'admin', 'courier'), null);
+    assert.equal(decideAuthRedirect('/courier/radar', 'admin', 'courier'), null);
+    assert.equal(decideAuthRedirect('/login', 'admin', undefined), '/dashboard');
+    assert.equal(decideAuthRedirect('/courier-login', 'admin', undefined), '/courier');
   });
 });

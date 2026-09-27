@@ -49,8 +49,11 @@ export function decideAuthRedirect(
 ): string | null {
   const home = homeForRole(role);
   if (home) {
+    if (role === 'admin' && pathname === '/courier-login') return ROLE_HOME.courier;
+    if (role === 'admin' && pathname === '/login') return ROLE_HOME.customer;
     if (AUTH_SCREENS.has(pathname)) return home;
-    if (requiredRole && role !== requiredRole) return home;
+    // Admins operate every panel (they skip courier KYC server-side).
+    if (requiredRole && role !== requiredRole && role !== 'admin') return home;
     return null;
   }
   if (requiredRole) return '/login';

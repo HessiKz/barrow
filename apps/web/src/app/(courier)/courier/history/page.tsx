@@ -33,7 +33,7 @@ export default function History() {
 
   return (
     <>
-      <AppHeader title="سابقه سفرها" brand={false} backHref="/courier" />
+      <AppHeader title="تاریخچه سفارش‌ها" brand={false} backHref="/courier" />
       <div className="bx-page">
         <div className="bx-panel" style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
           <div style={{ flex: 1, textAlign: 'center' }}>

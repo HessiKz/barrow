@@ -1,209 +1,158 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
+import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
+import { RadarIcon } from '@/components/icons/NavIcons';
+import { TierIcon, type TierVisual } from '@/components/icons/TierIcon';
 import { formatToman } from '@barrow/types';
-import { courierPaymentLabel } from '@/lib/payments/labels';
 import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
-import {
-  courierStatusLabel,
-  findCourierActiveOrder,
-} from '@/lib/courier/active-order';
-import { useLocation } from '@/components/geo/LocationProvider';
+import { courierStatusLabel, findCourierActiveOrder } from '@/lib/courier/active-order';
+import { asOrderList, relativeTimeFa } from '@/lib/courier/orders';
+import { useCourierPresence } from '@/lib/courier/presence';
+import { kycLabel } from '@/lib/auth/me';
+
+function statusTone(status: string): 'ok' | 'bad' | 'live' {
+  if (status === 'delivered') return 'ok';
+  if (status === 'cancelled') return 'bad';
+  return 'live';
+}
 
 export default function CourierDashboard() {
   const router = useRouter();
-  const qc = useQueryClient();
-  const { request: requestLocation } = useLocation();
-  const [online, setOnline] = useState(false);
-  const [locationStatus, setLocationStatus] = useState('');
-  const hadActiveOrder = useRef(false);
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ['auth-me'],
-    queryFn: async () => (await fetch('/api/auth/me')).json(),
-  });
+  const { online, canGoOnline, busy, message, setOnline, me } = useCourierPresence();
+  const isAdmin = Boolean(me?.isAdmin);
+  const kycStatus = me?.courier?.kycStatus;
+  const blocked = me?.courier?.kycStatus === 'rejected' && !isAdmin;
+
   const { data: stats } = useQuery({
     queryKey: ['courier-stats'],
     queryFn: async () => (await fetch('/api/courier/stats')).json(),
-    enabled: Boolean(profile) && profile?.courier?.kycStatus !== 'rejected',
-  });
-  const kycOk = Boolean(profile) && profile?.courier?.kycStatus !== 'rejected';
-  const { data: available } = useQuery({
-    queryKey: ['orders-available'],
-    queryFn: async () => (await fetch('/api/orders/available')).json(),
-    enabled: online && kycOk,
-    // Keep pool fresh while online so orders placed during a trip appear after free.
-    staleTime: 0,
-    refetchInterval: online && kycOk ? 10_000 : false,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
+    enabled: Boolean(me) && !blocked,
   });
   const { data: courierOrders } = useQuery({
     queryKey: ['courier-orders'],
     queryFn: async () => (await fetch('/api/courier/orders')).json(),
-    enabled: kycOk,
+    enabled: Boolean(me) && !blocked,
     refetchInterval: 15_000,
+  });
+  const { data: available } = useQuery({
+    queryKey: ['orders-available'],
+    queryFn: async () => (await fetch('/api/orders/available')).json(),
+    enabled: online && canGoOnline,
+    refetchInterval: online ? 15_000 : false,
   });
 
   useEffect(() => {
-    if (isLoading || !profile) return;
-    if (profile.courier === undefined) return;
-    const dest = courierPostLoginPath(profile.courier);
-    if (dest !== '/courier') {
-      router.replace(dest);
-    }
-  }, [profile, isLoading, router]);
+    if (!me || isAdmin || me.courier === undefined) return;
+    const dest = courierPostLoginPath(me.courier);
+    if (dest !== '/courier') router.replace(dest);
+  }, [me, isAdmin, router]);
 
-  useEffect(() => {
-    if (profile?.courier?.isOnline !== undefined) {
-      setOnline(Boolean(profile.courier.isOnline));
-    }
-  }, [profile?.courier?.isOnline]);
-
-  const activeOrder = findCourierActiveOrder(courierOrders);
-
-  // When a trip ends, immediately reload the open `placed` pool (not after 30s cache).
-  useEffect(() => {
-    if (activeOrder) {
-      hadActiveOrder.current = true;
-      return;
-    }
-    if (hadActiveOrder.current && online && kycOk) {
-      hadActiveOrder.current = false;
-      void qc.invalidateQueries({ queryKey: ['orders-available'] });
-    }
-  }, [activeOrder, online, kycOk, qc]);
-
-  const toggleOnline = async () => {
-    const nextOnline = !online;
-    if (nextOnline) {
-      const coords = await requestLocation();
-      if (!coords) {
-        setLocationStatus('برای آنلاین شدن باید موقعیت مکانی فعال باشد');
-        return;
-      }
-    }
-    const response = await fetch('/api/courier/availability', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ online: nextOnline }),
-    });
-    if (response.ok) {
-      setOnline(nextOnline);
-      setLocationStatus(nextOnline ? 'موقعیت زنده فعال است' : '');
-      if (nextOnline) {
-        void qc.invalidateQueries({ queryKey: ['orders-available'] });
-      }
-    } else {
-      setLocationStatus('تغییر وضعیت ناموفق بود');
-    }
-  };
-
-  const name = profile?.fullName || 'سفیر';
-  const list = Array.isArray(available) ? available.slice(0, 3) : [];
-  const kycReady = profile?.courier === undefined || profile?.courier?.kycStatus !== 'rejected';
-
-  if (isLoading || !kycReady) {
+  if (!me || blocked) {
     return (
-      <div className="bx-page" style={{ paddingTop: 48, textAlign: 'center', color: 'var(--ink-500)' }}>
+      <div className="bx-page bx-courier-loading">
+        <span className="bx-spinner" aria-hidden="true" />
         در حال بررسی وضعیت سفیر…
       </div>
     );
   }
 
+  const activeOrder = findCourierActiveOrder(courierOrders);
+  const latest = asOrderList(courierOrders)
+    .slice()
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 4);
+  const nearbyCount = asOrderList(available).length;
+  const name = me.fullName || 'سفیر';
+
   return (
     <>
-      <AppHeader title={`سفیر · ${name}`} brand />
-      <div className="bx-page">
-        <div className="bx-panel" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-          <div className="bx-row-icon" style={{ borderRadius: '50%' }}>
-            <span style={{ width: 10, height: 10, borderRadius: '50%', background: online ? 'var(--success)' : 'var(--cream-300)' }} />
+      <AppHeader title={`سلام، ${name.split(' ')[0]}`} brand right={<AdminPanelButton />} />
+      <div className="bx-page bx-stagger">
+        {!canGoOnline ? (
+          <div className="bx-kyc-banner" role="status">
+            <span className="bx-kyc-banner-dot" aria-hidden="true" />
+            <div>
+              <strong>احراز هویت: {kycLabel(kycStatus)}</strong>
+              <p>
+                {me.courier
+                  ? 'مدارک شما در صف بررسی است. بعد از تأیید، آنلاین شدن و پذیرش سفارش فعال می‌شود.'
+                  : 'برای دریافت سفارش، ثبت‌نام سفیر را کامل کن.'}
+              </p>
+            </div>
+            {!me.courier ? (
+              <Link href="/courier/register/kyc" className="bx-kyc-banner-cta">
+                تکمیل
+              </Link>
+            ) : null}
           </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 800 }}>وضعیت فعالیت</div>
-            <div style={{ fontSize: '0.74rem', color: 'var(--ink-500)', marginTop: 2 }}>
+        ) : null}
+
+        <section className={`bx-presence${online ? ' is-online' : ''}`} aria-live="polite">
+          <div className="bx-presence-orb" aria-hidden="true">
+            <span />
+          </div>
+          <div className="bx-presence-text">
+            <div className="bx-presence-title">{online ? 'آنلاین هستی' : 'آفلاین هستی'}</div>
+            <div className="bx-presence-sub">
               {activeOrder
-                ? 'سفارش فعال داری — تا پایان، سفارش جدید نمی‌گیری'
+                ? 'سفارش فعال داری؛ تا پایان آن سفارش جدید نمی‌گیری'
                 : online
-                  ? 'آنلاین · آماده دریافت سفارش'
-                  : 'آفلاین'}
+                  ? 'موقعیتت زنده ارسال می‌شود و سفارش‌ها به تو پیشنهاد می‌شوند'
+                  : canGoOnline
+                    ? 'برای دریافت سفارش آنلاین شو'
+                    : 'بعد از تأیید احراز هویت فعال می‌شود'}
             </div>
           </div>
           <button
             type="button"
-            aria-label="تغییر وضعیت"
-            onClick={() => void toggleOnline()}
-            style={{
-              width: 48,
-              height: 28,
-              borderRadius: 999,
-              border: 'none',
-              background: online ? 'var(--accent-600)' : 'var(--cream-300)',
-              position: 'relative',
-              cursor: 'pointer',
-            }}
+            role="switch"
+            aria-checked={online}
+            aria-label={online ? 'آفلاین شو' : 'آنلاین شو'}
+            className={`bx-switch${online ? ' is-on' : ''}${busy ? ' is-busy' : ''}`}
+            disabled={busy || (!online && !canGoOnline)}
+            onClick={() => void setOnline(!online)}
           >
-            <span
-              style={{
-                position: 'absolute',
-                top: 3,
-                left: online ? 3 : undefined,
-                right: online ? undefined : 3,
-                width: 22,
-                height: 22,
-                borderRadius: '50%',
-                background: 'var(--cream-50)',
-                transition: 'inset 0.15s ease',
-              }}
-            />
+            <span className="bx-switch-thumb" />
           </button>
-        </div>
-        {locationStatus ? <div className="bx-row-sub" style={{ margin: '-8px 0 14px', color: locationStatus.includes('موفق') || locationStatus.includes('فعال') ? 'var(--success)' : 'var(--danger)' }}>{locationStatus}</div> : null}
+        </section>
+        {message ? <div className="bx-inline-error">{message}</div> : null}
 
         {activeOrder ? (
-          <>
-            <div className="bx-section-title" style={{ marginTop: 0 }}>
-              <span>سفارش فعال داری</span>
-              <Link href={`/courier/orders/${activeOrder.id}`}>جزئیات</Link>
+          <Link href={`/courier/orders/${activeOrder.id}`} className="bx-active-trip">
+            <span className="bx-active-trip-pulse" aria-hidden="true" />
+            <div className="bx-active-trip-body">
+              <div className="bx-active-trip-kicker">{courierStatusLabel(activeOrder.status)}</div>
+              <div className="bx-active-trip-route">
+                {activeOrder.originAddress} ← {activeOrder.destinationAddress}
+              </div>
+              <div className="bx-active-trip-sub">{activeOrder.orderNumber} · برای نقشه و مسیریابی بزن</div>
             </div>
-            <Link
-              href={`/courier/orders/${activeOrder.id}`}
-              className="bx-row"
-              style={{
-                borderColor: 'color-mix(in srgb, var(--accent-600) 30%, var(--cream-200))',
-                marginBottom: 14,
-              }}
-            >
-              <div
-                className="bx-row-icon"
-                style={{
-                  background: 'color-mix(in srgb, var(--accent-600) 12%, var(--cream-100))',
-                  color: 'var(--accent-600)',
-                  fontWeight: 900,
-                }}
-              >
-                !
-              </div>
-              <div className="bx-row-body">
-                <div className="bx-row-title">
-                  {activeOrder.originAddress} → {activeOrder.destinationAddress}
-                </div>
-                <div className="bx-row-sub">
-                  {activeOrder.orderNumber} · برای نقشه و نشان/بلد بزن
-                </div>
-              </div>
-              <div className="bx-row-meta">
-                <span className="bx-badge bx-badge-live">{courierStatusLabel(activeOrder.status)}</span>
-              </div>
-            </Link>
-          </>
-        ) : null}
-
-        <AdBanner slot="courier_home" />
+            <span className="bx-active-trip-chev" aria-hidden="true">‹</span>
+          </Link>
+        ) : (
+          <Link href="/courier/radar" className={`bx-radar-cta${online ? ' is-live' : ''}`}>
+            <span className="bx-radar-cta-icon" aria-hidden="true">
+              <RadarIcon size={28} />
+            </span>
+            <span className="bx-radar-cta-text">
+              <strong>سفارش‌یاب</strong>
+              <small>
+                {online
+                  ? nearbyCount > 0
+                    ? `${nearbyCount.toLocaleString('fa-IR')} سفارش در محدوده‌ات`
+                    : 'فعلاً سفارشی در محدوده نیست'
+                  : 'نقشه سفارش‌ها، محدوده و مقصد دلخواه'}
+              </small>
+            </span>
+            <span className="bx-radar-cta-chev" aria-hidden="true">‹</span>
+          </Link>
+        )}
 
         <div className="bx-section-title">خلاصه درآمد</div>
         <div className="bx-stat-grid">
@@ -221,49 +170,38 @@ export default function CourierDashboard() {
           </div>
         </div>
 
-        <div className="bx-section-title">
-          <span>سفارش‌های نزدیک</span>
-          {!activeOrder ? <Link href="/courier/orders">همه</Link> : null}
-        </div>
+        <AdBanner slot="courier_home" />
 
-        {activeOrder ? (
+        <div className="bx-section-title">
+          <span>آخرین سفارش‌ها</span>
+          {latest.length > 0 ? <Link href="/courier/history">همه</Link> : null}
+        </div>
+        {latest.length === 0 ? (
           <div className="bx-empty">
-            تا وقتی سفارش فعال تمام نشده، نمی‌توانی سفارش جدید بگیری.
-            <div style={{ marginTop: 12 }}>
-              <Link href={`/courier/orders/${activeOrder.id}`} className="bx-btn" style={{ display: 'inline-block', textDecoration: 'none' }}>
-                مشاهده سفارش فعال
-              </Link>
-            </div>
+            هنوز سفارشی نگرفته‌ای.
+            <div className="bx-empty-sub">از «سفارش‌یاب» اولین سفارش را پیدا کن.</div>
           </div>
-        ) : !online ? (
-          <div className="bx-empty">برای دیدن سفارش‌ها، وضعیت را آنلاین کنید</div>
-        ) : list.length === 0 ? (
-          <div className="bx-empty">سفارشی نزدیک شما نیست</div>
         ) : (
           <div className="bx-list">
-            {list.map((o: { id: string; originAddress: string; destinationAddress: string; walkingDistanceM?: number; declaredWeightKg: number; quotedPrice?: number; paymentMethod?: string; paymentStatus?: string; paidBy?: string }) => (
-              <Link key={o.id} href="/courier/orders" className="bx-row">
+            {latest.map((o) => (
+              <Link key={o.id} href={`/courier/orders/${o.id}`} className="bx-row bx-row-order">
+                <span className="bx-row-tier" aria-hidden="true">
+                  <TierIcon tier={o.tier as TierVisual} size={34} />
+                </span>
                 <div className="bx-row-body">
-                  <div className="bx-row-title">
-                    {o.originAddress} → {o.destinationAddress}
-                  </div>
+                  <div className="bx-row-title">{o.destinationAddress}</div>
                   <div className="bx-row-sub">
-                    {o.walkingDistanceM ? `${Math.round(o.walkingDistanceM / 100) / 10} ک.م · ` : ''}
-                    {o.declaredWeightKg} کیلو
-                    {` · ${courierPaymentLabel(o)}`}
+                    از {o.originAddress} · {relativeTimeFa(o.createdAt)}
                   </div>
                 </div>
-                <div className="bx-price">{o.quotedPrice ? formatToman(o.quotedPrice) : '—'}</div>
+                <div className="bx-row-meta">
+                  <div className="bx-price">{formatToman(o.courierPayout ?? o.finalPrice ?? o.quotedPrice ?? 0)}</div>
+                  <span className={`bx-badge bx-badge-${statusTone(o.status)}`}>{courierStatusLabel(o.status)}</span>
+                </div>
               </Link>
             ))}
           </div>
         )}
-
-        {!activeOrder ? (
-          <Link href="/courier/orders" className="bx-btn" style={{ marginTop: 16 }}>
-            مشاهده سفارش‌های در دسترس
-          </Link>
-        ) : null}
       </div>
     </>
   );

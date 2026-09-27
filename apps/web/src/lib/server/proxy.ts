@@ -35,3 +35,21 @@ export async function proxyBinaryToApi(path: string, request: Request): Promise<
 }
 
 export { API_URL };
+
+/** Relays an upstream API response as JSON, tolerating empty or non-JSON bodies. */
+export async function relayJson(res: Response): Promise<Response> {
+  const text = await res.text();
+  let data: unknown = {};
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { error: 'پاسخ سرور خوانده نشد.' };
+    }
+  }
+  return Response.json(data, { status: res.status });
+}
+
+export function unavailable(): Response {
+  return Response.json({ error: 'ارتباط با سرور برقرار نشد. کمی بعد دوباره تلاش کنید.' }, { status: 503 });
+}

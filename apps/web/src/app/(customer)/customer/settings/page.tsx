@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { toPersianDigits } from '@barrow/types';
 import { PasswordCard } from '@/components/auth/PasswordCard';
+import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -22,7 +23,8 @@ export default function SettingsPage() {
   return (
     <>
       <AppHeader title="حساب کاربری" brand={false} />
-      <div className="bx-page">
+      <div className="bx-page bx-stagger">
+        <AdminPanelButton variant="row" />
         <div className="bx-panel" style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
           <div
             style={{

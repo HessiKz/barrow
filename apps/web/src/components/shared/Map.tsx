@@ -18,6 +18,7 @@ interface MapProps {
   durationSec?: number;
   onMapClick?: (lat: number, lng: number) => void;
   onMoveEnd?: (lat: number, lng: number) => void;
+  onMoveStart?: () => void;
   picking?: boolean;
   fitPaddingBottom?: number;
   interactive?: boolean;
@@ -32,6 +33,10 @@ interface MapProps {
   /** Show a control that pans to the device location. Defaults to interactive maps. */
   showLocate?: boolean;
   onLocate?: (lat: number, lng: number) => void;
+  /** Shaded search radius around a point (courier radar). */
+  circle?: { lat: number; lng: number; radiusM: number } | null;
+  /** Smoothly frame these [lat, lng] points whenever the set changes. */
+  fitPoints?: [number, number][];
 }
 
 type MarkerIcon = 'start' | 'end' | 'courier';
@@ -129,6 +134,7 @@ export function Map({
   durationSec,
   onMapClick,
   onMoveEnd,
+  onMoveStart,
   picking = false,
   fitPaddingBottom = 40,
   interactive = true,
@@ -139,6 +145,8 @@ export function Map({
   showRouteChip = true,
   showLocate,
   onLocate,
+  circle,
+  fitPoints,
 }: MapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<maplibregl.Map | null>(null);
@@ -146,6 +154,8 @@ export function Map({
   const chipMarker = useRef<maplibregl.Marker | null>(null);
   const onClickRef = useRef(onMapClick);
   const onMoveEndRef = useRef(onMoveEnd);
+  const onMoveStartRef = useRef(onMoveStart);
+  onMoveStartRef.current = onMoveStart;
   const onLocateRef = useRef(onLocate);
   onClickRef.current = onMapClick;
   onMoveEndRef.current = onMoveEnd;
@@ -167,6 +177,8 @@ export function Map({
   const lastFittedPolylineKey = useRef('');
   const lastCourierPos = useRef<{ lat: number; lng: number } | null>(null);
   const lastCenterRef = useRef<[number, number] | null>(null);
+  const lastZoomRef = useRef(zoom);
+  const lastFitPointsKey = useRef('');
   const sizeOnceRef = useRef(false);
 
   const softResize = (map: maplibregl.Map) => {
@@ -226,9 +238,11 @@ export function Map({
       const c = map.getCenter();
       onMoveEndRef.current?.(c.lat, c.lng);
     };
+    const onStart = () => onMoveStartRef.current?.();
 
     if (interactive) {
       map.on('click', onClick);
+      map.on('movestart', onStart);
       map.on('moveend', onMove);
     }
 
@@ -259,6 +273,7 @@ export function Map({
       cancelled = true;
       window.clearTimeout(hang);
       map.off('click', onClick);
+      map.off('movestart', onStart);
       map.off('moveend', onMove);
       markerObjs.current.forEach((m) => m.remove());
       markerObjs.current = [];
@@ -285,9 +300,11 @@ export function Map({
       if (interactive) {
         map.dragPan.enable();
         map.scrollZoom.enable();
-        map.doubleClickZoom.enable();
+        // Taps never zoom: zooming is pinch / wheel / the +− buttons only.
+        map.doubleClickZoom.disable();
         map.touchZoomRotate.enable();
-        map.boxZoom.enable();
+        map.touchZoomRotate.disableRotation();
+        map.boxZoom.disable();
         map.getCanvas().style.cursor = picking ? 'crosshair' : '';
       } else {
         map.dragPan.disable();
@@ -328,8 +345,85 @@ export function Map({
       }
     }
     lastCenterRef.current = center;
-    mapInstance.current.jumpTo({ center: toLngLat(center), zoom });
+    const zoomChanged = lastZoomRef.current !== zoom;
+    lastZoomRef.current = zoom;
+    const map = mapInstance.current;
+    const target = toLngLat(center);
+    const far = !map.getBounds().contains(target);
+    // Keep the user's zoom unless the caller explicitly asks for a new one.
+    map.easeTo({
+      center: target,
+      ...(zoomChanged ? { zoom } : {}),
+      duration: far ? 700 : 450,
+      easing: (t) => 1 - Math.pow(1 - t, 3),
+    });
   }, [center, zoom, picking]);
+
+  useEffect(() => {
+    if (!ready || !mapInstance.current) return;
+    const map = mapInstance.current;
+    const sourceId = 'bx-radius';
+    const clear = () => {
+      if (map.getLayer('bx-radius-fill')) map.removeLayer('bx-radius-fill');
+      if (map.getLayer('bx-radius-line')) map.removeLayer('bx-radius-line');
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+    };
+    if (!circle) {
+      clear();
+      return;
+    }
+    const steps = 72;
+    const latR = circle.radiusM / 111_320;
+    const lngR = circle.radiusM / (111_320 * Math.cos((circle.lat * Math.PI) / 180));
+    const ring: [number, number][] = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      ring.push([circle.lng + lngR * Math.cos(a), circle.lat + latR * Math.sin(a)]);
+    }
+    const data: GeoJSON.Feature = {
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'Polygon', coordinates: [ring] },
+    };
+    const existing = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
+    if (existing) {
+      existing.setData(data);
+      return;
+    }
+    map.addSource(sourceId, { type: 'geojson', data });
+    map.addLayer({
+      id: 'bx-radius-fill',
+      type: 'fill',
+      source: sourceId,
+      paint: { 'fill-color': '#1677bb', 'fill-opacity': 0.08 },
+    });
+    map.addLayer({
+      id: 'bx-radius-line',
+      type: 'line',
+      source: sourceId,
+      paint: { 'line-color': '#1677bb', 'line-width': 1.5, 'line-opacity': 0.55, 'line-dasharray': [2, 2] },
+    });
+  }, [circle, ready]);
+
+  useEffect(() => {
+    if (!ready || !mapInstance.current || !fitPoints || fitPoints.length === 0) return;
+    const key = fitPoints.map(([a, b]) => `${a.toFixed(5)},${b.toFixed(5)}`).join('|');
+    if (key === lastFitPointsKey.current) return;
+    lastFitPointsKey.current = key;
+    const map = mapInstance.current;
+    if (fitPoints.length === 1) {
+      map.easeTo({ center: toLngLat(fitPoints[0]), zoom: Math.max(map.getZoom(), 15), duration: 650 });
+      return;
+    }
+    const bounds = new maplibregl.LngLatBounds();
+    fitPoints.forEach(([lat, lng]) => bounds.extend([lng, lat]));
+    map.fitBounds(bounds, {
+      padding: { top: 90, bottom: Math.max(60, fitPaddingRef.current), left: 48, right: 48 },
+      maxZoom: maxFitZoom,
+      duration: 750,
+      easing: (t) => 1 - Math.pow(1 - t, 3),
+    });
+  }, [fitPoints, ready, maxFitZoom]);
 
   useEffect(() => {
     if (!ready || !mapInstance.current) return;
