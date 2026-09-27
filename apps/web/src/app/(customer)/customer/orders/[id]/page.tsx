@@ -3,6 +3,9 @@ import { use } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { formatToman, formatJalaliFull } from '@barrow/types';
 import { SenderPayment } from '@/components/order/SenderPayment';
+import { PackageCard, PartyCard } from '@/components/order/PartyCard';
+import { OrderContactBar } from '@/components/order/OrderChat';
+import { formatOrderNumber } from '@/lib/orders/contact';
 
 export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -56,7 +59,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     <div style={{ fontFamily: 'Vazirmatn' }}>
       <div style={{ display: 'flex', alignItems: 'center', padding: '8px 20px 12px', borderBottom: '1px solid var(--cream-200)', gap: 8 }}>
         <span onClick={() => window.history.back()} style={{ fontSize: '1.8rem', fontWeight: 600, color: 'var(--accent-600)', cursor: 'pointer', lineHeight: 1 }}>‹</span>
-        <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--ink-900)', flex: 1 }}>{order.orderNumber}</span>
+        <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--ink-900)', flex: 1 }}>{formatOrderNumber(order.orderNumber)}</span>
       </div>
       <div style={{ textAlign: 'center', padding: '14px 20px 4px' }}>
         <span style={{ display: 'inline-block', padding: '5px 14px', borderRadius: 6, fontSize: '.65rem', fontWeight: 700, background: statusClass(order.status), color: statusTextClass(order.status) }}>{statusLabel(order.status)}</span>
@@ -80,6 +83,21 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             </div>
           ))}
         </div>
+        <div className="bx-party-grid" style={{ marginBottom: 14 }}>
+          <PackageCard description={order.parcelDescription} weightKg={order.declaredWeightKg} />
+          {order.courier ? <PartyCard title="سفیر" party={order.courier} /> : null}
+          {order.recipient ? <PartyCard title="گیرنده" party={order.recipient} /> : null}
+        </div>
+        {order.status !== 'placed' && order.status !== 'delivered' && order.status !== 'cancelled' ? (
+          <div style={{ marginBottom: 14 }}>
+            <OrderContactBar
+              callLabel="تماس با سفیر"
+              chatLabel="پیام"
+              phone={order.courier?.phone}
+              orderId={id}
+            />
+          </div>
+        ) : null}
         <SenderPayment order={order} />
         <div style={{ background: 'var(--cream-100)', border: '1px solid var(--cream-200)', borderRadius: 8, padding: 16, marginBottom: 14 }}>
           {payments.map((r, i) => (

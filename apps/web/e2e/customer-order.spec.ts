@@ -48,10 +48,12 @@ test('customer can place an order', async ({ page }) => {
   // Package details (screen 5)
   await expect(page.getByText(/جزئیات بسته/)).toBeVisible();
   await page.getByPlaceholder(/مثال/).fill('یک جعبه کتاب');
+  await page.getByPlaceholder(/نام و نام خانوادگی/).fill('مریم رضایی');
+  await page.getByPlaceholder('۰۹xxxxxxxxx').fill('09123456789');
   await page.getByRole('button', { name: /ثبت سفارش/ }).click();
   await page.waitForURL('**/order/placed', { timeout: 15000 });
 
   // Placed (screen 7)
   await expect(page.getByText(/سفارش شما ثبت شد/)).toBeVisible();
-  await expect(page.getByText(/PB-/)).toBeVisible();
+  await expect(page.getByText(/[۰-۹0-9]{8}/)).toBeVisible();
 });

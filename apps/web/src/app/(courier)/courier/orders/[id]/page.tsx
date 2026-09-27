@@ -10,6 +10,9 @@ import Map from '@/components/shared/MapView';
 import { LocationNavRow, NavAppButtons } from '@/components/courier/NavAppButtons';
 import { HoldConfirmButton } from '@/components/courier/HoldConfirmButton';
 import { formatToman } from '@barrow/types';
+import { OrderContactBar } from '@/components/order/OrderChat';
+import { PackageCard, PartyCard } from '@/components/order/PartyCard';
+import { formatOrderNumber } from '@/lib/orders/contact';
 import { courierPaymentLabel } from '@/lib/payments/labels';
 import {
   courierNavTarget,
@@ -174,7 +177,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
         <div className="bx-courier-order-map-fade" aria-hidden="true" />
         <div className="bx-courier-order-header">
           <AppHeader
-            title={order.orderNumber || 'سفارش'}
+            title={formatOrderNumber(order.orderNumber) || 'سفارش'}
             brand={false}
             backHref="/courier"
             right={<span className="bx-badge bx-badge-live">{courierStatusLabel(order.status)}</span>}
@@ -194,7 +197,6 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
             {km ? `${km} ک.م` : null}
             {mins ? ` · حدود ${mins} دقیقه` : null}
             {order.declaredWeightKg != null ? ` · ${order.declaredWeightKg} کیلو` : null}
-            {order.parcelDescription ? ` · ${order.parcelDescription}` : null}
           </div>
           <div className="bx-row-sub" style={{ marginTop: 8, fontWeight: 800, color: 'var(--accent-600)' }}>
             {courierPaymentLabel({
@@ -204,6 +206,21 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
             })}
           </div>
         </div>
+
+        <div className="bx-party-grid">
+          <PackageCard description={order.parcelDescription} weightKg={order.declaredWeightKg} />
+          <PartyCard title="فرستنده" party={order.sender} />
+          <PartyCard title="گیرنده" party={order.recipient} />
+        </div>
+
+        {active ? (
+          <OrderContactBar
+            callLabel="تماس با فرستنده"
+            chatLabel="پیام"
+            phone={order.sender?.phone}
+            orderId={id}
+          />
+        ) : null}
 
         <div className="bx-courier-order-stops">
           <div className="bx-courier-order-rail" aria-hidden="true" />

@@ -10,6 +10,7 @@ import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
 import { RadarIcon } from '@/components/icons/NavIcons';
 import { TierIcon, type TierVisual } from '@/components/icons/TierIcon';
 import { formatToman } from '@barrow/types';
+import { formatOrderNumber } from '@/lib/orders/contact';
 import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
 import { courierStatusLabel, findCourierActiveOrder } from '@/lib/courier/active-order';
 import { asOrderList, relativeTimeFa } from '@/lib/courier/orders';
@@ -131,7 +132,7 @@ export default function CourierDashboard() {
               <div className="bx-active-trip-route">
                 {activeOrder.originAddress} ← {activeOrder.destinationAddress}
               </div>
-              <div className="bx-active-trip-sub">{activeOrder.orderNumber} · برای نقشه و مسیریابی بزن</div>
+              <div className="bx-active-trip-sub">{formatOrderNumber(activeOrder.orderNumber)} · برای نقشه و مسیریابی بزن</div>
             </div>
             <span className="bx-active-trip-chev" aria-hidden="true">‹</span>
           </Link>

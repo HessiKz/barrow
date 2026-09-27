@@ -125,7 +125,8 @@ func ListRadarOrders(ctx context.Context, pool *pgxpool.Pool, tier string, cente
 			&o.WalkingDistanceM, &o.ParcelDescription, &o.DeclaredWeightKg, &o.QuotedPrice, &o.FinalPrice,
 			&o.Status, &o.PaymentMethod, &o.PaymentStatus, &o.PaymentRefID, &o.PaidBy, &o.PricingRuleID, &o.CommissionRuleID,
 			&o.CommissionAmount, &o.CourierPayout, &o.MatchedAt, &o.PickedUpAt, &o.DeliveredAt, &o.CancelledAt,
-			&o.CancellationReason, &o.CreatedAt, &o.UpdatedAt, &ro.PickupDistanceM, &ro.DestMatchM); err != nil {
+			&o.CancellationReason, &o.CreatedAt, &o.UpdatedAt, &o.RecipientName, &o.RecipientPhone,
+			&ro.PickupDistanceM, &ro.DestMatchM); err != nil {
 			return nil, err
 		}
 		out = append(out, ro)

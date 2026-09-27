@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { formatToman, formatJalaliFull } from '@barrow/types';
+import { formatOrderNumber } from '@/lib/orders/contact';
 import { AppHeader } from '@/components/snapp/AppHeader';
 
 function tierLabel(t: string) {
@@ -65,7 +66,7 @@ export default function History() {
             return (
               <div key={o.id} className="bx-panel" style={{ marginBottom: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
-                  <span style={{ fontWeight: 800 }}>{o.orderNumber || `PB-${o.id.slice(0, 6)}`}</span>
+                  <span style={{ fontWeight: 800 }}>{formatOrderNumber(o.orderNumber)}</span>
                   <span className={`bx-badge ${done ? 'bx-badge-ok' : o.status === 'cancelled' ? 'bx-badge-bad' : ''}`}>
                     {done ? 'تکمیل' : o.status === 'cancelled' ? 'لغو' : o.status}
                   </span>

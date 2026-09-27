@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"regexp"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/barrow/api/internal/db"
 	"github.com/barrow/api/internal/services/maps"
@@ -28,6 +31,8 @@ type orderCreateBody struct {
 	DeclaredWeightKg  float64 `json:"declaredWeightKg"`
 	PaymentMethod     string  `json:"paymentMethod"`
 	PaidBy            string  `json:"paidBy"`
+	RecipientName     string  `json:"recipientName"`
+	RecipientPhone    string  `json:"recipientPhone"`
 }
 
 func quotePrice(tier string, distanceM int, weightKg float64) (int, string, error) {
@@ -94,6 +99,16 @@ func CreateOrder(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "missing required fields")
 		return
 	}
+	recipientName := strings.TrimSpace(body.RecipientName)
+	recipientPhone := normalizeIRMobile(body.RecipientPhone)
+	if utf8.RuneCountInString(recipientName) < 2 {
+		writeErr(w, 400, "نام گیرنده را وارد کنید")
+		return
+	}
+	if recipientPhone == "" {
+		writeErr(w, 400, "شماره موبایل گیرنده معتبر نیست")
+		return
+	}
 
 	route, err := maps.GetWalkingRoute(body.OriginLat, body.OriginLng, body.DestLat, body.DestLng)
 	if err != nil {
@@ -124,6 +139,8 @@ func CreateOrder(w http.ResponseWriter, r *http.Request) {
 		PaymentMethod:     normalizeCreatePaymentMethod(body.PaymentMethod),
 		PaidBy:            normalizePaidBy(body.PaidBy),
 		PaymentStatus:     "pending",
+		RecipientName:     &recipientName,
+		RecipientPhone:    &recipientPhone,
 	}
 	if o.PaidBy == "recipient" {
 		cash := "cash"
@@ -259,11 +276,97 @@ func GetOrder(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 404, "order not found")
 		return
 	}
-	if o.CustomerID != c.Sub && c.Role != "admin" && c.Role != "courier" {
+	if !canReadOrder(c, o) {
 		writeErr(w, 403, "forbidden")
 		return
 	}
+	attachOrderParties(r.Context(), o, isOrderParticipant(c, o))
 	writeJSON(w, 200, o)
+}
+
+func ListOrderMessages(w http.ResponseWriter, r *http.Request) {
+	c, ok := requireAuth(w, r)
+	if !ok {
+		return
+	}
+	id := chi.URLParam(r, "id")
+	o, err := db.GetOrder(r.Context(), dbPool(), id)
+	if err != nil {
+		writeErr(w, 404, "order not found")
+		return
+	}
+	if !isOrderParticipant(c, o) {
+		writeErr(w, 403, "forbidden")
+		return
+	}
+	if o.CourierID == nil {
+		writeJSON(w, 200, []types.OrderMessage{})
+		return
+	}
+	msgs, err := db.ListOrderMessages(r.Context(), dbPool(), id)
+	if err != nil {
+		writeErr(w, 500, "query failed")
+		return
+	}
+	for i := range msgs {
+		msgs[i].Mine = msgs[i].SenderID == c.Sub
+	}
+	writeJSON(w, 200, msgs)
+}
+
+func PostOrderMessage(w http.ResponseWriter, r *http.Request) {
+	c, ok := requireAuth(w, r)
+	if !ok {
+		return
+	}
+	id := chi.URLParam(r, "id")
+	o, err := db.GetOrder(r.Context(), dbPool(), id)
+	if err != nil {
+		writeErr(w, 404, "order not found")
+		return
+	}
+	if !isOrderParticipant(c, o) {
+		writeErr(w, 403, "forbidden")
+		return
+	}
+	if o.CourierID == nil {
+		writeErr(w, 409, "سفیر هنوز تعیین نشده")
+		return
+	}
+	switch o.Status {
+	case "cancelled", "delivered":
+		writeErr(w, 409, "چت این سفارش بسته است")
+		return
+	}
+	var body struct {
+		Message string `json:"message"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, 400, "invalid request")
+		return
+	}
+	text := strings.TrimSpace(body.Message)
+	if text == "" || utf8.RuneCountInString(text) > 500 {
+		writeErr(w, 400, "متن پیام نامعتبر است")
+		return
+	}
+	role := c.Role
+	if role != "customer" && role != "courier" && role != "admin" {
+		role = "customer"
+	}
+	if o.CustomerID == c.Sub {
+		role = "customer"
+	} else if o.CourierID != nil && *o.CourierID == c.Sub {
+		role = "courier"
+	}
+	msg, err := db.AddOrderMessage(r.Context(), dbPool(), id, c.Sub, role, text)
+	if err != nil {
+		log.Printf("order message: %v", err)
+		writeErr(w, 500, "send failed")
+		return
+	}
+	msg.Mine = true
+	writeJSON(w, 201, msg)
 }
 
 func UpdateOrderStatus(w http.ResponseWriter, r *http.Request) {
@@ -391,6 +494,95 @@ func derefInt(v *int) int {
 		return 0
 	}
 	return *v
+}
+
+func isOrderParticipant(c *Claims, o *types.Order) bool {
+	if c == nil || o == nil {
+		return false
+	}
+	if c.Role == "admin" {
+		return true
+	}
+	if o.CustomerID == c.Sub {
+		return true
+	}
+	return o.CourierID != nil && *o.CourierID == c.Sub
+}
+
+func canReadOrder(c *Claims, o *types.Order) bool {
+	if isOrderParticipant(c, o) {
+		return true
+	}
+	return c != nil && c.Role == "courier" && o.Status == "placed"
+}
+
+var irMobileRE = regexp.MustCompile(`^09\d{9}$`)
+
+func normalizeIRMobile(raw string) string {
+	digits := strings.Map(func(r rune) rune {
+		switch {
+		case r >= '0' && r <= '9':
+			return r
+		case r >= '۰' && r <= '۹':
+			return '0' + (r - '۰')
+		default:
+			return -1
+		}
+	}, raw)
+	if strings.HasPrefix(digits, "98") && len(digits) == 12 {
+		digits = "0" + digits[2:]
+	}
+	if irMobileRE.MatchString(digits) {
+		return digits
+	}
+	return ""
+}
+
+func partyName(fullName *string, fallback string) string {
+	if fullName != nil && strings.TrimSpace(*fullName) != "" {
+		return strings.TrimSpace(*fullName)
+	}
+	return fallback
+}
+
+func attachOrderParties(ctx context.Context, o *types.Order, revealContacts bool) {
+	if o == nil {
+		return
+	}
+	if cust, err := db.GetUserByID(ctx, dbPool(), o.CustomerID); err == nil {
+		party := &types.OrderParty{Name: partyName(cust.FullName, "فرستنده")}
+		if revealContacts {
+			party.Phone = cust.Phone
+		}
+		o.Sender = party
+	}
+	if o.RecipientName != nil || o.RecipientPhone != nil {
+		name := "گیرنده"
+		if o.RecipientName != nil && strings.TrimSpace(*o.RecipientName) != "" {
+			name = strings.TrimSpace(*o.RecipientName)
+		}
+		party := &types.OrderParty{Name: name}
+		if revealContacts && o.RecipientPhone != nil {
+			party.Phone = *o.RecipientPhone
+		}
+		o.Recipient = party
+	}
+	if o.CourierID == nil {
+		return
+	}
+	cu, err := db.GetUserByID(ctx, dbPool(), *o.CourierID)
+	if err != nil {
+		return
+	}
+	info := &types.OrderCourier{Name: partyName(cu.FullName, "سفیر")}
+	if revealContacts {
+		info.Phone = cu.Phone
+	}
+	if p, perr := db.GetCourierProfile(ctx, dbPool(), *o.CourierID); perr == nil {
+		info.Tier = p.Tier
+		info.Rating = p.Rating
+	}
+	o.Courier = info
 }
 
 func ChooseOrderPayment(w http.ResponseWriter, r *http.Request) {

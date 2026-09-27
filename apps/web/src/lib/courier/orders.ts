@@ -24,6 +24,10 @@ export type CourierOrder = {
   pickupDistanceM?: number | null;
   /** Radar only: distance from drop-off to the courier's preferred destination. */
   destMatchM?: number | null;
+  recipientName?: string;
+  recipientPhone?: string;
+  sender?: { name?: string; phone?: string };
+  recipient?: { name?: string; phone?: string };
 };
 
 export function asOrderList(data: unknown): CourierOrder[] {

@@ -10,6 +10,7 @@ import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
 import { GariIcon, HandCartIcon, DollyIcon, WalkIcon, TierIcon } from '@/components/icons/TierIcon';
 import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
 import { preloadMapAssets } from '@/lib/maps/neshan';
+import { formatOrderNumber } from '@/lib/orders/contact';
 
 const ACTIVE = ['placed', 'matched', 'picked_up', 'in_transit', 'weight_dispute_pending'];
 
@@ -130,7 +131,7 @@ export default function CustomerDashboard() {
                 <div className="bx-row-title">
                   {active.originAddress} → {active.destinationAddress}
                 </div>
-                <div className="bx-row-sub">{active.orderNumber}</div>
+                <div className="bx-row-sub">{formatOrderNumber(active.orderNumber)}</div>
               </div>
               <div className="bx-row-meta">
                 <span className="bx-badge bx-badge-live">{statusLabel(active.status)}</span>

@@ -103,7 +103,7 @@ export default function OrdersHistoryPage() {
                       {o.originAddress} → {o.destinationAddress}
                     </div>
                     <div className="bx-row-sub">
-                      {o.orderNumber} · {o.createdAt ? formatJalaliFull(o.createdAt) : ''}
+                      {toPersianDigits(o.orderNumber)} · {o.createdAt ? formatJalaliFull(o.createdAt) : ''}
                     </div>
                   </div>
                   <div className="bx-row-meta">

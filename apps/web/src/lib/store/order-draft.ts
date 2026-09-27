@@ -11,6 +11,8 @@ interface Draft {
   tier?: Tier;
   parcelDescription: string;
   declaredWeightKg: number;
+  recipientName: string;
+  recipientPhone: string;
   paymentMethod: 'online' | 'cash' | 'wallet';
   paidBy: 'sender' | 'recipient';
   orderId?: string;
@@ -19,6 +21,7 @@ interface Draft {
   setDestination: (r: SearchResult) => void;
   setTier: (t: Tier) => void;
   setParcel: (desc: string, weight: number) => void;
+  setRecipient: (name: string, phone: string) => void;
   setPayment: (m: 'online' | 'cash' | 'wallet') => void;
   setPaidBy: (p: 'sender' | 'recipient') => void;
   setOrderId: (id: string) => void;
@@ -29,12 +32,15 @@ interface Draft {
 export const useOrderDraft = create<Draft>((set) => ({
   parcelDescription: '',
   declaredWeightKg: 1,
+  recipientName: '',
+  recipientPhone: '',
   paymentMethod: 'online',
   paidBy: 'sender',
   setOrigin: (origin) => set({ origin }),
   setDestination: (destination) => set({ destination }),
   setTier: (tier) => set({ tier }),
   setParcel: (parcelDescription, declaredWeightKg) => set({ parcelDescription, declaredWeightKg }),
+  setRecipient: (recipientName, recipientPhone) => set({ recipientName, recipientPhone }),
   setPayment: (paymentMethod) => set({ paymentMethod }),
   setPaidBy: (paidBy) =>
     set((s) => ({
@@ -50,6 +56,8 @@ export const useOrderDraft = create<Draft>((set) => ({
       tier: undefined,
       parcelDescription: '',
       declaredWeightKg: 1,
+      recipientName: '',
+      recipientPhone: '',
       paymentMethod: 'online',
       paidBy: 'sender',
       orderId: undefined,

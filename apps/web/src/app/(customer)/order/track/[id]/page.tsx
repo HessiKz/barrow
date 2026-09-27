@@ -6,6 +6,9 @@ import Map from '@/components/shared/MapView';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { OrderProgress } from '@/components/order/OrderProgress';
 import { SenderPayment } from '@/components/order/SenderPayment';
+import { OrderContactBar } from '@/components/order/OrderChat';
+import { PackageCard, PartyCard } from '@/components/order/PartyCard';
+import { formatOrderNumber } from '@/lib/orders/contact';
 
 function statusBadgeText(s: string) {
   const map: Record<string, string> = {
@@ -113,7 +116,7 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
 
       <div style={{ position: 'absolute', top: 0, insetInline: 0, zIndex: 25 }}>
         <AppHeader
-          title={order.orderNumber}
+          title={formatOrderNumber(order.orderNumber)}
           onBack={() => window.history.back()}
           brand={false}
           right={<span className="bx-badge bx-badge-live">{statusBadgeText(order.status)}</span>}
@@ -135,15 +138,26 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
 
           <SenderPayment order={order} />
 
-          {order.status !== 'placed' && order.status !== 'delivered' ? (
-            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-              <button type="button" className="bx-btn" style={{ flex: 1, minHeight: 46, fontSize: '0.88rem' }}>
-                تماس با سفیر
-              </button>
-              <button type="button" className="bx-btn bx-btn-ghost" style={{ flex: 1, minHeight: 46, fontSize: '0.88rem' }}>
-                پیام
-              </button>
+          {order.status !== 'placed' ? (
+            <div className="bx-party-grid">
+              {order.courier ? <PartyCard title="سفیر" party={order.courier} /> : null}
+              <PackageCard description={order.parcelDescription} weightKg={order.declaredWeightKg} />
+              {order.recipient ? <PartyCard title="گیرنده" party={order.recipient} /> : null}
             </div>
+          ) : (
+            <div className="bx-party-grid">
+              <PackageCard description={order.parcelDescription} weightKg={order.declaredWeightKg} />
+              {order.recipient ? <PartyCard title="گیرنده" party={order.recipient} /> : null}
+            </div>
+          )}
+
+          {order.status !== 'placed' && order.status !== 'delivered' && order.status !== 'cancelled' ? (
+            <OrderContactBar
+              callLabel="تماس با سفیر"
+              chatLabel="پیام"
+              phone={order.courier?.phone}
+              orderId={id}
+            />
           ) : null}
         </div>
       </div>

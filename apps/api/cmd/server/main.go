@@ -75,6 +75,8 @@ func main() {
 		r.Get("/available", handlers.ListAvailableOrders)
 		r.Get("/pricing", handlers.GetPricing)
 		r.Get("/{id}", handlers.GetOrder)
+		r.Get("/{id}/messages", handlers.ListOrderMessages)
+		r.Post("/{id}/messages", handlers.PostOrderMessage)
 		r.Post("/{id}/accept", handlers.AcceptOrder)
 		r.Post("/{id}/status", handlers.UpdateOrderStatus)
 		r.Post("/{id}/dispute", handlers.CreateDispute)

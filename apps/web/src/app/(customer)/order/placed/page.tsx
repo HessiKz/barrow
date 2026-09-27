@@ -7,6 +7,7 @@ import { useOrderDraft } from '@/lib/store/order-draft';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
 import { formatToman } from '@barrow/types';
+import { formatOrderNumber } from '@/lib/orders/contact';
 
 export default function OrderPlacedPage() {
   const router = useRouter();
@@ -63,7 +64,7 @@ export default function OrderPlacedPage() {
         <div className="bx-panel" style={{ marginTop: 18, textAlign: 'center' }}>
           <div style={{ fontSize: '0.72rem', color: 'var(--ink-500)' }}>شماره سفارش</div>
           <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--accent-600)', margin: '6px 0' }}>
-            {order?.orderNumber ?? '—'}
+            {formatOrderNumber(order?.orderNumber)}
           </div>
           <span className="bx-badge bx-badge-live">در جستجوی سفیر</span>
         </div>

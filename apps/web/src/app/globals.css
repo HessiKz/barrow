@@ -3285,6 +3285,59 @@ body {
 .bx-sheet-body { overflow: auto; padding: 8px 18px 18px; -webkit-overflow-scrolling: touch; }
 .bx-sheet-footer { padding: 10px 18px 14px; border-top: 1px solid var(--cream-200); }
 
+.bx-contact-bar { display: flex; gap: 8px; margin-top: 16px; }
+.bx-party-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.bx-party-card {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--cream-100);
+  border: 1px solid var(--cream-200);
+}
+.bx-party-kicker {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--ink-500);
+  margin-bottom: 4px;
+}
+.bx-party-name { font-size: 0.92rem; font-weight: 800; color: var(--ink-900); }
+.bx-party-phone {
+  margin-top: 4px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent-600);
+  letter-spacing: 0.02em;
+  direction: ltr;
+  text-align: right;
+}
+.bx-party-extra { margin-top: 4px; font-size: 0.74rem; font-weight: 700; color: var(--ink-500); }
+.bx-chat-list { display: flex; flex-direction: column; gap: 8px; min-height: 180px; }
+.bx-chat-bubble {
+  max-width: 82%;
+  align-self: flex-start;
+  padding: 10px 12px;
+  border-radius: 16px 16px 16px 6px;
+  background: var(--cream-100);
+  color: var(--ink-900);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.bx-chat-bubble.is-mine {
+  align-self: flex-end;
+  border-radius: 16px 16px 6px 16px;
+  background: color-mix(in srgb, var(--accent-600) 14%, var(--cream-50));
+  color: var(--ink-900);
+}
+.bx-chat-compose { display: flex; gap: 8px; align-items: center; }
+.bx-chat-compose .field-input { flex: 1; margin: 0; }
+
 /* —— Vehicle form —— */
 .bx-vform { display: flex; flex-direction: column; gap: 12px; }
 .bx-vform-tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; border: none; }

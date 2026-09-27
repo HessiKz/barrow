@@ -6,6 +6,7 @@ import { useRouter } from '@/lib/motion/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { formatToman } from '@barrow/types';
+import { formatOrderNumber } from '@/lib/orders/contact';
 import { courierPaymentLabel } from '@/lib/payments/labels';
 import {
   courierStatusLabel,
@@ -141,7 +142,7 @@ export default function AvailableOrders() {
             {list.map((o) => (
               <div key={o.id} className="bx-panel">
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <span className="bx-price">{o.orderNumber || o.id}</span>
+                  <span className="bx-price">{formatOrderNumber(o.orderNumber)}</span>
                   <span className="bx-badge">{tierLabel(o.tier)}</span>
                 </div>
                 <div className="bx-row-title" style={{ marginBottom: 4 }}>

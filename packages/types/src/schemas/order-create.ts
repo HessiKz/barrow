@@ -16,4 +16,6 @@ export const orderCreateSchema = z.object({
     .number()
     .min(0.1, 'حداقل وزن ۰٫۱ کیلوگرم')
     .max(100, 'حداکثر ۱۰۰ کیلوگرم'),
+  recipientName: z.string().trim().min(2, 'نام گیرنده را وارد کنید').max(100),
+  recipientPhone: z.string().regex(/^09\d{9}$/, { message: 'شماره موبایل گیرنده معتبر نیست' }),
 });

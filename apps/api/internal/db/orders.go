@@ -2,34 +2,61 @@ package db
 
 import (
 	"context"
+	crand "crypto/rand"
+	"errors"
 	"fmt"
+	"math/big"
 	"math/rand"
+	"strings"
 
 	"github.com/barrow/api/internal/types"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+func RandomOrderNumber() string {
+	n, err := crand.Int(crand.Reader, big.NewInt(90000000))
+	if err != nil {
+		return fmt.Sprintf("%d", 10000000+rand.Intn(90000000))
+	}
+	return fmt.Sprintf("%d", n.Int64()+10000000)
+}
+
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
 func CreateOrder(ctx context.Context, pool *pgxpool.Pool, o *types.Order) error {
-	nextVal := fmt.Sprintf("PB-%06d", rand.Intn(1000000))
 	if o.PaidBy == "" {
 		o.PaidBy = "sender"
 	}
-	row := pool.QueryRow(ctx, `INSERT INTO orders
-		(order_number, customer_id, tier, origin_address, origin_lat, origin_lng,
-		 destination_address, dest_lat, dest_lng, parcel_description, declared_weight_kg,
-		 quoted_price, pricing_rule_id, status, payment_method, paid_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
-		RETURNING id, order_number, status, created_at`,
-		nextVal, o.CustomerID, o.Tier, o.OriginAddress, o.OriginLat, o.OriginLng,
-		o.DestAddress, o.DestLat, o.DestLng, o.ParcelDescription, o.DeclaredWeightKg,
-		o.QuotedPrice, o.PricingRuleID, "placed", o.PaymentMethod, o.PaidBy)
-	err := row.Scan(&o.ID, &o.OrderNumber, &o.Status, &o.CreatedAt)
-	if err != nil {
-		return err
+	var last error
+	for attempt := 0; attempt < 24; attempt++ {
+		nextVal := RandomOrderNumber()
+		row := pool.QueryRow(ctx, `INSERT INTO orders
+			(order_number, customer_id, tier, origin_address, origin_lat, origin_lng,
+			 destination_address, dest_lat, dest_lng, parcel_description, declared_weight_kg,
+			 quoted_price, pricing_rule_id, status, payment_method, paid_by,
+			 recipient_name, recipient_phone)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+			RETURNING id, order_number, status, created_at`,
+			nextVal, o.CustomerID, o.Tier, o.OriginAddress, o.OriginLat, o.OriginLng,
+			o.DestAddress, o.DestLat, o.DestLng, o.ParcelDescription, o.DeclaredWeightKg,
+			o.QuotedPrice, o.PricingRuleID, "placed", o.PaymentMethod, o.PaidBy,
+			o.RecipientName, o.RecipientPhone)
+		err := row.Scan(&o.ID, &o.OrderNumber, &o.Status, &o.CreatedAt)
+		if err == nil {
+			o.PaymentStatus = "pending"
+			return nil
+		}
+		last = err
+		if !isUniqueViolation(err) {
+			return err
+		}
 	}
-	o.PaymentStatus = "pending"
-	return nil
+	return last
 }
 
 func TransitionOrderStatus(ctx context.Context, pool *pgxpool.Pool, orderID, from, to string) error {
@@ -69,12 +96,7 @@ func TransitionOrderStatus(ctx context.Context, pool *pgxpool.Pool, orderID, fro
 }
 
 func GetOrder(ctx context.Context, pool *pgxpool.Pool, orderID string) (*types.Order, error) {
-	row := pool.QueryRow(ctx, `SELECT id, order_number, customer_id, courier_id, tier,
-		origin_address, origin_lat, origin_lng, destination_address, dest_lat, dest_lng,
-		walking_distance_m, parcel_description, declared_weight_kg, quoted_price, final_price,
-		status, payment_method, payment_status, payment_ref_id, paid_by, pricing_rule_id, commission_rule_id,
-		commission_amount, courier_payout, matched_at, picked_up_at, delivered_at, cancelled_at,
-		cancellation_reason, created_at, updated_at FROM orders WHERE id=$1`, orderID)
+	row := pool.QueryRow(ctx, `SELECT `+orderColumns+` FROM orders WHERE id=$1`, orderID)
 	return scanOrder(row)
 }
 
@@ -85,7 +107,7 @@ func scanOrder(row pgx.Row) (*types.Order, error) {
 		&o.WalkingDistanceM, &o.ParcelDescription, &o.DeclaredWeightKg, &o.QuotedPrice, &o.FinalPrice,
 		&o.Status, &o.PaymentMethod, &o.PaymentStatus, &o.PaymentRefID, &o.PaidBy, &o.PricingRuleID, &o.CommissionRuleID,
 		&o.CommissionAmount, &o.CourierPayout, &o.MatchedAt, &o.PickedUpAt, &o.DeliveredAt, &o.CancelledAt,
-		&o.CancellationReason, &o.CreatedAt, &o.UpdatedAt)
+		&o.CancellationReason, &o.CreatedAt, &o.UpdatedAt, &o.RecipientName, &o.RecipientPhone)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +119,7 @@ const orderColumns = `id, order_number, customer_id, courier_id, tier,
 	walking_distance_m, parcel_description, declared_weight_kg, quoted_price, final_price,
 	status, payment_method, payment_status, payment_ref_id, paid_by, pricing_rule_id, commission_rule_id,
 	commission_amount, courier_payout, matched_at, picked_up_at, delivered_at, cancelled_at,
-	cancellation_reason, created_at, updated_at`
+	cancellation_reason, created_at, updated_at, recipient_name, recipient_phone`
 
 func ListCustomerOrders(ctx context.Context, pool *pgxpool.Pool, customerID string) ([]types.Order, error) {
 	rows, err := pool.Query(ctx, `SELECT `+orderColumns+` FROM orders WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 50`, customerID)
@@ -225,4 +247,37 @@ func GetCourierStats(ctx context.Context, pool *pgxpool.Pool, courierID string) 
 		return nil, err
 	}
 	return stats, nil
+}
+
+func ListOrderMessages(ctx context.Context, pool *pgxpool.Pool, orderID string) ([]types.OrderMessage, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT id, order_id, sender_id, sender_role, message, created_at
+		FROM order_messages WHERE order_id=$1 ORDER BY created_at ASC LIMIT 200`, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []types.OrderMessage{}
+	for rows.Next() {
+		var m types.OrderMessage
+		if err := rows.Scan(&m.ID, &m.OrderID, &m.SenderID, &m.SenderRole, &m.Message, &m.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+func AddOrderMessage(ctx context.Context, pool *pgxpool.Pool, orderID, senderID, senderRole, message string) (*types.OrderMessage, error) {
+	m := &types.OrderMessage{}
+	err := pool.QueryRow(ctx, `
+		INSERT INTO order_messages (order_id, sender_id, sender_role, message)
+		VALUES ($1,$2,$3,$4)
+		RETURNING id, order_id, sender_id, sender_role, message, created_at`,
+		orderID, senderID, senderRole, strings.TrimSpace(message)).
+		Scan(&m.ID, &m.OrderID, &m.SenderID, &m.SenderRole, &m.Message, &m.CreatedAt)
+	if err != nil {
+		return nil, err
+	}
+	return m, nil
 }

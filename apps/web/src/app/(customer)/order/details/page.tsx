@@ -4,14 +4,27 @@ import { useRouter } from '@/lib/motion/navigation';
 import { useEffect, useState, useMemo } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useOrderDraft } from '@/lib/store/order-draft';
-import { formatToman, toPersianDigits } from '@barrow/types';
+import { formatToman, fromPersianDigits, toPersianDigits } from '@barrow/types';
 
 export default function PackageDetailsPage() {
   const router = useRouter();
-  const { tier, parcelDescription, declaredWeightKg, walkingDistanceM, origin, destination, setParcel, setOrderId } =
-    useOrderDraft();
+  const {
+    tier,
+    parcelDescription,
+    declaredWeightKg,
+    recipientName,
+    recipientPhone,
+    walkingDistanceM,
+    origin,
+    destination,
+    setParcel,
+    setRecipient,
+    setOrderId,
+  } = useOrderDraft();
   const [desc, setDesc] = useState(parcelDescription);
   const [weight, setWeight] = useState(String(declaredWeightKg || 1));
+  const [recvName, setRecvName] = useState(recipientName);
+  const [recvPhone, setRecvPhone] = useState(recipientPhone);
 
   useEffect(() => {
     if (!origin || !destination || !tier) router.replace('/order');
@@ -57,6 +70,8 @@ export default function PackageDetailsPage() {
           destLng: destination?.lng,
           parcelDescription: desc,
           declaredWeightKg: Number(weight) || 1,
+          recipientName: recvName.trim(),
+          recipientPhone: fromPersianDigits(recvPhone).replace(/\D/g, ''),
         }),
       });
       const data = await res.json();
@@ -65,6 +80,7 @@ export default function PackageDetailsPage() {
     },
     onSuccess: (data) => {
       setParcel(desc, Number(weight) || 1);
+      setRecipient(recvName.trim(), fromPersianDigits(recvPhone).replace(/\D/g, ''));
       setOrderId(data.id);
       router.push('/order/placed');
     },
@@ -103,6 +119,33 @@ export default function PackageDetailsPage() {
           onChange={(e) => setDesc(e.target.value)}
         />
 
+        <label className="field-label" htmlFor="recipient-name">
+          نام گیرنده
+        </label>
+        <input
+          id="recipient-name"
+          className="field-input"
+          value={recvName}
+          placeholder="نام و نام خانوادگی گیرنده"
+          onChange={(e) => setRecvName(e.target.value)}
+        />
+
+        <label className="field-label" htmlFor="recipient-phone">
+          شماره موبایل گیرنده
+        </label>
+        <input
+          id="recipient-phone"
+          className="field-input"
+          type="tel"
+          inputMode="numeric"
+          dir="ltr"
+          placeholder="۰۹xxxxxxxxx"
+          value={toPersianDigits(recvPhone)}
+          onChange={(e) =>
+            setRecvPhone(fromPersianDigits(e.target.value).replace(/\D/g, '').slice(0, 11))
+          }
+        />
+
         <label className="field-label" htmlFor="parcel-weight">
           وزن تقریبی (کیلوگرم)
         </label>
@@ -134,7 +177,14 @@ export default function PackageDetailsPage() {
         <button
           type="button"
           className="order-cta"
-          disabled={create.isPending || !origin || !destination || !tier}
+          disabled={
+            create.isPending ||
+            !origin ||
+            !destination ||
+            !tier ||
+            recvName.trim().length < 2 ||
+            !/^09\d{9}$/.test(fromPersianDigits(recvPhone))
+          }
           onClick={() => create.mutate()}
         >
           {create.isPending ? 'در حال ثبت…' : 'ثبت سفارش'}

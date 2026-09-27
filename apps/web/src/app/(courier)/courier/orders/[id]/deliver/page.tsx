@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { formatToman } from '@barrow/types';
+import { formatOrderNumber } from '@/lib/orders/contact';
 
 export default function DeliverPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -89,7 +90,7 @@ export default function DeliverPage({ params }: { params: Promise<{ id: string }
             </svg>
           </div>
           <div style={{ fontWeight: 900, color: 'var(--accent-600)', marginBottom: 6 }}>
-            {order.orderNumber || id.slice(0, 8)}
+            {formatOrderNumber(order.orderNumber)}
           </div>
           <div className="bx-row-sub">
             {canDeliver
