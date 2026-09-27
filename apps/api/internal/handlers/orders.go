@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"regexp"
@@ -14,6 +15,7 @@ import (
 	"github.com/barrow/api/internal/services/maps"
 	"github.com/barrow/api/internal/types"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -394,7 +396,12 @@ func UpdateOrderStatus(w http.ResponseWriter, r *http.Request) {
 	if body.Status == "cancelled" {
 		reason := orderCancelReason(c, o)
 		if err := db.CancelOpenOrder(r.Context(), dbPool(), id, reason); err != nil {
-			writeErr(w, 409, "این سفارش دیگر قابل لغو نیست")
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeErr(w, 409, "این سفارش دیگر قابل لغو نیست")
+				return
+			}
+			log.Printf("cancel order: %v", err)
+			writeErr(w, 500, "لغو نشد")
 			return
 		}
 		if perr := db.CancelPendingPayments(r.Context(), dbPool(), id); perr != nil {
