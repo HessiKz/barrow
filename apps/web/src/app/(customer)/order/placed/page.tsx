@@ -73,7 +73,7 @@ export default function OrderPlacedPage() {
         <button
           type="button"
           className="bx-btn"
-          style={{ marginTop: 14, position: 'sticky', bottom: 12, zIndex: 2, boxShadow: '0 10px 22px color-mix(in srgb, var(--accent-600) 24%, transparent)' }}
+          style={{ marginTop: 14, position: 'sticky', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', zIndex: 2, boxShadow: '0 10px 22px color-mix(in srgb, var(--accent-600) 24%, transparent)' }}
           onClick={() => router.push(`/order/track/${orderId}`)}
         >
           پیگیری زنده سفارش

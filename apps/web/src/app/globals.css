@@ -51,6 +51,8 @@
 html,
 body {
   height: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 :root {
@@ -87,6 +89,16 @@ body {
   --sidebar-accent-foreground: var(--cream-50);
   --sidebar-border: var(--ink-700);
   --sidebar-ring: var(--accent-600);
+  --app-vh: 100vh;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --sticky-cta-pad: calc(16px + var(--safe-bottom));
+}
+@supports (height: 100dvh) {
+  :root { --app-vh: 100dvh; }
+}
+@supports (height: 100svh) {
+  :root { --app-vh: 100svh; }
 }
 
 /* Orange theme removed — palette lives in @barrow/config/tokens.css (:root sky). */
@@ -303,15 +315,25 @@ body {
 }
 .customer-shell.is-order-flow {
   padding-bottom: 0;
-  overflow: hidden;
-  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  height: var(--app-vh);
+  max-height: var(--app-vh);
   background: transparent;
+}
+.customer-shell.is-order-flow .bx-page {
+  padding-bottom: calc(28px + var(--safe-bottom));
 }
 
 /* —— Snapp-like order map shell —— */
 .order-map-shell {
   position: relative;
-  height: 100dvh;
+  height: var(--app-vh);
+  max-height: var(--app-vh);
   width: 100%;
   overflow: hidden;
   background: var(--cream-100);
@@ -490,12 +512,14 @@ body {
   text-align: center;
 }
 .order-sheet-body {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
   padding: 4px 16px 8px;
   -webkit-overflow-scrolling: touch;
 }
 .order-sheet-footer {
+  flex: 0 0 auto;
   padding: 10px 16px 14px;
   border-top: 1px solid color-mix(in srgb, var(--cream-200) 80%, transparent);
   background: color-mix(in srgb, var(--cream-50) 92%, transparent);
@@ -721,19 +745,24 @@ body {
 
 /* Secondary order pages (details / payment) */
 .order-flow-page {
-  min-height: 100dvh;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background:
     radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--accent-400) 18%, transparent), transparent 55%),
     var(--cream-50);
 }
 .order-flow-header {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 12px;
+  padding: calc(10px + var(--safe-top)) 16px 12px;
   border-bottom: 1px solid var(--cream-200);
   background: color-mix(in srgb, var(--cream-50) 88%, transparent);
   backdrop-filter: blur(10px);
@@ -748,13 +777,25 @@ body {
   color: var(--ink-900);
 }
 .order-flow-body {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 18px 16px 24px;
 }
 .order-flow-footer {
-  padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px var(--sticky-cta-pad);
   border-top: 1px solid var(--cream-200);
   background: var(--cream-50);
+}
+.order-flow-footer .price-bar {
+  margin-top: 0;
 }
 .field-label {
   display: block;
@@ -1730,7 +1771,9 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--cream-200);
   font-family: var(--font-sans);
 }
@@ -1993,7 +2036,8 @@ body {
 
 .bx-track-shell {
   position: relative;
-  height: 100dvh;
+  height: var(--app-vh);
+  max-height: var(--app-vh);
   overflow: hidden;
   background: var(--cream-100);
 }
@@ -2128,7 +2172,8 @@ body {
   width: 100%;
   max-width: 420px;
   margin-inline: auto;
-  height: 100dvh;
+  height: var(--app-vh);
+  max-height: var(--app-vh);
   background: var(--cream-50);
   overflow: hidden;
 }
@@ -2394,7 +2439,7 @@ body {
   display: grid;
   gap: 8px;
   width: 100%;
-  padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 16px var(--sticky-cta-pad);
   border-top: 1px solid color-mix(in srgb, var(--cream-200) 80%, transparent);
   background: var(--cream-50);
   box-shadow: 0 -8px 24px rgba(18, 53, 77, 0.08);
@@ -3256,13 +3301,13 @@ body {
 .bx-sheet {
   position: relative;
   width: min(420px, 100%);
-  max-height: 88dvh;
+  max-height: min(88vh, var(--app-vh));
   display: flex;
   flex-direction: column;
   border-radius: 26px 26px 0 0;
   background: var(--cream-50);
   box-shadow: 0 -18px 50px color-mix(in srgb, var(--ink-900) 22%, transparent);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--safe-bottom);
   animation: bxSheetUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .bx-sheet-root.is-closing .bx-sheet { animation: bxSheetDown 220ms ease-in both; }
@@ -3282,8 +3327,8 @@ body {
   font-size: 1.2rem;
   cursor: pointer;
 }
-.bx-sheet-body { overflow: auto; padding: 8px 18px 18px; -webkit-overflow-scrolling: touch; }
-.bx-sheet-footer { padding: 10px 18px 14px; border-top: 1px solid var(--cream-200); }
+.bx-sheet-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 18px 18px; -webkit-overflow-scrolling: touch; }
+.bx-sheet-footer { flex: 0 0 auto; padding: 10px 18px 14px; border-top: 1px solid var(--cream-200); }
 
 .bx-contact-bar { display: flex; gap: 8px; margin-top: 16px; }
 .bx-contact-call,

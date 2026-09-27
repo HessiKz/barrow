@@ -28,7 +28,7 @@ export default function DisputePage({ params }: { params: Promise<{ id: string }
   return (
     <>
       <div className="hdr"><button className="back" type="button" onClick={() => router.back()}>‹</button><span className="hdr-title">اختلاف وزن</span></div>
-      <div className="px-5 py-4">
+      <div className="px-5 py-4" style={{ paddingBottom: 'calc(28px + env(safe-area-inset-bottom, 0px))' }}>
         <div className="alert-card">
           <div style={{ fontWeight: 800, marginBottom: 6 }}>⓵ سفیر اعلام کرده است که وزن واقعی بسته با وزن اعلامی شما متفاوت است.</div>
           <p className="text-sm">برای ادامه، باید قیمت اصلاح‌شده را تأیید کنید.</p>

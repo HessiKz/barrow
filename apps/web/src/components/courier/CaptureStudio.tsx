@@ -498,8 +498,8 @@ const captureCss = `
   }
   .bx-cam-sheet {
     width: min(430px, 100%);
-    height: 100dvh;
-    max-height: 100dvh;
+    height: var(--app-vh, 100dvh);
+    max-height: var(--app-vh, 100dvh);
     overflow: hidden;
     display: flex; flex-direction: column;
     background: linear-gradient(180deg, #0b2233 0%, #12354d 100%);

@@ -36,7 +36,7 @@ export default function TicketChatPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
       </div>
-      <div className="px-5 py-4" style={{ paddingBottom: 84 }}>
+      <div className="px-5 py-4" style={{ paddingBottom: 'calc(160px + env(safe-area-inset-bottom, 0px))' }}>
         {(Array.isArray(data) ? data : []).map((m: any, i: number) => (
           <div key={m.id ?? i} className={`chat-bubble ${m.role === 'admin' ? 'admin' : 'user'}`}>
             {m.message}
@@ -61,7 +61,7 @@ export default function TicketChatPage({ params }: { params: Promise<{ id: strin
         .chat-bubble.admin { background: var(--accent-600); color: var(--cream-50); margin-inline-end: auto; border-radius: 12px 12px 2px 12px; }
         .chat-meta { font-size: 0.62rem; color: var(--ink-500); margin-top: 4px; }
         .chat-meta.admin-meta { color: color-mix(in srgb, var(--cream-50) 75%, transparent); }
-        .chat-input { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; padding: 10px 16px; background: var(--cream-100); border-top: 1px solid var(--cream-200); display: flex; gap: 8px; align-items: center; }
+        .chat-input { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; padding: 10px 16px; background: var(--cream-100); border-top: 1px solid var(--cream-200); display: flex; gap: 8px; align-items: center; }
         .input { border: 1px solid var(--cream-300); border-radius: 8px; font-family: 'Vazirmatn', sans-serif; font-size: 0.95rem; color: var(--ink-900); outline: none; }
         .input::placeholder { color: var(--ink-300); }
         .btn-sm-mustard { background: var(--accent-600); color: var(--cream-50); border: none; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; font-family: 'Vazirmatn', sans-serif; }

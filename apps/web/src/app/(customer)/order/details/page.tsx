@@ -166,14 +166,13 @@ export default function PackageDetailsPage() {
           وزن بسته توسط سفیر پس از دریافت بررسی می‌شود. در صورت اختلاف، از شما تأیید مجدد گرفته می‌شود. پرداخت بعد از قبول سفیر انجام می‌شود.
         </div>
         {create.isError ? <p className="order-error">{(create.error as Error).message}</p> : null}
+      </div>
 
+      <div className="order-flow-footer">
         <div className="price-bar">
           <span>مجموع تخمینی</span>
           <strong>{estimatedPrice != null ? formatToman(estimatedPrice) : '—'}</strong>
         </div>
-      </div>
-
-      <div className="order-flow-footer">
         <button
           type="button"
           className="order-cta"

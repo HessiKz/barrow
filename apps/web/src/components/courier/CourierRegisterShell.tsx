@@ -111,7 +111,7 @@ export const courierRegShellCss = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 16px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
     font-weight: 800;
     border-bottom: 1px solid var(--cream-200);
     background: color-mix(in srgb, var(--cream-50) 88%, transparent);
@@ -131,7 +131,7 @@ export const courierRegShellCss = `
     cursor: pointer;
     line-height: 1;
   }
-  .bx-creg-body { padding: 18px 20px 40px; }
+  .bx-creg-body { padding: 18px 20px calc(40px + env(safe-area-inset-bottom, 0px)); }
   .bx-creg-kicker {
     display: block;
     text-align: center;

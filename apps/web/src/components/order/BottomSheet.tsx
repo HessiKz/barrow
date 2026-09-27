@@ -5,9 +5,9 @@ import type { ReactNode } from 'react';
 type SheetSize = 'compact' | 'medium' | 'tall';
 
 const HEIGHT: Record<SheetSize, string> = {
-  compact: 'min(32vh, 240px)',
-  medium: 'min(48vh, 380px)',
-  tall: 'min(52vh, 440px)',
+  compact: 'min(32svh, 240px)',
+  medium: 'min(48svh, 380px)',
+  tall: 'min(52svh, 440px)',
 };
 
 export function BottomSheet({
