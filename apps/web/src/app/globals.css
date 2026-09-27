@@ -1634,8 +1634,9 @@ body {
   line-height: 0;
 }
 .bx-tier-well {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   flex-shrink: 0;
   line-height: 0;
   overflow: hidden;
@@ -2546,15 +2547,12 @@ body {
   transition: opacity 260ms ease;
 }
 .bx-dock-label {
-  max-width: 100%;
-  padding-inline: 2px;
   font-size: 0.6rem;
   font-weight: 700;
   line-height: 1.2;
+  letter-spacing: -0.01em;
   text-align: center;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   transition: font-weight 200ms ease, letter-spacing 200ms ease;
 }
 .bx-dock-tab:active .bx-dock-icon { transform: scale(0.86); }

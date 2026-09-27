@@ -11,8 +11,8 @@ import {
 } from '@/lib/maps/search';
 
 function formatDistance(m: number) {
-  if (m < 1000) return `${Math.round(m / 10) * 10} م`;
-  return `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)} ک.م`;
+  if (m < 1000) return `${(Math.round(m / 10) * 10).toLocaleString('fa-IR')} م`;
+  return `${Number((m / 1000).toFixed(m < 10_000 ? 1 : 0)).toLocaleString('fa-IR')} ک.م`;
 }
 
 /** Highlights the typed query inside a result label. */
