@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Logo } from '@/components/brand/Logo';
+import { useMe } from '@/lib/auth/me';
 
 const groups = [
   {
@@ -61,6 +62,7 @@ const groups = [
 
 export function AdminSidebar() {
   const path = usePathname();
+  const { data: me } = useMe();
   const [open, setOpen] = useState(false);
   const [pendingKyc, setPendingKyc] = useState<number | null>(null);
   useEffect(() => {
@@ -125,9 +127,9 @@ export function AdminSidebar() {
         </div>
       ))}
       <div style={{ marginTop: 'auto', padding: '16px 24px', borderTop: '1px solid var(--ink-700)', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--accent-600)', color: 'var(--cream-50)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem' }}>ا</div>
+        <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--accent-600)', color: 'var(--cream-50)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem' }}>{(me?.fullName || me?.phone || 'ا').trim().slice(0, 1)}</div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--cream-50)' }}>ادمین بارو</div>
+          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--cream-50)' }}>{me?.fullName || me?.phone || 'ادمین'}</div>
           <div style={{ fontSize: '0.65rem', color: 'var(--ink-300)' }}>ادمین</div>
         </div>
       </div>

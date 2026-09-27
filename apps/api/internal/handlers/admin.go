@@ -7,13 +7,20 @@ import (
 	"github.com/barrow/api/internal/db"
 )
 
-func ListActiveCourierLocations(w http.ResponseWriter, r *http.Request) {
-	claims, ok := requireAuth(w, r)
+func requireAdmin(w http.ResponseWriter, r *http.Request) (*Claims, bool) {
+	c, ok := requireAuth(w, r)
 	if !ok {
-		return
+		return nil, false
 	}
-	if claims.Role != "admin" {
-		writeErr(w, http.StatusForbidden, "admin access required")
+	if c.Role != "admin" {
+		writeErr(w, http.StatusForbidden, "admin only")
+		return nil, false
+	}
+	return c, true
+}
+
+func ListActiveCourierLocations(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
 		return
 	}
 

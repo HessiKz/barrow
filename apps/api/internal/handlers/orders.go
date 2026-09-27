@@ -81,6 +81,10 @@ func CreateOrder(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if mode, err := db.GetSetting(context.Background(), dbPool(), "maintenance_mode"); err == nil && mode == "true" {
+		writeErr(w, 503, "سامانه موقتاً در حال تعمیر است")
+		return
+	}
 	var body orderCreateBody
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeErr(w, 400, "invalid request")

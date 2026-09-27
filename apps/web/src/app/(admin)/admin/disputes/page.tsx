@@ -1,7 +1,79 @@
-export default function Disputes(){return(<>
-<div className="sec"><div className="sec-num">۵</div><div className="sec-name">اختلاف وزن</div><div className="sec-desc">درخواست‌های اختلاف وزن</div></div>
-<div className="card"><div className="card-title">درخواست‌های در انتظار تأیید</div>
-<table className="table"><thead><tr><th>سفارش</th><th>مشتری</th><th>وزن اعلامی</th><th>وزن واقعی</th><th>قیمت اولیه</th><th>قیمت جدید</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
-{[['PB-1024','علی رضایی','۳ کg','۸ کg','۵۰,۰۰۰','۶۵,۰۰۰','در انتظار'],['PB-1018','سارا احمدی','۲ کg','۵ کg','۳۰,۰۰۰','۴۵,۰۰۰','تأیید شده'],['PB-1015','رضا قاسمی','۴ کg','۴.۵ کg','۴۰,۰۰۰','۴۲,۰۰۰','رد شده']].map((r,i)=>(<tr key={i}>{r.slice(0,7).map((c,j)=><td key={j} className={j===3||j===4?'num':''}>{j===6?<span className={`badge ${c==='در انتظار'?'mustard light':c==='تأیید شده'?'success':'danger'}`}>{c}</span>:c}</td>)}<td><div className="btn-row"><button className="btn btn-sm btn-outline mustard">تأیید</button><button className="btn btn-sm btn-outline danger">رد</button></div></td></tr>))}
-</tbody></table></div>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.card{background:var(--cream-50);border:1px solid var(--cream-300);border-radius:8px;padding:20px}.card-title{font-size:.85rem;font-weight:700;color:var(--ink-900);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--cream-200)}.table{width:100%;border-collapse:collapse}.table th{text-align:right;padding:12px 16px;font-size:.72rem;font-weight:700;color:var(--ink-500);border-bottom:2px solid var(--cream-300)}.table td{padding:14px 16px;font-size:.82rem;color:var(--ink-900);border-bottom:1px solid var(--cream-200)}.num{font-weight:800}.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:.68rem;font-weight:700}.badge.mustard{background:var(--accent-600);color:var(--cream-50)}.badge.light{background:color-mix(in srgb, var(--accent-600) 15%, transparent);color:var(--accent-600)}.badge.success{background:rgba(74,124,89,0.14);color:var(--success)}.badge.danger{background:rgba(160,69,69,0.14);color:var(--danger)}.btn-row{display:flex;gap:8px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border:none;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer}.btn-sm{padding:6px 12px;font-size:.75rem}.btn-outline{background:var(--cream-50);color:var(--ink-900);border:1px solid var(--cream-300)}.btn-outline.mustard{border-color:var(--accent-600);color:var(--accent-600)}.btn-outline.danger{border-color:var(--danger);color:var(--danger)}`}</style></>);}
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatToman, toPersianDigits } from '@barrow/types';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+import { DISPUTE_FA, badgeClass } from '@/lib/admin/labels';
+
+type Row = {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  originalWeightKg: number;
+  flaggedWeightKg: number;
+  originalPrice: number;
+  revisedPrice: number;
+  decision: string;
+};
+
+export default function Disputes() {
+  const qc = useQueryClient();
+  const { data, isLoading, isError } = useQuery<{ items: Row[] }>({
+    queryKey: ['admin-disputes'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/disputes');
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const decide = useMutation({
+    mutationFn: async ({ id, decision }: { id: string; decision: 'accepted' | 'rejected' }) => {
+      const res = await fetch(`/api/admin/disputes/${id}/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'ثبت نشد');
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-disputes'] }),
+  });
+  const items = data?.items ?? [];
+
+  return (
+    <AdminPage num="۵" title="اختلاف وزن" desc="درخواست‌های واقعی اختلاف وزن">
+      <div className="card">
+        <div className="card-title">صف بررسی</div>
+        {isError ? <AdminError text="دریافت اختلاف‌ها ناموفق بود." /> : null}
+        {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : items.length === 0 ? <AdminEmpty text="اختلاف وزنی ثبت نشده." /> : (
+          <table className="table">
+            <thead><tr><th>سفارش</th><th>مشتری</th><th>وزن اعلامی</th><th>وزن واقعی</th><th>قیمت اولیه</th><th>قیمت جدید</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <tbody>
+              {items.map((d) => (
+                <tr key={d.id}>
+                  <td className="num">{toPersianDigits(d.orderNumber)}</td>
+                  <td>{d.customerName}</td>
+                  <td>{toPersianDigits(d.originalWeightKg)} کg</td>
+                  <td className="num">{toPersianDigits(d.flaggedWeightKg)} کg</td>
+                  <td className="num">{formatToman(d.originalPrice)}</td>
+                  <td className="num">{formatToman(d.revisedPrice)}</td>
+                  <td><span className={`badge ${badgeClass(d.decision)}`}>{DISPUTE_FA[d.decision] || d.decision}</span></td>
+                  <td>
+                    {d.decision === 'pending' ? (
+                      <div className="btn-row">
+                        <button type="button" className="btn btn-sm btn-outline mustard" disabled={decide.isPending} onClick={() => decide.mutate({ id: d.id, decision: 'accepted' })}>تأیید</button>
+                        <button type="button" className="btn btn-sm btn-outline danger" disabled={decide.isPending} onClick={() => decide.mutate({ id: d.id, decision: 'rejected' })}>رد</button>
+                      </div>
+                    ) : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {decide.isError ? <p style={{ color: 'var(--danger)', fontSize: '.8rem' }}>{(decide.error as Error).message}</p> : null}
+      </div>
+    </AdminPage>
+  );
+}

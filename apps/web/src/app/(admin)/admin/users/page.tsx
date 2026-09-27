@@ -1,6 +1,50 @@
-export default function Users(){return(<>
-<div className="sec"><div className="sec-num">۱۸</div><div className="sec-name">کاربران سیستم</div><div className="sec-desc">مدیریت ادمین‌ها</div></div>
-<table className="table"><thead><tr><th>نام</th><th>شماره</th><th>نقش</th><th>تاریخ عضویت</th><th>وضعیت</th></tr></thead><tbody>
-{[['ادمین بارو','۰۹۱۲۳۴۵۶۷۸۹','ادمین','۱ تیر','فعال'],['مدیر پشتیبانی','۰۹۳۵۶۷۸۹۰۱۲','ادمین','۱۵ تیر','فعال']].map((r,i)=>(<tr key={i}>{r.map((c,j)=><td key={j}>{j===4?<span className="badge success">{c}</span>:c}</td>)}</tr>))}
-</tbody></table>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.table{width:100%;border-collapse:collapse}.table th{text-align:right;padding:12px 16px;font-size:.72rem;font-weight:700;color:var(--ink-500);border-bottom:2px solid var(--cream-300)}.table td{padding:14px 16px;font-size:.82rem;color:var(--ink-900);border-bottom:1px solid var(--cream-200)}.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:.68rem;font-weight:700}.badge.success{background:rgba(74,124,89,0.14);color:var(--success)}`}</style></>);}
+'use client';
+
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { formatJalaliPretty, toPersianDigits } from '@barrow/types';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+import { ROLE_FA } from '@/lib/admin/labels';
+
+type Row = { id: string; fullName: string; phone: string; role: string; isActive: boolean; createdAt: string };
+
+export default function Users() {
+  const [role, setRole] = useState('');
+  const { data, isLoading, isError } = useQuery<{ items: Row[] }>({
+    queryKey: ['admin-users', role],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/users?role=${encodeURIComponent(role)}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const items = data?.items ?? [];
+
+  return (
+    <AdminPage num="۱۸" title="کاربران سیستم" desc="حساب‌های واقعی ثبت‌شده در سامانه">
+      <div className="chips">
+        {[['','همه'],['admin','ادمین'],['courier','سفیر'],['customer','فرستنده']].map(([k, l]) => (
+          <button key={k} type="button" className={`chip${role === k ? ' active' : ''}`} onClick={() => setRole(k)}>{l}</button>
+        ))}
+      </div>
+      {isError ? <AdminError text="دریافت کاربران ناموفق بود." /> : null}
+      {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : items.length === 0 ? <AdminEmpty text="کاربری نیست." /> : (
+        <table className="table">
+          <thead><tr><th>نام</th><th>شماره</th><th>نقش</th><th>تاریخ عضویت</th><th>وضعیت</th></tr></thead>
+          <tbody>
+            {items.map((u) => (
+              <tr key={u.id}>
+                <td>{u.fullName}</td>
+                <td>{toPersianDigits(u.phone)}</td>
+                <td>{ROLE_FA[u.role] || u.role}</td>
+                <td>{formatJalaliPretty(u.createdAt)}</td>
+                <td><span className={`badge ${u.isActive ? 'success' : 'muted'}`}>{u.isActive ? 'فعال' : 'غیرفعال'}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </AdminPage>
+  );
+}

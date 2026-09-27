@@ -1,12 +1,99 @@
-export default function Pricing(){return(<>
-<div className="sec"><div className="sec-num">۱۰</div><div className="sec-name">قیمت‌گذاری</div><div className="sec-desc">تنظیم کرایه پایه و نرخ‌ها</div></div>
-<div className="grid-2">
-{[['گاری','four_wheel',50000,12000,50000,20,5000],['چرخ‌دستی','four_wheel',38000,10000,38000,15,4000],['دوچرخه','two_wheel',35000,9000,35000,15,4000],['پیاده','on_foot',20000,6000,20000,10,3000]].map((r,i)=>(<div key={i} className="card"><div className="card-title">{r[0]}</div>
-<div className="form-grid"><div className="label">کرایه پایه (تومان)</div><input className="input" type="number" defaultValue={r[2]} />
-<div className="label">نرخ هر کیلومتر (تومان)</div><input className="input" type="number" defaultValue={r[3]} />
-<div className="label">حداقل کرایه (تومان)</div><input className="input" type="number" defaultValue={r[4]} />
-<div className="label">آستانه وزن (kg)</div><input className="input" type="number" defaultValue={r[5]} />
-<div className="label">مازاد هر کیلو (تومان)</div><input className="input" type="number" defaultValue={r[6]} />
-<div style={{marginTop:12}}><button className="btn btn-primary">ذخیره تغییرات</button></div></div></div>))}
-</div>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.grid-2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}.card{background:var(--cream-50);border:1px solid var(--cream-300);border-radius:8px;padding:20px}.card-title{font-size:.85rem;font-weight:700;color:var(--ink-900);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--cream-200)}.form-grid{display:flex;flex-direction:column;gap:8px}.label{font-size:.72rem;font-weight:700;color:var(--ink-500);letter-spacing:.05em}.input{padding:10px 14px;background:var(--cream-100);border:1px solid var(--cream-300);border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.85rem;color:var(--ink-900);outline:none}.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border:none;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer}.btn-primary{background:var(--accent-600);color:var(--cream-50)}`}</style></>);}
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+import { TIER_FA } from '@/lib/admin/labels';
+
+const TIERS = ['four_wheel', 'hand_cart', 'two_wheel', 'on_foot'] as const;
+
+type Rule = {
+  id?: string;
+  tier: string;
+  baseFee: number;
+  perKmRate: number;
+  minFee?: number | null;
+  weightSurchargeThreshold?: number | null;
+  weightSurchargePerKg?: number | null;
+};
+
+const empty = (tier: string): Rule => ({
+  tier,
+  baseFee: 0,
+  perKmRate: 0,
+  minFee: 0,
+  weightSurchargeThreshold: 10,
+  weightSurchargePerKg: 0,
+});
+
+export default function Pricing() {
+  const qc = useQueryClient();
+  const { data, isLoading, isError } = useQuery<{ items: Rule[] }>({
+    queryKey: ['admin-pricing'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/pricing');
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const [drafts, setDrafts] = useState<Record<string, Rule>>({});
+  useEffect(() => {
+    const next: Record<string, Rule> = {};
+    for (const t of TIERS) {
+      next[t] = data?.items.find((r) => r.tier === t) ?? empty(t);
+    }
+    setDrafts(next);
+  }, [data]);
+
+  const save = useMutation({
+    mutationFn: async (rule: Rule) => {
+      const res = await fetch('/api/admin/pricing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(rule),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'ذخیره نشد');
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-pricing'] }),
+  });
+
+  return (
+    <AdminPage num="۱۰" title="قیمت‌گذاری" desc="کرایهٔ فعال هر سرویس — ذخیره، قانون جدید می‌سازد">
+      {isError ? <AdminError text="دریافت نرخ‌ها ناموفق بود." /> : null}
+      {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : (
+        <div className="grid-2" style={{ gridTemplateColumns: '1fr 1fr' }}>
+          {TIERS.map((tier) => {
+            const r = drafts[tier] ?? empty(tier);
+            const set = (patch: Partial<Rule>) => setDrafts((d) => ({ ...d, [tier]: { ...r, ...patch } }));
+            return (
+              <div key={tier} className="card">
+                <div className="card-title">{TIER_FA[tier]}</div>
+                <div className="form-grid">
+                  <div className="label">کرایه پایه (تومان)</div>
+                  <input className="input" type="number" value={r.baseFee} onChange={(e) => set({ baseFee: Number(e.target.value) })} />
+                  <div className="label">نرخ هر کیلومتر (تومان)</div>
+                  <input className="input" type="number" value={r.perKmRate} onChange={(e) => set({ perKmRate: Number(e.target.value) })} />
+                  <div className="label">حداقل کرایه (تومان)</div>
+                  <input className="input" type="number" value={r.minFee ?? 0} onChange={(e) => set({ minFee: Number(e.target.value) })} />
+                  <div className="label">آستانه وزن (kg)</div>
+                  <input className="input" type="number" value={r.weightSurchargeThreshold ?? 0} onChange={(e) => set({ weightSurchargeThreshold: Number(e.target.value) })} />
+                  <div className="label">مازاد هر کیلو (تومان)</div>
+                  <input className="input" type="number" value={r.weightSurchargePerKg ?? 0} onChange={(e) => set({ weightSurchargePerKg: Number(e.target.value) })} />
+                  <div style={{ marginTop: 12 }}>
+                    <button type="button" className="btn btn-primary" disabled={save.isPending} onClick={() => save.mutate(r)}>
+                      {save.isPending ? 'در حال ذخیره…' : 'ذخیره تغییرات'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {save.isError ? <p style={{ color: 'var(--danger)' }}>{(save.error as Error).message}</p> : null}
+      {save.isSuccess ? <p style={{ color: 'var(--success)', fontSize: '.82rem' }}>ذخیره شد.</p> : null}
+    </AdminPage>
+  );
+}

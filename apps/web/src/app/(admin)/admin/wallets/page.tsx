@@ -1,6 +1,75 @@
-export default function Wallets(){return(<>
-<div className="sec"><div className="sec-num">۱۳</div><div className="sec-name">کیف پول‌ها</div><div className="sec-desc">موجودی و تراکنش‌های کیف پول</div></div>
-<table className="table"><thead><tr><th>کاربر</th><th>شماره</th><th>موجودی</th><th>تعداد تراکنش</th><th>عملیات</th></tr></thead><tbody>
-{[['علی رضایی','۰۹۱۲۳۴۵۶۷۸۹','۲۵۰,۰۰۰','۸'],['سارا احمدی','۰۹۳۵۶۷۸۹۰۱۲','۱۲۰,۰۰۰','۴'],['رضا قاسمی','۰۹۱۸۹۰۱۲۳۴۵','۷۵,۰۰۰','۲']].map((r,i)=>(<tr key={i}>{r.map((c,j)=><td key={j} className={j===2||j===3?'num':''}>{c}</td>)}<td><button className="btn btn-sm btn-outline">جزئیات</button></td></tr>))}
-</tbody></table>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.table{width:100%;border-collapse:collapse}.table th{text-align:right;padding:12px 16px;font-size:.72rem;font-weight:700;color:var(--ink-500);border-bottom:2px solid var(--cream-300)}.table td{padding:14px 16px;font-size:.82rem;color:var(--ink-900);border-bottom:1px solid var(--cream-200)}.num{font-weight:800}.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border:none;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer}.btn-sm{padding:6px 12px;font-size:.75rem}.btn-outline{background:var(--cream-50);color:var(--ink-900);border:1px solid var(--cream-300)}`}</style></>);}
+'use client';
+
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { formatJalaliPretty, formatToman, toPersianDigits } from '@barrow/types';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+
+type Wallet = { userId: string; fullName: string; phone: string; balance: number; txnCount: number; walletId: string };
+type Txn = { id: string; type: string; amount: number; description?: string; createdAt: string };
+
+export default function Wallets() {
+  const [open, setOpen] = useState<string | null>(null);
+  const { data, isLoading, isError } = useQuery<{ items: Wallet[] }>({
+    queryKey: ['admin-wallets'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/wallets');
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const tx = useQuery<{ items: Txn[] }>({
+    queryKey: ['admin-wallet-tx', open],
+    enabled: !!open,
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/wallets/${open}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const items = data?.items ?? [];
+
+  return (
+    <AdminPage num="۱۳" title="کیف پول‌ها" desc="موجودی واقعی کاربران">
+      {isError ? <AdminError text="دریافت کیف پول‌ها ناموفق بود." /> : null}
+      {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : items.length === 0 ? <AdminEmpty text="هنوز کیف پولی ساخته نشده." /> : (
+        <table className="table">
+          <thead><tr><th>کاربر</th><th>شماره</th><th>موجودی</th><th>تعداد تراکنش</th><th /></tr></thead>
+          <tbody>
+            {items.map((w) => (
+              <tr key={w.walletId}>
+                <td>{w.fullName}</td>
+                <td>{toPersianDigits(w.phone)}</td>
+                <td className="num">{formatToman(w.balance)}</td>
+                <td className="num">{toPersianDigits(w.txnCount)}</td>
+                <td><button type="button" className="btn btn-sm btn-outline" onClick={() => setOpen(open === w.userId ? null : w.userId)}>{open === w.userId ? 'بستن' : 'جزئیات'}</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {open ? (
+        <div className="card" style={{ marginTop: 20 }}>
+          <div className="card-title">تراکنش‌ها</div>
+          {tx.isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : (tx.data?.items ?? []).length === 0 ? <AdminEmpty text="تراکنشی نیست." /> : (
+            <table className="table">
+              <thead><tr><th>نوع</th><th>مبلغ</th><th>شرح</th><th>تاریخ</th></tr></thead>
+              <tbody>
+                {tx.data!.items.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.type === 'credit' ? 'واریز' : 'برداشت'}</td>
+                    <td className="num">{formatToman(t.amount)}</td>
+                    <td>{t.description || '—'}</td>
+                    <td>{formatJalaliPretty(t.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      ) : null}
+    </AdminPage>
+  );
+}

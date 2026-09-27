@@ -33,12 +33,7 @@ var kycDecisionCopy = map[string]struct{ title, msg string }{
 }
 
 func ListKYCQueue(w http.ResponseWriter, r *http.Request) {
-	c, ok := requireAuth(w, r)
-	if !ok {
-		return
-	}
-	if c.Role != "admin" {
-		writeErr(w, 403, "admin only")
+	if _, ok := requireAdmin(w, r); !ok {
 		return
 	}
 	items, pending, err := db.ListKYCQueue(r.Context(), dbPool(), r.URL.Query().Get("status"))
@@ -51,12 +46,8 @@ func ListKYCQueue(w http.ResponseWriter, r *http.Request) {
 }
 
 func DecideKYC(w http.ResponseWriter, r *http.Request) {
-	c, ok := requireAuth(w, r)
+	c, ok := requireAdmin(w, r)
 	if !ok {
-		return
-	}
-	if c.Role != "admin" {
-		writeErr(w, 403, "admin only")
 		return
 	}
 	userID := chi.URLParam(r, "userId")
