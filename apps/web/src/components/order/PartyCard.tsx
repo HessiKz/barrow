@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { toPersianDigits } from '@barrow/types';
 import { courierTierLabel, type OrderCourierInfo, type OrderParty } from '@/lib/orders/contact';
 
@@ -20,13 +21,15 @@ export function PartyCard({
       : '';
   const bits = [extra, tier, rating ? `امتیاز ${rating}` : ''].filter(Boolean);
   const initial = (party?.name || title).trim().slice(0, 1);
+  const [broken, setBroken] = useState(false);
+  const showPhoto = Boolean(party?.photo) && !broken;
 
   return (
     <div className="bx-party-card">
       <div className="bx-party-who">
-        {party?.photo ? (
+        {showPhoto ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="bx-party-photo" src={party.photo} alt="" />
+          <img className="bx-party-photo" src={party?.photo} alt="" onError={() => setBroken(true)} />
         ) : (
           <div className="bx-party-photo is-fallback" aria-hidden="true">{initial}</div>
         )}

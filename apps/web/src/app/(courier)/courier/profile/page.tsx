@@ -8,6 +8,7 @@ import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
 import { GarageIcon } from '@/components/icons/NavIcons';
 import { TierIcon, type TierVisual } from '@/components/icons/TierIcon';
 import { kycLabel, kycTone, useMe } from '@/lib/auth/me';
+import { ProfilePhotoButton } from '@/components/account/ProfilePhotoButton';
 import { listVehicles, tierLabel } from '@/lib/courier/vehicles';
 
 type CourierProfileResponse = {
@@ -46,11 +47,6 @@ export default function CourierProfile() {
   const { data: vehicles } = useQuery({ queryKey: ['courier-vehicles'], queryFn: listVehicles });
 
   const name = me?.fullName || 'سفیر';
-  const initials = (me?.fullName || 'س')
-    .split(' ')
-    .map((s) => s[0])
-    .join('')
-    .slice(0, 2);
   const activeVehicle = vehicles?.find((v) => v.isActive);
   const tier = activeVehicle?.tier || courier?.tier || me?.courier?.tier || 'on_foot';
   const selfie = courier?.selfiePhotoUrl && courier.selfiePhotoUrl !== 'draft' ? courier.selfiePhotoUrl : null;
@@ -71,12 +67,7 @@ export default function CourierProfile() {
       <div className="bx-page bx-stagger">
         <section className="bx-profile-card">
           <div className="bx-profile-avatar">
-            {selfie ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={selfie} alt="" />
-            ) : (
-              <span>{initials}</span>
-            )}
+            <ProfilePhotoButton hasPhoto={!!me?.hasAvatar || !!selfie} name={name} />
           </div>
           <div className="bx-profile-id">
             <div className="bx-profile-name">{name}</div>

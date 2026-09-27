@@ -171,6 +171,10 @@ func GetProfile(w http.ResponseWriter, r *http.Request) {
 		"fullName":    u.FullName,
 		"hasPassword": hasPassword,
 	}
+	if realSelfie(u.AvatarURL) || userPhotoURL(r, c.Sub) != "" {
+		out["avatarUrl"] = "/api/auth/avatar"
+		out["hasAvatar"] = true
+	}
 	out["isAdmin"] = u.Role == "admin"
 	if u.Role == "courier" || c.Role == "courier" || u.Role == "admin" {
 		if p, perr := db.GetCourierProfile(context.Background(), dbPool(), c.Sub); perr == nil {

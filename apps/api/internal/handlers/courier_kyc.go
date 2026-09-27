@@ -298,6 +298,9 @@ func applyDocURL(userID, kind, url string, notes *string) (any, error) {
 			return nil, errors.New("نوع مدرک نامعتبر است.")
 		}
 		patch.Selfie = &url
+		if serr := db.SetUserAvatar(context.Background(), dbPool(), userID, url); serr != nil {
+			log.Printf("avatar from selfie: %v", serr)
+		}
 	case "liveness":
 		if url == "" {
 			return nil, errors.New("نوع مدرک نامعتبر است.")

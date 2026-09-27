@@ -21,6 +21,8 @@ export type Me = {
   phone: string;
   role: 'customer' | 'courier' | 'admin' | string;
   fullName?: string | null;
+  avatarUrl?: string | null;
+  hasAvatar?: boolean;
   hasPassword?: boolean;
   isAdmin?: boolean;
   courier?: MeCourier | null;

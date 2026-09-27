@@ -587,7 +587,11 @@ func attachOrderParties(ctx context.Context, o *types.Order, revealContacts bool
 		if revealContacts {
 			party.Phone = cust.Phone
 		}
-		if p, perr := db.GetCourierProfile(ctx, dbPool(), o.CustomerID); perr == nil && realSelfie(p.SelfiePhotoURL) {
+		selfie := ""
+		if p, perr := db.GetCourierProfile(ctx, dbPool(), o.CustomerID); perr == nil {
+			selfie = p.SelfiePhotoURL
+		}
+		if realSelfie(cust.AvatarURL) || realSelfie(selfie) {
 			party.Photo = "/api/orders/" + o.ID + "/photo/sender"
 		}
 		o.Sender = party
@@ -617,9 +621,11 @@ func attachOrderParties(ctx context.Context, o *types.Order, revealContacts bool
 	if p, perr := db.GetCourierProfile(ctx, dbPool(), *o.CourierID); perr == nil {
 		info.Tier = p.Tier
 		info.Rating = p.Rating
-		if realSelfie(p.SelfiePhotoURL) {
+		if realSelfie(cu.AvatarURL) || realSelfie(p.SelfiePhotoURL) {
 			info.Photo = "/api/orders/" + o.ID + "/photo/courier"
 		}
+	} else if realSelfie(cu.AvatarURL) {
+		info.Photo = "/api/orders/" + o.ID + "/photo/courier"
 	}
 	o.Courier = info
 }
@@ -659,34 +665,72 @@ func GetOrderPartyPhoto(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 404, "photo not found")
 		return
 	}
-	p, err := db.GetCourierProfile(r.Context(), dbPool(), userID)
-	if err != nil || !realSelfie(p.SelfiePhotoURL) {
+	u, uerr := db.GetUserByID(r.Context(), dbPool(), userID)
+	src := ""
+	if uerr == nil {
+		src = u.AvatarURL
+	}
+	if !realSelfie(src) {
+		if p, perr := db.GetCourierProfile(r.Context(), dbPool(), userID); perr == nil {
+			src = p.SelfiePhotoURL
+		}
+	}
+	if !realSelfie(src) {
 		writeErr(w, 404, "photo not found")
 		return
 	}
-	rel, ok := selfieRelPath(p.SelfiePhotoURL)
-	if !ok {
+	if !serveStoredPhoto(w, r, src) {
 		writeErr(w, 404, "photo not found")
-		return
+	}
+}
+
+func serveStoredPhoto(w http.ResponseWriter, r *http.Request, url string) bool {
+	local, ok := storedPhotoPath(url)
+	if !ok {
+		return false
+	}
+	if _, err := os.Stat(local); err != nil {
+		return false
+	}
+	writeMediaFile(w, r, local)
+	return true
+}
+
+func storedPhotoPath(url string) (string, bool) {
+	u := strings.TrimSpace(url)
+	if u == "" || strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://") {
+		return "", false
 	}
 	base := os.Getenv("UPLOAD_DIR")
 	if base == "" {
 		base = filepath.Join("/root/papeyk/apps/api/data", "uploads")
 	}
-	writeMediaFile(w, r, filepath.Join(base, "kyc-documents", rel))
+	switch {
+	case strings.HasPrefix(u, "/api/courier/media/"):
+		rel, ok := safeRel(strings.TrimPrefix(u, "/api/courier/media/"))
+		if !ok {
+			return "", false
+		}
+		return filepath.Join(base, "kyc-documents", rel), true
+	case strings.HasPrefix(u, "/api/users/media/"):
+		rel, ok := safeRel(strings.TrimPrefix(u, "/api/users/media/"))
+		if !ok {
+			return "", false
+		}
+		return filepath.Join(base, "avatars", rel), true
+	}
+	if strings.Contains(u, string(filepath.Separator)) && !strings.Contains(u, "..") {
+		return u, true
+	}
+	return "", false
 }
 
-func selfieRelPath(url string) (string, bool) {
-	u := strings.TrimSpace(url)
-	if strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://") {
+func safeRel(raw string) (string, bool) {
+	rel := filepath.Clean(raw)
+	if rel == "." || strings.HasPrefix(rel, "..") || strings.Contains(rel, "..") {
 		return "", false
 	}
-	u = strings.TrimPrefix(u, "/api/courier/media/")
-	u = filepath.Clean(u)
-	if u == "." || strings.HasPrefix(u, "..") || strings.Contains(u, "..") {
-		return "", false
-	}
-	return u, true
+	return rel, true
 }
 
 func ChooseOrderPayment(w http.ResponseWriter, r *http.Request) {

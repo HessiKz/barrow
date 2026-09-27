@@ -9,6 +9,7 @@ type User struct {
 	FullName      *string   `json:"fullName,omitempty"`
 	IsActive      bool      `json:"isActive"`
 	PhoneVerified bool      `json:"phoneVerified"`
+	AvatarURL     string    `json:"avatarUrl,omitempty"`
 	CreatedAt     time.Time `json:"createdAt"`
 }
 

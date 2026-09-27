@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 
 	"github.com/barrow/api/internal/types"
 	"github.com/jackc/pgx/v5"
@@ -46,24 +47,28 @@ func UserHasPassword(ctx context.Context, pool *pgxpool.Pool, userID string) (bo
 	return has, err
 }
 
-func GetUser(ctx context.Context, pool *pgxpool.Pool, phone string) (*types.User, error) {
-	row := pool.QueryRow(ctx, `SELECT id, phone, role, full_name, is_active, phone_verified, created_at FROM users WHERE phone = $1`, phone)
+const userSelect = `SELECT id, phone, role, full_name, is_active, phone_verified, created_at, COALESCE(avatar_url, '') FROM users`
+
+func scanUser(row pgx.Row) (*types.User, error) {
 	u := &types.User{}
-	err := row.Scan(&u.ID, &u.Phone, &u.Role, &u.FullName, &u.IsActive, &u.PhoneVerified, &u.CreatedAt)
+	err := row.Scan(&u.ID, &u.Phone, &u.Role, &u.FullName, &u.IsActive, &u.PhoneVerified, &u.CreatedAt, &u.AvatarURL)
 	if err != nil {
 		return nil, err
 	}
 	return u, nil
 }
 
+func GetUser(ctx context.Context, pool *pgxpool.Pool, phone string) (*types.User, error) {
+	return scanUser(pool.QueryRow(ctx, userSelect+` WHERE phone = $1`, phone))
+}
+
 func GetUserByID(ctx context.Context, pool *pgxpool.Pool, id string) (*types.User, error) {
-	row := pool.QueryRow(ctx, `SELECT id, phone, role, full_name, is_active, phone_verified, created_at FROM users WHERE id = $1`, id)
-	u := &types.User{}
-	err := row.Scan(&u.ID, &u.Phone, &u.Role, &u.FullName, &u.IsActive, &u.PhoneVerified, &u.CreatedAt)
-	if err != nil {
-		return nil, err
-	}
-	return u, nil
+	return scanUser(pool.QueryRow(ctx, userSelect+` WHERE id = $1`, id))
+}
+
+func SetUserAvatar(ctx context.Context, pool *pgxpool.Pool, userID, url string) error {
+	_, err := pool.Exec(ctx, `UPDATE users SET avatar_url=$1 WHERE id=$2`, strings.TrimSpace(url), userID)
+	return err
 }
 
 func CreateUser(ctx context.Context, pool *pgxpool.Pool, u *types.User) error {

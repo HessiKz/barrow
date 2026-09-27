@@ -7,6 +7,7 @@ import { AppHeader } from '@/components/snapp/AppHeader';
 import { toPersianDigits } from '@barrow/types';
 import { PasswordCard } from '@/components/auth/PasswordCard';
 import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
+import { ProfilePhotoButton } from '@/components/account/ProfilePhotoButton';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -26,21 +27,7 @@ export default function SettingsPage() {
       <div className="bx-page bx-stagger">
         <AdminPanelButton variant="row" />
         <div className="bx-panel" style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
-          <div
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 18,
-              background: 'color-mix(in srgb, var(--accent-600) 12%, var(--cream-100))',
-              color: 'var(--accent-600)',
-              display: 'grid',
-              placeItems: 'center',
-              fontWeight: 900,
-              fontSize: '1.2rem',
-            }}
-          >
-            {(user?.fullName || user?.phone || 'ب').slice(0, 1)}
-          </div>
+          <ProfilePhotoButton hasPhoto={!!user?.hasAvatar || !!user?.avatarUrl} name={user?.fullName || user?.phone} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontWeight: 900, color: 'var(--ink-900)' }}>{user?.fullName || 'کاربر بارو'}</div>
             <div style={{ fontSize: '0.78rem', color: 'var(--ink-500)', marginTop: 2, direction: 'ltr', textAlign: 'right' }}>
