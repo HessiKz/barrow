@@ -12,6 +12,12 @@ const SRC = {
   walk: '/icons/services/walk-tile.webp',
 } as const;
 
+/** Wide art is width-bound in a square well and reads small; widen its well, keep the height. */
+const WIDEN = {
+  [SRC.gari]: 1.45,
+  [SRC.dolly]: 1.2,
+} as Record<string, number>;
+
 function ServiceImg({
   src,
   size = 48,
@@ -23,13 +29,14 @@ function ServiceImg({
   className?: string;
   alt: string;
 }) {
+  const width = Math.round(size * (WIDEN[src] ?? 1));
   return (
-    <span className={`bx-tier-well${className ? ` ${className}` : ''}`} style={{ width: size, height: size }}>
+    <span className={`bx-tier-well${className ? ` ${className}` : ''}`} style={{ width, height: size }}>
       {/* Native img: Next image optimizer is off; skip the extra wrapper for faster first paint. */}
       <img
         src={src}
         alt={alt}
-        width={size}
+        width={width}
         height={size}
         decoding="async"
         draggable={false}

@@ -231,7 +231,7 @@ export default function CustomerDashboard() {
           box-shadow: 0 8px 20px color-mix(in srgb, var(--ink-900) 8%, transparent);
         }
         .bx-home-service-icon {
-          width: 48px;
+          min-width: 48px;
           height: 48px;
           display: grid;
           place-items: center;

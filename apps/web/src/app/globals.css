@@ -1624,7 +1624,7 @@ body {
   font-size: 0.8rem;
 }
 .bx-service-icon {
-  width: 48px;
+  min-width: 48px;
   height: 48px;
   display: grid;
   place-items: center;
@@ -2925,6 +2925,7 @@ body {
   place-items: center;
   background: var(--cream-100);
 }
+.bx-row-tier .bx-tier-well { max-width: 40px; }
 .bx-row-order .bx-row-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 .bx-row-live {
   margin-bottom: 14px;
