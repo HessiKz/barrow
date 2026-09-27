@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"strconv"
 
 	"github.com/barrow/api/internal/db"
 	"github.com/barrow/api/internal/services/maps"
@@ -50,12 +51,8 @@ func quotePrice(tier string, distanceM int, weightKg float64) (int, string, erro
 }
 
 func ListCourierOrders(w http.ResponseWriter, r *http.Request) {
-	c, ok := requireAuth(w, r)
+	c, ok := requireCourierActor(w, r)
 	if !ok {
-		return
-	}
-	if c.Role != "courier" {
-		writeErr(w, 403, "only couriers")
 		return
 	}
 	orders, err := db.ListCourierOrders(context.Background(), dbPool(), c.Sub)
@@ -67,12 +64,8 @@ func ListCourierOrders(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetCourierStats(w http.ResponseWriter, r *http.Request) {
-	c, ok := requireAuth(w, r)
+	c, ok := requireCourierActor(w, r)
 	if !ok {
-		return
-	}
-	if c.Role != "courier" {
-		writeErr(w, 403, "only couriers")
 		return
 	}
 	stats, err := db.GetCourierStats(context.Background(), dbPool(), c.Sub)
@@ -142,60 +135,79 @@ func CreateOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func ListAvailableOrders(w http.ResponseWriter, r *http.Request) {
-	c, ok := requireAuth(w, r)
+	c, ok := requireCourierActor(w, r)
 	if !ok {
 		return
 	}
-	if c.Role != "courier" {
-		writeErr(w, http.StatusForbidden, "only couriers can view available orders")
-		return
-	}
-	ctx := context.Background()
-	profile, err := db.GetCourierProfile(ctx, dbPool(), c.Sub)
+	ctx := r.Context()
+	profile, err := courierProfileFor(ctx, c)
 	if err != nil {
 		writeErr(w, http.StatusForbidden, "courier profile required")
 		return
 	}
-	orders, err := db.ListAvailableOrders(ctx, dbPool(), profile.Tier)
+	prefs, err := db.GetCourierPreferences(ctx, dbPool(), c.Sub)
 	if err != nil {
+		writeErr(w, 500, "query failed")
+		return
+	}
+	center, err := radarCenter(ctx, r, c.Sub, prefs)
+	if err != nil {
+		writeErr(w, 500, "query failed")
+		return
+	}
+	radius := prefs.RadiusM
+	if v, perr := strconv.Atoi(r.URL.Query().Get("radius")); perr == nil && v >= minRadarRadiusM && v <= maxRadarRadiusM {
+		radius = v
+	}
+	orders, err := db.ListRadarOrders(ctx, dbPool(), profile.Tier, center, radius, prefs.PrefDest)
+	if err != nil {
+		log.Printf("list radar orders: %v", err)
 		writeErr(w, 500, "query failed")
 		return
 	}
 	writeJSON(w, 200, orders)
 }
 
-// canAcceptOrders enforces the product rule: only KYC-approved couriers take trips.
-func canAcceptOrders(kycStatus string) bool {
-	return kycStatus == "approved"
+const (
+	minRadarRadiusM = 500
+	maxRadarRadiusM = 30000
+)
+
+// radarCenter picks where to look for orders: a preferred origin wins,
+// then coordinates the app sent, then the courier's last reported position.
+func radarCenter(ctx context.Context, r *http.Request, userID string, prefs *db.CourierPreferences) (*db.RadarPlace, error) {
+	if prefs.PrefOrigin != nil {
+		return prefs.PrefOrigin, nil
+	}
+	q := r.URL.Query()
+	lat, latErr := strconv.ParseFloat(q.Get("lat"), 64)
+	lng, lngErr := strconv.ParseFloat(q.Get("lng"), 64)
+	if latErr == nil && lngErr == nil && courierLocationValid("", lat, lng) {
+		return &db.RadarPlace{Label: "موقعیت فعلی", Lat: lat, Lng: lng}, nil
+	}
+	return db.CourierPosition(ctx, dbPool(), userID)
 }
 
 func AcceptOrder(w http.ResponseWriter, r *http.Request) {
-	c, ok := requireAuth(w, r)
+	c, ok := requireCourierActor(w, r)
 	if !ok {
-		return
-	}
-	if c.Role != "courier" {
-		writeErr(w, 403, "only couriers can accept")
 		return
 	}
 	id := chi.URLParam(r, "id")
 	ctx := context.Background()
-	profile, err := db.GetCourierProfile(ctx, dbPool(), c.Sub)
+	profile, err := courierProfileFor(ctx, c)
 	if err != nil {
 		writeErr(w, http.StatusForbidden, "courier profile required")
 		return
 	}
-	if !canAcceptOrders(profile.KycStatus) {
-		writeErr(w, http.StatusForbidden, "kyc_not_approved")
+	if !canAcceptOrders(c.Role, profile.KycStatus) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "kyc_not_approved", "kycStatus": profile.KycStatus})
 		return
 	}
 	if _, err := db.GetOrder(ctx, dbPool(), id); err != nil {
 		writeErr(w, http.StatusNotFound, "order not found")
 		return
 	}
-	// Prefer matching tier at list-time; do not hard-block accept on mismatch
-	// (thin courier pool + wrong vehicle selection made the panel look empty).
-	_ = profile.Tier
 	busy, err := db.CourierHasActiveOrder(ctx, dbPool(), c.Sub)
 	if err != nil {
 		writeErr(w, 500, "query failed")
@@ -273,7 +285,7 @@ func UpdateOrderStatus(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 403, "only cancellation allowed")
 		return
 	}
-	if c.Role == "courier" {
+	if c.Role == "courier" || (c.Role == "admin" && o.CourierID != nil && *o.CourierID == c.Sub) {
 		if o.CourierID == nil || *o.CourierID != c.Sub {
 			writeErr(w, 403, "order is not assigned to this courier")
 			return

@@ -171,7 +171,8 @@ func GetProfile(w http.ResponseWriter, r *http.Request) {
 		"fullName":    u.FullName,
 		"hasPassword": hasPassword,
 	}
-	if u.Role == "courier" || c.Role == "courier" {
+	out["isAdmin"] = u.Role == "admin"
+	if u.Role == "courier" || c.Role == "courier" || u.Role == "admin" {
 		if p, perr := db.GetCourierProfile(context.Background(), dbPool(), c.Sub); perr == nil {
 			out["courier"] = map[string]any{
 				"kycStatus":           p.KycStatus,
@@ -182,6 +183,7 @@ func GetProfile(w http.ResponseWriter, r *http.Request) {
 				"vehiclePhotoUrl":     p.VehiclePhotoURL,
 				"vehicleNotes":        p.VehicleNotes,
 				"isOnline":            p.IsOnline,
+				"canAccept":           canAcceptOrders(u.Role, p.KycStatus),
 				"nationalIdNumber":    p.NationalIDNumber,
 				"foreignNationalCode": p.ForeignNationalCode,
 			}

@@ -19,12 +19,8 @@ type courierLocationRequest struct {
 }
 
 func UpdateCourierAvailability(w http.ResponseWriter, r *http.Request) {
-	claims, ok := requireAuth(w, r)
+	claims, ok := requireCourierActor(w, r)
 	if !ok {
-		return
-	}
-	if claims.Role != "courier" {
-		writeErr(w, http.StatusForbidden, "courier role required")
 		return
 	}
 	var body struct {
@@ -34,6 +30,17 @@ func UpdateCourierAvailability(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid request")
 		return
 	}
+	if body.Online {
+		profile, err := courierProfileFor(r.Context(), claims)
+		if err != nil {
+			writeErr(w, http.StatusForbidden, "courier profile required")
+			return
+		}
+		if !canAcceptOrders(claims.Role, profile.KycStatus) {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "kyc_not_approved", "kycStatus": profile.KycStatus})
+			return
+		}
+	}
 	if err := db.SetCourierOnline(context.Background(), dbPool(), claims.Sub, body.Online); err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not update availability")
 		return
@@ -42,12 +49,12 @@ func UpdateCourierAvailability(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateCourierLocation(w http.ResponseWriter, r *http.Request) {
-	claims, ok := requireAuth(w, r)
+	claims, ok := requireCourierActor(w, r)
 	if !ok {
 		return
 	}
-	if claims.Role != "courier" {
-		writeErr(w, http.StatusForbidden, "courier role required")
+	if _, err := courierProfileFor(r.Context(), claims); err != nil {
+		writeErr(w, http.StatusForbidden, "courier profile required")
 		return
 	}
 	var body courierLocationRequest

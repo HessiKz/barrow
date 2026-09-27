@@ -32,6 +32,10 @@ func TestIssuedRoleForPasswordLogin(t *testing.T) {
 	if errMsg != "" || role != "admin" {
 		t.Fatalf("admin override: role=%q err=%q", role, errMsg)
 	}
+	role, errMsg = issuedRoleForPasswordLogin("courier", "admin")
+	if errMsg != "" || role != "admin" {
+		t.Fatalf("admin on courier login: role=%q err=%q", role, errMsg)
+	}
 	role, errMsg = issuedRoleForPasswordLogin("courier", "courier")
 	if errMsg != "" || role != "courier" {
 		t.Fatalf("courier: role=%q err=%q", role, errMsg)

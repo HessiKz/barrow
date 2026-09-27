@@ -134,7 +134,7 @@ func EnsureCourierRole(ctx context.Context, pool *pgxpool.Pool, userID string) e
 
 const courierProfileSelect = `SELECT id, user_id, tier, national_id_photo_url, selfie_photo_url, liveness_video_url,
 		national_id_number, foreign_national_code, kyc_status, in_person_verified, approved_by, approved_at,
-		rejection_reason, is_online, ST_AsText(current_location), total_trips, rating, created_at, updated_at,
+		rejection_reason, (is_online AND last_seen_at > now() - interval '` + PresenceWindow + `'), ST_AsText(current_location), total_trips, rating, created_at, updated_at,
 		national_id_back_url, birth_cert_photo_url, vehicle_photo_url, vehicle_notes
 		FROM courier_profiles`
 

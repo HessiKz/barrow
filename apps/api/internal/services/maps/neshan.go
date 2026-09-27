@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 )
 
 type SearchResult struct {
@@ -17,8 +18,8 @@ type SearchResult struct {
 }
 
 type DirectionResult struct {
-	DistanceMeters int      `json:"distanceMeters"`
-	DurationSec    int      `json:"durationSec"`
+	DistanceMeters int         `json:"distanceMeters"`
+	DurationSec    int         `json:"durationSec"`
 	Coords         [][]float64 `json:"coords"`
 }
 
@@ -66,11 +67,28 @@ func neshanGet(path string, params map[string]string) ([]byte, error) {
 	return body, nil
 }
 
-func SearchAddress(query string) ([]SearchResult, error) {
-	body, err := neshanGet("/v2/search", map[string]string{
-		"term":   query,
-		"lat":    "35.6892",
-		"lng":    "51.3890",
+// SearchAddress prefers Neshan and falls back to Photon when Neshan is
+// unavailable or returns nothing. lat/lng bias results toward the viewer.
+func SearchAddress(query string, lat, lng float64) ([]SearchResult, error) {
+	results, neshanErr := neshanSearch(query, lat, lng)
+	if neshanErr == nil && len(results) > 0 {
+		return results, nil
+	}
+	fallback, err := photonSearch(query, lat, lng)
+	if err != nil {
+		if neshanErr != nil {
+			return nil, fmt.Errorf("%v; %w", neshanErr, err)
+		}
+		return nil, err
+	}
+	return fallback, nil
+}
+
+func neshanSearch(query string, lat, lng float64) ([]SearchResult, error) {
+	body, err := neshanGet("/v1/search", map[string]string{
+		"term": query,
+		"lat":  fmt.Sprintf("%f", lat),
+		"lng":  fmt.Sprintf("%f", lng),
 	})
 	if err != nil {
 		return nil, err
@@ -78,23 +96,28 @@ func SearchAddress(query string) ([]SearchResult, error) {
 
 	var res struct {
 		Items []struct {
-			Title   string  `json:"title"`
-			Address string  `json:"address"`
-			Lat     float64 `json:"lat"`
-			Lng     float64 `json:"lng"`
+			Title    string `json:"title"`
+			Address  string `json:"address"`
+			Location struct {
+				X float64 `json:"x"`
+				Y float64 `json:"y"`
+			} `json:"location"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(body, &res); err != nil {
 		return nil, fmt.Errorf("neshan parse: %w", err)
 	}
 
-	var results []SearchResult
+	results := make([]SearchResult, 0, len(res.Items))
 	for _, item := range res.Items {
+		if item.Location.X == 0 || item.Location.Y == 0 {
+			continue
+		}
 		results = append(results, SearchResult{
 			Label:   item.Title,
 			Address: item.Address,
-			Lat:     item.Lat,
-			Lng:     item.Lng,
+			Lat:     item.Location.Y,
+			Lng:     item.Location.X,
 		})
 	}
 	return results, nil
@@ -200,7 +223,22 @@ func decodePolyline(encoded string) [][]float64 {
 }
 
 func ReverseGeocode(lat, lng float64) (*SearchResult, error) {
-	body, err := neshanGet("/v1/reverse", map[string]string{
+	r, neshanErr := neshanReverse(lat, lng)
+	if neshanErr == nil && r.Label != "" {
+		return r, nil
+	}
+	fallback, err := photonReverse(lat, lng)
+	if err != nil {
+		if neshanErr != nil {
+			return nil, fmt.Errorf("%v; %w", neshanErr, err)
+		}
+		return nil, err
+	}
+	return fallback, nil
+}
+
+func neshanReverse(lat, lng float64) (*SearchResult, error) {
+	body, err := neshanGet("/v5/reverse", map[string]string{
 		"lat": fmt.Sprintf("%f", lat),
 		"lng": fmt.Sprintf("%f", lng),
 	})
@@ -209,19 +247,22 @@ func ReverseGeocode(lat, lng float64) (*SearchResult, error) {
 	}
 
 	var res struct {
-		Title   string  `json:"title"`
-		Address string  `json:"address"`
-		Nearest []struct {
-			Title string `json:"title"`
-		} `json:"nearest"`
+		FormattedAddress string `json:"formatted_address"`
+		RouteName        string `json:"route_name"`
+		Neighbourhood    string `json:"neighbourhood"`
+		City             string `json:"city"`
 	}
 	if err := json.Unmarshal(body, &res); err != nil {
 		return nil, fmt.Errorf("neshan parse: %w", err)
 	}
 
+	label := res.RouteName
+	if label == "" || strings.Contains(label, "بدون نام") {
+		label = res.FormattedAddress
+	}
 	return &SearchResult{
-		Label:   res.Title,
-		Address: res.Address,
+		Label:   label,
+		Address: joinNonEmpty(res.Neighbourhood, res.City),
 		Lat:     lat,
 		Lng:     lng,
 	}, nil

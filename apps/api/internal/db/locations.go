@@ -27,8 +27,13 @@ type ActiveCourierLocation struct {
 	RecordedAt  time.Time `json:"recordedAt"`
 }
 
+// PresenceWindow is how long a courier stays online without a heartbeat.
+const PresenceWindow = "2 minutes"
+
 func SetCourierOnline(ctx context.Context, pool *pgxpool.Pool, courierID string, online bool) error {
-	_, err := pool.Exec(ctx, `UPDATE courier_profiles SET is_online=$1, updated_at=now() WHERE user_id=$2`, online, courierID)
+	_, err := pool.Exec(ctx,
+		`UPDATE courier_profiles SET is_online=$1, last_seen_at=CASE WHEN $1 THEN now() ELSE last_seen_at END, updated_at=now()
+		 WHERE user_id=$2`, online, courierID)
 	return err
 }
 
@@ -47,7 +52,7 @@ func SaveCourierLocation(ctx context.Context, pool *pgxpool.Pool, location Locat
 	}
 	if _, err := tx.Exec(ctx,
 		`UPDATE courier_profiles
-		 SET current_location=ST_SetSRID(ST_MakePoint($1,$2),4326)::geography, updated_at=now()
+		 SET current_location=ST_SetSRID(ST_MakePoint($1,$2),4326)::geography, last_seen_at=now(), updated_at=now()
 		 WHERE user_id=$3`,
 		location.Lng, location.Lat, location.CourierID); err != nil {
 		return err

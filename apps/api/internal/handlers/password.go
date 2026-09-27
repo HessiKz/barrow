@@ -40,7 +40,7 @@ func issuedRoleForPasswordLogin(requested, userRole string) (string, string) {
 	if requested != "customer" && requested != "courier" {
 		return "", "نقش نامعتبر است"
 	}
-	if userRole == "admin" && requested == "customer" {
+	if userRole == "admin" {
 		return "admin", ""
 	}
 	if requested == "courier" && userRole != "courier" {
