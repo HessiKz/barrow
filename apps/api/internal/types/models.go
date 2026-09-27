@@ -116,11 +116,13 @@ type Order struct {
 type OrderParty struct {
 	Name  string `json:"name"`
 	Phone string `json:"phone,omitempty"`
+	Photo string `json:"photo,omitempty"`
 }
 
 type OrderCourier struct {
 	Name   string   `json:"name"`
 	Phone  string   `json:"phone,omitempty"`
+	Photo  string   `json:"photo,omitempty"`
 	Tier   string   `json:"tier,omitempty"`
 	Rating *float64 `json:"rating,omitempty"`
 }

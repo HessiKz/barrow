@@ -78,6 +78,7 @@ func main() {
 		r.Get("/{id}", handlers.GetOrder)
 		r.Get("/{id}/messages", handlers.ListOrderMessages)
 		r.Post("/{id}/messages", handlers.PostOrderMessage)
+		r.Get("/{id}/photo/{party}", handlers.GetOrderPartyPhoto)
 		r.Post("/{id}/accept", handlers.AcceptOrder)
 		r.Post("/{id}/status", handlers.UpdateOrderStatus)
 		r.Post("/{id}/dispute", handlers.CreateDispute)

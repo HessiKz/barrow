@@ -98,6 +98,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               chatLabel="گفتگو"
               chatTitle="گفتگو با سفیر"
               chatPeer={order.courier.name || 'سفیر'}
+              chatPhoto={order.courier.photo}
               phone={order.courier?.phone}
               orderId={id}
             />

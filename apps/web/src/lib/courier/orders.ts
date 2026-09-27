@@ -26,8 +26,8 @@ export type CourierOrder = {
   destMatchM?: number | null;
   recipientName?: string;
   recipientPhone?: string;
-  sender?: { name?: string; phone?: string };
-  recipient?: { name?: string; phone?: string };
+  sender?: { name?: string; phone?: string; photo?: string };
+  recipient?: { name?: string; phone?: string; photo?: string };
 };
 
 export function asOrderList(data: unknown): CourierOrder[] {

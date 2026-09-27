@@ -166,6 +166,7 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
               chatLabel="گفتگو"
               chatTitle="گفتگو با سفیر"
               chatPeer={order.courier.name || 'سفیر'}
+              chatPhoto={order.courier.photo}
               phone={order.courier?.phone}
               orderId={id}
             />

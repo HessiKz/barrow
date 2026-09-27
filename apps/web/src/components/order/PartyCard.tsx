@@ -19,13 +19,24 @@ export function PartyCard({
       ? toPersianDigits(courier.rating.toFixed(1))
       : '';
   const bits = [extra, tier, rating ? `امتیاز ${rating}` : ''].filter(Boolean);
+  const initial = (party?.name || title).trim().slice(0, 1);
 
   return (
     <div className="bx-party-card">
-      <div className="bx-party-kicker">{title}</div>
-      <div className="bx-party-name">{party?.name || '—'}</div>
-      {party?.phone ? <div className="bx-party-phone">{toPersianDigits(party.phone)}</div> : null}
-      {bits.length ? <div className="bx-party-extra">{bits.join(' · ')}</div> : null}
+      <div className="bx-party-who">
+        {party?.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="bx-party-photo" src={party.photo} alt="" />
+        ) : (
+          <div className="bx-party-photo is-fallback" aria-hidden="true">{initial}</div>
+        )}
+        <div className="bx-party-copy">
+          <div className="bx-party-kicker">{title}</div>
+          <div className="bx-party-name">{party?.name || '—'}</div>
+          {party?.phone ? <div className="bx-party-phone">{toPersianDigits(party.phone)}</div> : null}
+          {bits.length ? <div className="bx-party-extra">{bits.join(' · ')}</div> : null}
+        </div>
+      </div>
     </div>
   );
 }

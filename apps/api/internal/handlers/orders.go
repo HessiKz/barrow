@@ -6,6 +6,8 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -585,6 +587,9 @@ func attachOrderParties(ctx context.Context, o *types.Order, revealContacts bool
 		if revealContacts {
 			party.Phone = cust.Phone
 		}
+		if p, perr := db.GetCourierProfile(ctx, dbPool(), o.CustomerID); perr == nil && realSelfie(p.SelfiePhotoURL) {
+			party.Photo = "/api/orders/" + o.ID + "/photo/sender"
+		}
 		o.Sender = party
 	}
 	if o.RecipientName != nil || o.RecipientPhone != nil {
@@ -612,8 +617,76 @@ func attachOrderParties(ctx context.Context, o *types.Order, revealContacts bool
 	if p, perr := db.GetCourierProfile(ctx, dbPool(), *o.CourierID); perr == nil {
 		info.Tier = p.Tier
 		info.Rating = p.Rating
+		if realSelfie(p.SelfiePhotoURL) {
+			info.Photo = "/api/orders/" + o.ID + "/photo/courier"
+		}
 	}
 	o.Courier = info
+}
+
+func realSelfie(url string) bool {
+	u := strings.TrimSpace(url)
+	return u != "" && u != db.DraftPhotoPlaceholder
+}
+
+func GetOrderPartyPhoto(w http.ResponseWriter, r *http.Request) {
+	c, ok := requireAuth(w, r)
+	if !ok {
+		return
+	}
+	id := chi.URLParam(r, "id")
+	party := chi.URLParam(r, "party")
+	o, err := db.GetOrder(r.Context(), dbPool(), id)
+	if err != nil {
+		writeErr(w, 404, "order not found")
+		return
+	}
+	if !isOrderParticipant(c, o) {
+		writeErr(w, 403, "forbidden")
+		return
+	}
+	var userID string
+	switch party {
+	case "sender":
+		userID = o.CustomerID
+	case "courier":
+		if o.CourierID == nil {
+			writeErr(w, 404, "photo not found")
+			return
+		}
+		userID = *o.CourierID
+	default:
+		writeErr(w, 404, "photo not found")
+		return
+	}
+	p, err := db.GetCourierProfile(r.Context(), dbPool(), userID)
+	if err != nil || !realSelfie(p.SelfiePhotoURL) {
+		writeErr(w, 404, "photo not found")
+		return
+	}
+	rel, ok := selfieRelPath(p.SelfiePhotoURL)
+	if !ok {
+		writeErr(w, 404, "photo not found")
+		return
+	}
+	base := os.Getenv("UPLOAD_DIR")
+	if base == "" {
+		base = filepath.Join("/root/papeyk/apps/api/data", "uploads")
+	}
+	writeMediaFile(w, r, filepath.Join(base, "kyc-documents", rel))
+}
+
+func selfieRelPath(url string) (string, bool) {
+	u := strings.TrimSpace(url)
+	if strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://") {
+		return "", false
+	}
+	u = strings.TrimPrefix(u, "/api/courier/media/")
+	u = filepath.Clean(u)
+	if u == "." || strings.HasPrefix(u, "..") || strings.Contains(u, "..") {
+		return "", false
+	}
+	return u, true
 }
 
 func ChooseOrderPayment(w http.ResponseWriter, r *http.Request) {

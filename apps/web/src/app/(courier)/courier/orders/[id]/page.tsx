@@ -222,6 +222,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
             chatLabel="گفتگو"
             chatTitle="گفتگو با فرستنده"
             chatPeer={order.sender?.name || 'فرستنده'}
+            chatPhoto={order.sender?.photo}
             phone={order.sender?.phone}
             orderId={id}
           />

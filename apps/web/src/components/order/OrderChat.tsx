@@ -43,6 +43,7 @@ export function OrderContactBar({
   disabled,
   chatTitle,
   chatPeer,
+  chatPhoto,
   canChat = true,
 }: {
   callLabel: string;
@@ -52,6 +53,7 @@ export function OrderContactBar({
   disabled?: boolean;
   chatTitle?: string;
   chatPeer?: string;
+  chatPhoto?: string;
   canChat?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -87,6 +89,7 @@ export function OrderContactBar({
         onClose={() => setOpen(false)}
         title={chatTitle || 'گفتگو'}
         peer={chatPeer || 'طرف مقابل'}
+        photo={chatPhoto}
       />
     </>
   );
@@ -98,12 +101,14 @@ export function OrderChatPopup({
   onClose,
   title,
   peer,
+  photo,
 }: {
   orderId: string;
   open: boolean;
   onClose: () => void;
   title: string;
   peer: string;
+  photo?: string;
 }) {
   const qc = useQueryClient();
   const [text, setText] = useState('');
@@ -254,7 +259,12 @@ export function OrderChatPopup({
       <div className="bx-chatpop-card" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="bx-chatpop-head">
           <div className="bx-chatpop-peer" aria-hidden="true">
-            <ChatGlyph />
+            {photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photo} alt="" />
+            ) : (
+              <ChatGlyph />
+            )}
           </div>
           <div className="bx-chatpop-copy">
             <h2 id={titleId}>{title}</h2>

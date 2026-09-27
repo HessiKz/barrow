@@ -17,6 +17,7 @@ export function telHref(phone?: string | null): string | undefined {
 export type OrderParty = {
   name?: string;
   phone?: string;
+  photo?: string;
 };
 
 export type OrderCourierInfo = OrderParty & {
