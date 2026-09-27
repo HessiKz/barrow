@@ -13,6 +13,8 @@ import { formatToman } from '@barrow/types';
 import { OrderContactBar } from '@/components/order/OrderChat';
 import { PackageCard, PartyCard } from '@/components/order/PartyCard';
 import { formatOrderNumber } from '@/lib/orders/contact';
+import { OrderCancelButton } from '@/components/order/OrderCancelButton';
+import { useRouter } from '@/lib/motion/navigation';
 import { courierPaymentLabel } from '@/lib/payments/labels';
 import {
   courierNavTarget,
@@ -31,6 +33,7 @@ function tierLabel(t: string) {
 
 export default function CourierOrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
   const qc = useQueryClient();
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -296,6 +299,13 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
             ثبت تحویل بار
           </Link>
         ) : null}
+
+        <OrderCancelButton
+          orderId={id}
+          status={order.status}
+          hint="این سفارش را لغو می‌کنی؟ دیگر به تو اختصاص ندارد و فرستنده باید سفیر دیگری پیدا کند."
+          onCancelled={() => router.replace('/courier')}
+        />
       </div>
     </div>
   );

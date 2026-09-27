@@ -6,9 +6,12 @@ import { SenderPayment } from '@/components/order/SenderPayment';
 import { PackageCard, PartyCard } from '@/components/order/PartyCard';
 import { OrderContactBar } from '@/components/order/OrderChat';
 import { formatOrderNumber } from '@/lib/orders/contact';
+import { OrderCancelButton } from '@/components/order/OrderCancelButton';
+import { useRouter } from '@/lib/motion/navigation';
 
 export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
   const { data: order } = useQuery({
     queryKey: ['order', id],
     queryFn: async () => { const r = await fetch(`/api/orders/${id}`); return r.json(); }
@@ -108,9 +111,16 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           ))}
         </div>
         <button style={{ width: '100%', padding: 14, background: 'var(--cream-50)', color: 'var(--ink-900)', border: '1px solid var(--accent-600)', fontSize: '.9rem', fontWeight: 700, borderRadius: 8, cursor: 'pointer', fontFamily: 'Vazirmatn', marginBottom: 8 }}>سفارش مجدد</button>
-        <div style={{ textAlign: 'center' }}>
-          <button style={{ background: 'none', border: 'none', color: 'var(--danger)', fontSize: '.85rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'Vazirmatn' }}>گزارش مشکل</button>
-        </div>
+        <OrderCancelButton
+          orderId={id}
+          status={order.status}
+          hint={
+            order.status === 'placed'
+              ? 'سفارش لغو شود؟ دیگر سفیری برای آن پیدا نمی‌شود.'
+              : 'سفارش لغو شود؟ سفیر از این سفر خارج می‌شود.'
+          }
+          onCancelled={() => router.replace('/customer/orders')}
+        />
       </div>
     </div>
   );

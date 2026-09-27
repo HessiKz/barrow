@@ -20,6 +20,12 @@ describe('order state machine', () => {
   it('allows weight_dispute_pending -> in_transit', () => {
     expect(canTransition('weight_dispute_pending', 'in_transit')).toBe(true);
   });
+  it('allows picked_up -> cancelled', () => {
+    expect(canTransition('picked_up', 'cancelled')).toBe(true);
+  });
+  it('allows in_transit -> cancelled', () => {
+    expect(canTransition('in_transit', 'cancelled')).toBe(true);
+  });
   it('allows in_transit -> delivered', () => {
     expect(canTransition('in_transit', 'delivered')).toBe(true);
   });

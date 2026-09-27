@@ -95,6 +95,25 @@ func TransitionOrderStatus(ctx context.Context, pool *pgxpool.Pool, orderID, fro
 	return nil
 }
 
+func CancelOpenOrder(ctx context.Context, pool *pgxpool.Pool, orderID, reason string) error {
+	if strings.TrimSpace(reason) == "" {
+		reason = "لغو سفارش"
+	}
+	tag, err := pool.Exec(ctx, `
+		UPDATE orders
+		SET status='cancelled', cancelled_at=COALESCE(cancelled_at, now()),
+		    cancellation_reason=$2, updated_at=now()
+		WHERE (id=$1 OR order_number=$1)
+		  AND status NOT IN ('delivered','paid','closed','cancelled')`, orderID, reason)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
 func GetOrder(ctx context.Context, pool *pgxpool.Pool, orderID string) (*types.Order, error) {
 	row := pool.QueryRow(ctx, `SELECT `+orderColumns+` FROM orders WHERE id=$1`, orderID)
 	return scanOrder(row)

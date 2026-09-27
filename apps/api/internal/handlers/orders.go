@@ -387,18 +387,20 @@ func UpdateOrderStatus(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 404, "order not found")
 		return
 	}
-	// customer can only cancel
-	if c.Role == "customer" && body.Status != "cancelled" {
-		writeErr(w, 403, "only cancellation allowed")
+	if !canChangeOrderStatus(c, o, body.Status) {
+		writeErr(w, 403, "forbidden")
 		return
 	}
-	if c.Role == "courier" || (c.Role == "admin" && o.CourierID != nil && *o.CourierID == c.Sub) {
-		if o.CourierID == nil || *o.CourierID != c.Sub {
-			writeErr(w, 403, "order is not assigned to this courier")
+	if body.Status == "cancelled" {
+		reason := orderCancelReason(c, o)
+		if err := db.CancelOpenOrder(r.Context(), dbPool(), id, reason); err != nil {
+			writeErr(w, 409, "این سفارش دیگر قابل لغو نیست")
 			return
 		}
-	} else if o.CustomerID != c.Sub && c.Role != "admin" {
-		writeErr(w, 403, "forbidden")
+		if perr := db.CancelPendingPayments(r.Context(), dbPool(), id); perr != nil {
+			log.Printf("cancel pending payments: %v", perr)
+		}
+		writeJSON(w, 200, map[string]string{"status": "cancelled", "reason": reason})
 		return
 	}
 	if err := db.TransitionOrderStatus(context.Background(), dbPool(), id, o.Status, body.Status); err != nil {
@@ -514,6 +516,29 @@ func canReadOrder(c *Claims, o *types.Order) bool {
 		return true
 	}
 	return c != nil && c.Role == "courier" && o.Status == "placed"
+}
+
+func canChangeOrderStatus(c *Claims, o *types.Order, next string) bool {
+	if c == nil || o == nil {
+		return false
+	}
+	if next == "cancelled" {
+		return isOrderParticipant(c, o)
+	}
+	if c.Role == "admin" {
+		return true
+	}
+	return o.CourierID != nil && *o.CourierID == c.Sub
+}
+
+func orderCancelReason(c *Claims, o *types.Order) string {
+	if o.CourierID != nil && *o.CourierID == c.Sub {
+		return "لغو توسط سفیر"
+	}
+	if o.CustomerID == c.Sub {
+		return "لغو توسط فرستنده"
+	}
+	return "لغو توسط ادمین"
 }
 
 var irMobileRE = regexp.MustCompile(`^09\d{9}$`)

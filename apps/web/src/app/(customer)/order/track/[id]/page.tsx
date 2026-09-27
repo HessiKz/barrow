@@ -9,6 +9,8 @@ import { SenderPayment } from '@/components/order/SenderPayment';
 import { OrderContactBar } from '@/components/order/OrderChat';
 import { PackageCard, PartyCard } from '@/components/order/PartyCard';
 import { formatOrderNumber } from '@/lib/orders/contact';
+import { OrderCancelButton } from '@/components/order/OrderCancelButton';
+import { useRouter } from '@/lib/motion/navigation';
 
 function statusBadgeText(s: string) {
   const map: Record<string, string> = {
@@ -18,6 +20,7 @@ function statusBadgeText(s: string) {
     weight_dispute_pending: 'اختلاف وزن',
     in_transit: 'در مسیر',
     delivered: 'تحویل شد',
+    cancelled: 'لغو شد',
   };
   return map[s] || s;
 }
@@ -28,11 +31,13 @@ function statusHint(s: string) {
   if (s === 'picked_up' || s === 'weight_dispute_pending') return 'بار دریافت شد — آماده حرکت به مقصد';
   if (s === 'in_transit') return 'سفیر در مسیر مقصد است';
   if (s === 'delivered') return 'مرسوله تحویل داده شد';
+  if (s === 'cancelled') return 'این سفارش لغو شده است';
   return 'وضعیت سفارش را لحظه‌ای دنبال کنید';
 }
 
 export default function TrackPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
   const [courierLocation, setCourierLocation] = useState<{ lat: number; lng: number } | null>(null);
 
   const { data: order } = useQuery({
@@ -119,7 +124,11 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
           title={formatOrderNumber(order.orderNumber)}
           onBack={() => window.history.back()}
           brand={false}
-          right={<span className="bx-badge bx-badge-live">{statusBadgeText(order.status)}</span>}
+          right={
+            <span className={`bx-badge${order.status === 'cancelled' ? ' bx-badge-bad' : order.status === 'delivered' ? ' bx-badge-ok' : ' bx-badge-live'}`}>
+              {statusBadgeText(order.status)}
+            </span>
+          }
         />
       </div>
 
@@ -159,6 +168,17 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
               orderId={id}
             />
           ) : null}
+
+          <OrderCancelButton
+            orderId={id}
+            status={order.status}
+            hint={
+              order.status === 'placed'
+                ? 'سفارش لغو شود؟ دیگر سفیری برای آن پیدا نمی‌شود.'
+                : 'سفارش لغو شود؟ سفیر از این سفر خارج می‌شود.'
+            }
+            onCancelled={() => router.replace('/dashboard')}
+          />
         </div>
       </div>
     </div>

@@ -59,6 +59,34 @@ func TestOrderAccess(t *testing.T) {
 	}
 }
 
+func TestCancelAccess(t *testing.T) {
+	courierID := "c1"
+	matched := &types.Order{CustomerID: "u1", CourierID: &courierID, Status: "matched"}
+	placed := &types.Order{CustomerID: "u1", Status: "placed"}
+	senderAsCourier := &Claims{Sub: "u1", Role: "courier"}
+	if !canChangeOrderStatus(senderAsCourier, placed, "cancelled") {
+		t.Error("sender must cancel their own order even with courier role")
+	}
+	if canChangeOrderStatus(&Claims{Sub: "c2", Role: "courier"}, placed, "cancelled") {
+		t.Error("unassigned courier must not cancel a placed order")
+	}
+	if !canChangeOrderStatus(&Claims{Sub: "c1", Role: "courier"}, matched, "cancelled") {
+		t.Error("assigned courier must cancel")
+	}
+	if !canChangeOrderStatus(&Claims{Sub: "u1", Role: "customer"}, matched, "cancelled") {
+		t.Error("sender must cancel after match")
+	}
+	if canChangeOrderStatus(&Claims{Sub: "u1", Role: "customer"}, matched, "picked_up") {
+		t.Error("sender must not advance status")
+	}
+	if got := orderCancelReason(&Claims{Sub: "c1", Role: "courier"}, matched); got != "لغو توسط سفیر" {
+		t.Fatalf("got %q", got)
+	}
+	if got := orderCancelReason(&Claims{Sub: "u1", Role: "customer"}, matched); got != "لغو توسط فرستنده" {
+		t.Fatalf("got %q", got)
+	}
+}
+
 func TestNormalizeIRMobile(t *testing.T) {
 	if got := normalizeIRMobile("۰۹۱۲۳۴۵۶۷۸۹"); got != "09123456789" {
 		t.Fatalf("got %q", got)

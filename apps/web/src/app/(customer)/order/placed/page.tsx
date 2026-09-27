@@ -8,6 +8,7 @@ import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
 import { formatToman } from '@barrow/types';
 import { formatOrderNumber } from '@/lib/orders/contact';
+import { OrderCancelButton } from '@/components/order/OrderCancelButton';
 
 export default function OrderPlacedPage() {
   const router = useRouter();
@@ -93,6 +94,16 @@ export default function OrderPlacedPage() {
         </div>
 
         <AdBanner slot="order_placed" />
+
+        <OrderCancelButton
+          orderId={orderId}
+          status={order?.status}
+          hint="سفارش لغو شود؟ دیگر سفیری برای آن پیدا نمی‌شود."
+          onCancelled={() => {
+            reset();
+            router.replace('/dashboard');
+          }}
+        />
 
         <button
           type="button"

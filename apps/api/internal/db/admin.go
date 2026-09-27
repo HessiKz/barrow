@@ -12,18 +12,18 @@ import (
 )
 
 type AdminOverview struct {
-	OrdersToday     int            `json:"ordersToday"`
-	RevenueToday    int            `json:"revenueToday"`
-	OnlineCouriers  int            `json:"onlineCouriers"`
-	TotalCouriers   int            `json:"totalCouriers"`
-	NewCustomers    int            `json:"newCustomers"`
-	PendingKYC      int            `json:"pendingKyc"`
-	OpenTickets     int            `json:"openTickets"`
-	OpenDisputes    int            `json:"openDisputes"`
-	WeeklyRevenue   []AdminDayAmt  `json:"weeklyRevenue"`
-	TierShare       []AdminTierCnt `json:"tierShare"`
-	RecentOrders    []AdminOrder   `json:"recentOrders"`
-	RecentActivity  []AdminEvent   `json:"recentActivity"`
+	OrdersToday    int            `json:"ordersToday"`
+	RevenueToday   int            `json:"revenueToday"`
+	OnlineCouriers int            `json:"onlineCouriers"`
+	TotalCouriers  int            `json:"totalCouriers"`
+	NewCustomers   int            `json:"newCustomers"`
+	PendingKYC     int            `json:"pendingKyc"`
+	OpenTickets    int            `json:"openTickets"`
+	OpenDisputes   int            `json:"openDisputes"`
+	WeeklyRevenue  []AdminDayAmt  `json:"weeklyRevenue"`
+	TierShare      []AdminTierCnt `json:"tierShare"`
+	RecentOrders   []AdminOrder   `json:"recentOrders"`
+	RecentActivity []AdminEvent   `json:"recentActivity"`
 }
 
 type AdminDayAmt struct {
@@ -42,35 +42,35 @@ type AdminEvent struct {
 }
 
 type AdminOrder struct {
-	ID              string     `json:"id"`
-	OrderNumber     string     `json:"orderNumber"`
-	CustomerName    string     `json:"customerName"`
-	CustomerPhone   string     `json:"customerPhone"`
-	CourierName     string     `json:"courierName"`
-	CourierPhone    string     `json:"courierPhone"`
-	CourierID       *string    `json:"courierId,omitempty"`
-	CustomerID      string     `json:"customerId"`
-	Tier            string     `json:"tier"`
-	OriginAddress   string     `json:"originAddress"`
-	DestAddress     string     `json:"destinationAddress"`
-	OriginLat       float64    `json:"originLat"`
-	OriginLng       float64    `json:"originLng"`
-	DestLat         float64    `json:"destLat"`
-	DestLng         float64    `json:"destLng"`
-	WalkingDistanceM *int      `json:"walkingDistanceM,omitempty"`
-	DeclaredWeightKg float64   `json:"declaredWeightKg"`
-	QuotedPrice     int        `json:"quotedPrice"`
-	FinalPrice      *int       `json:"finalPrice,omitempty"`
-	Status          string     `json:"status"`
-	PaymentMethod   *string    `json:"paymentMethod,omitempty"`
-	PaymentStatus   string     `json:"paymentStatus"`
-	PaymentRefID    *string    `json:"paymentRefId,omitempty"`
-	PaidBy          string     `json:"paidBy,omitempty"`
-	MatchedAt       *time.Time `json:"matchedAt,omitempty"`
-	PickedUpAt      *time.Time `json:"pickedUpAt,omitempty"`
-	DeliveredAt     *time.Time `json:"deliveredAt,omitempty"`
-	CancelledAt     *time.Time `json:"cancelledAt,omitempty"`
-	CreatedAt       time.Time  `json:"createdAt"`
+	ID               string     `json:"id"`
+	OrderNumber      string     `json:"orderNumber"`
+	CustomerName     string     `json:"customerName"`
+	CustomerPhone    string     `json:"customerPhone"`
+	CourierName      string     `json:"courierName"`
+	CourierPhone     string     `json:"courierPhone"`
+	CourierID        *string    `json:"courierId,omitempty"`
+	CustomerID       string     `json:"customerId"`
+	Tier             string     `json:"tier"`
+	OriginAddress    string     `json:"originAddress"`
+	DestAddress      string     `json:"destinationAddress"`
+	OriginLat        float64    `json:"originLat"`
+	OriginLng        float64    `json:"originLng"`
+	DestLat          float64    `json:"destLat"`
+	DestLng          float64    `json:"destLng"`
+	WalkingDistanceM *int       `json:"walkingDistanceM,omitempty"`
+	DeclaredWeightKg float64    `json:"declaredWeightKg"`
+	QuotedPrice      int        `json:"quotedPrice"`
+	FinalPrice       *int       `json:"finalPrice,omitempty"`
+	Status           string     `json:"status"`
+	PaymentMethod    *string    `json:"paymentMethod,omitempty"`
+	PaymentStatus    string     `json:"paymentStatus"`
+	PaymentRefID     *string    `json:"paymentRefId,omitempty"`
+	PaidBy           string     `json:"paidBy,omitempty"`
+	MatchedAt        *time.Time `json:"matchedAt,omitempty"`
+	PickedUpAt       *time.Time `json:"pickedUpAt,omitempty"`
+	DeliveredAt      *time.Time `json:"deliveredAt,omitempty"`
+	CancelledAt      *time.Time `json:"cancelledAt,omitempty"`
+	CreatedAt        time.Time  `json:"createdAt"`
 }
 
 const adminOrderSelect = `
@@ -264,32 +264,20 @@ func GetAdminOrder(ctx context.Context, pool *pgxpool.Pool, id string) (*AdminOr
 }
 
 func AdminCancelOrder(ctx context.Context, pool *pgxpool.Pool, id, reason string) error {
-	tag, err := pool.Exec(ctx, `
-		UPDATE orders
-		SET status='cancelled', cancelled_at=COALESCE(cancelled_at, now()),
-		    cancellation_reason=$2, updated_at=now()
-		WHERE (id=$1 OR order_number=$1)
-		  AND status NOT IN ('delivered','paid','closed','cancelled')`, id, reason)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return pgx.ErrNoRows
-	}
-	return nil
+	return CancelOpenOrder(ctx, pool, id, reason)
 }
 
 type AdminCourier struct {
-	UserID     string   `json:"userId"`
-	FullName   string   `json:"fullName"`
-	Phone      string   `json:"phone"`
-	Tier       string   `json:"tier"`
-	KycStatus  string   `json:"kycStatus"`
-	IsOnline   bool     `json:"isOnline"`
-	Rating     *float64 `json:"rating"`
-	TotalTrips int      `json:"totalTrips"`
-	Earnings   int      `json:"earnings"`
-	NationalID *string  `json:"nationalIdNumber,omitempty"`
+	UserID     string    `json:"userId"`
+	FullName   string    `json:"fullName"`
+	Phone      string    `json:"phone"`
+	Tier       string    `json:"tier"`
+	KycStatus  string    `json:"kycStatus"`
+	IsOnline   bool      `json:"isOnline"`
+	Rating     *float64  `json:"rating"`
+	TotalTrips int       `json:"totalTrips"`
+	Earnings   int       `json:"earnings"`
+	NationalID *string   `json:"nationalIdNumber,omitempty"`
 	CreatedAt  time.Time `json:"createdAt"`
 }
 
@@ -448,16 +436,16 @@ func ListAdminUsers(ctx context.Context, pool *pgxpool.Pool, role string) ([]Adm
 }
 
 type AdminPayment struct {
-	ID            string    `json:"id"`
-	Ref           string    `json:"ref"`
-	Method        string    `json:"method"`
-	Amount        int       `json:"amount"`
-	Status        string    `json:"status"`
-	CustomerName  string    `json:"customerName"`
-	CourierName   string    `json:"courierName"`
-	OrderNumber   string    `json:"orderNumber"`
-	OrderID       string    `json:"orderId"`
-	CreatedAt     time.Time `json:"createdAt"`
+	ID           string    `json:"id"`
+	Ref          string    `json:"ref"`
+	Method       string    `json:"method"`
+	Amount       int       `json:"amount"`
+	Status       string    `json:"status"`
+	CustomerName string    `json:"customerName"`
+	CourierName  string    `json:"courierName"`
+	OrderNumber  string    `json:"orderNumber"`
+	OrderID      string    `json:"orderId"`
+	CreatedAt    time.Time `json:"createdAt"`
 }
 
 func ListAdminPayments(ctx context.Context, pool *pgxpool.Pool) ([]AdminPayment, error) {
@@ -600,16 +588,16 @@ func AdminResolveDispute(ctx context.Context, pool *pgxpool.Pool, disputeID, dec
 }
 
 type AdminTicket struct {
-	ID         string    `json:"id"`
-	Subject    string    `json:"subject"`
-	Status     string    `json:"status"`
-	Priority   string    `json:"priority"`
-	UserName   string    `json:"userName"`
-	UserPhone  string    `json:"userPhone"`
-	UserID     string    `json:"userId"`
-	MsgCount   int       `json:"messageCount"`
-	CreatedAt  time.Time `json:"createdAt"`
-	UpdatedAt  time.Time `json:"updatedAt"`
+	ID        string    `json:"id"`
+	Subject   string    `json:"subject"`
+	Status    string    `json:"status"`
+	Priority  string    `json:"priority"`
+	UserName  string    `json:"userName"`
+	UserPhone string    `json:"userPhone"`
+	UserID    string    `json:"userId"`
+	MsgCount  int       `json:"messageCount"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 func ListAdminTickets(ctx context.Context, pool *pgxpool.Pool, status string) ([]AdminTicket, error) {
