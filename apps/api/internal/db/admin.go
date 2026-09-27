@@ -270,7 +270,7 @@ func GetAdminOrder(ctx context.Context, pool *pgxpool.Pool, id string) (*AdminOr
 		FROM orders o
 		JOIN users cu ON cu.id=o.customer_id
 		LEFT JOIN users co ON co.id=o.courier_id
-		WHERE o.id=$1 OR o.order_number=$1`, id))
+		WHERE o.id::text=$1 OR o.order_number=$1`, id))
 	if err != nil {
 		return nil, err
 	}
