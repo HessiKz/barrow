@@ -258,7 +258,7 @@ func neshanReverse(lat, lng float64) (*SearchResult, error) {
 
 	label := res.RouteName
 	if label == "" || strings.Contains(label, "بدون نام") {
-		label = res.FormattedAddress
+		label = strings.TrimPrefix(res.FormattedAddress, res.City+"، ")
 	}
 	return &SearchResult{
 		Label:   label,
