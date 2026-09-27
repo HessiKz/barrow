@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
 import Map from '@/components/shared/MapView';
 import { Sheet } from '@/components/shared/Sheet';
-import { PlaceSearchOverlay } from '@/components/shared/AddressSearch';
+import { PlaceMapPicker } from '@/components/courier/PlaceMapPicker';
 import { TierIcon, type TierVisual } from '@/components/icons/TierIcon';
 import { useOptionalLocation } from '@/components/geo/LocationProvider';
 import { formatToman } from '@barrow/types';
@@ -309,7 +309,7 @@ function RadarSettings({
   onSaved: (p: CourierPreferences) => void;
 }) {
   const [draft, setDraft] = useState<CourierPreferences>({ radiusM: 3000, prefOrigin: null, prefDest: null });
-  const [searching, setSearching] = useState<'origin' | 'dest' | null>(null);
+  const [picking, setPicking] = useState<'origin' | 'dest' | null>(null);
 
   useEffect(() => {
     if (open && prefs) setDraft(prefs);
@@ -361,36 +361,38 @@ function RadarSettings({
 
           <PlacePref
             title="مبدأ منتخب"
-            hint="مرکز جستجو؛ خالی بماند یعنی موقعیت فعلی خودت."
+            hint="روی نقشه انتخاب می‌شود. خالی بماند یعنی موقعیت فعلی خودت."
             empty="موقعیت فعلی من"
             kind="origin"
             place={draft.prefOrigin}
-            onEdit={() => setSearching('origin')}
+            onEdit={() => setPicking('origin')}
             onClear={() => setDraft((d) => ({ ...d, prefOrigin: null }))}
           />
           <PlacePref
             title="مقصد منتخب"
-            hint="سفارش‌هایی که به این حوالی می‌روند اول نمایش داده می‌شوند."
+            hint="روی نقشه انتخاب می‌شود. سفارش‌هایی که به این حوالی می‌روند اول می‌آیند."
             empty="بدون مقصد منتخب"
             kind="dest"
             place={draft.prefDest}
-            onEdit={() => setSearching('dest')}
+            onEdit={() => setPicking('dest')}
             onClear={() => setDraft((d) => ({ ...d, prefDest: null }))}
           />
           {save.isError ? <div className="bx-inline-error">{(save.error as Error).message}</div> : null}
         </div>
       </Sheet>
-      <PlaceSearchOverlay
-        open={searching !== null}
-        onClose={() => setSearching(null)}
-        bias={bias}
-        kind={searching ?? 'origin'}
-        placeholder={searching === 'dest' ? 'مقصد منتخب کجاست؟' : 'مبدأ منتخب کجاست؟'}
-        onPick={(r) => {
-          const place = { label: r.label, lat: r.lat, lng: r.lng };
-          setDraft((d) => (searching === 'dest' ? { ...d, prefDest: place } : { ...d, prefOrigin: place }));
-        }}
-      />
+      {picking ? (
+        <PlaceMapPicker
+          key={picking}
+          kind={picking}
+          initial={picking === 'dest' ? draft.prefDest : draft.prefOrigin}
+          bias={bias}
+          onClose={() => setPicking(null)}
+          onConfirm={(place) => {
+            setDraft((d) => (picking === 'dest' ? { ...d, prefDest: place } : { ...d, prefOrigin: place }));
+            setPicking(null);
+          }}
+        />
+      ) : null}
     </>
   );
 }
