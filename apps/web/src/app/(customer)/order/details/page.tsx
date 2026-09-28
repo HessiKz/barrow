@@ -4,7 +4,7 @@ import { useRouter } from '@/lib/motion/navigation';
 import { useEffect, useState, useMemo } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useOrderDraft } from '@/lib/store/order-draft';
-import { formatToman, fromPersianDigits, toPersianDigits } from '@barrow/types';
+import { formatToman, fromPersianDigits, quotePriceFromRule, toPersianDigits } from '@barrow/types';
 
 export default function PackageDetailsPage() {
   const router = useRouter();
@@ -42,17 +42,7 @@ export default function PackageDetailsPage() {
   });
 
   const estimatedPrice = useMemo(() => {
-    if (!pricing) return null;
-    const w = Number(weight) || 1;
-    const km = (walkingDistanceM || 0) / 1000;
-    let p = (pricing.baseFee ?? 0) + Math.round(km * (pricing.perKmRate ?? 0));
-    if (pricing.weightSurchargeThreshold != null && pricing.weightSurchargePerKg != null) {
-      if (w > pricing.weightSurchargeThreshold) {
-        p += Math.round((w - pricing.weightSurchargeThreshold) * pricing.weightSurchargePerKg);
-      }
-    }
-    if (pricing.minFee != null && p < pricing.minFee) p = pricing.minFee;
-    return p;
+    return quotePriceFromRule(pricing, walkingDistanceM || 0, Number(weight) || 1);
   }, [pricing, weight, walkingDistanceM]);
 
   const create = useMutation({

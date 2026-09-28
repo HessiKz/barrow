@@ -9,10 +9,19 @@ func TestGatewayAmountUsesQuotedPrice(t *testing.T) {
 	}
 }
 
-func TestGatewayAmountRejectsBelowMinimum(t *testing.T) {
-	if _, err := gatewayAmount(999); err == nil {
-		t.Fatal("expected error for amount below ZarinPal minimum")
+func TestGatewayAmountRoundsLooseChange(t *testing.T) {
+	got, err := gatewayAmount(45200)
+	if err != nil || got != 45000 {
+		t.Fatalf("unrounded quote must round before gateway, got=%d err=%v", got, err)
 	}
+	got, err = gatewayAmount(45600)
+	if err != nil || got != 46000 {
+		t.Fatalf("45600 → %d err=%v", got, err)
+	}
+}
+
+func TestGatewayAmountRejectsBelowMinimum(t *testing.T) {
+	// roundToman(1)=1000, so only non-positive amounts stay invalid.
 	if _, err := gatewayAmount(0); err == nil {
 		t.Fatal("expected error for zero amount")
 	}

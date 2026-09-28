@@ -12,20 +12,9 @@ import { ServicePicker } from '@/components/order/ServicePicker';
 import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
 import { useOptionalLocation } from '@/components/geo/LocationProvider';
 import { distanceMeters as metersBetween, useReverseGeocode, type SearchResult } from '@/lib/maps/search';
-import { formatToman, roundToman } from '@barrow/types';
+import { formatToman, quotePriceFromRule } from '@barrow/types';
 
 type Step = 'origin' | 'dest' | 'service';
-
-function quoteFromRule(
-  rule: { baseFee?: number; perKmRate?: number; minFee?: number | null } | null | undefined,
-  distanceM: number,
-) {
-  if (!rule?.baseFee && rule?.baseFee !== 0) return null;
-  const km = distanceM / 1000;
-  let p = (rule.baseFee ?? 0) + Math.round(km * (rule.perKmRate ?? 0));
-  if (rule.minFee != null && p < rule.minFee) p = rule.minFee;
-  return roundToman(p);
-}
 
 export default function NewOrderPage() {
   const router = useRouter();
@@ -128,7 +117,7 @@ export default function NewOrderPage() {
   const prices = useMemo(() => {
     const out: Partial<Record<Tier, number | null>> = {};
     (['four_wheel', 'hand_cart', 'two_wheel', 'on_foot'] as Tier[]).forEach((t, i) => {
-      out[t] = quoteFromRule(pricingQueries[i]?.data, distanceMeters);
+      out[t] = quotePriceFromRule(pricingQueries[i]?.data, distanceMeters);
     });
     return out;
   }, [pricingQueries, distanceMeters]);

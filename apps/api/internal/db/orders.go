@@ -37,13 +37,15 @@ func CreateOrder(ctx context.Context, pool *pgxpool.Pool, o *types.Order) error 
 		nextVal := RandomOrderNumber()
 		row := pool.QueryRow(ctx, `INSERT INTO orders
 			(order_number, customer_id, tier, origin_address, origin_lat, origin_lng,
-			 destination_address, dest_lat, dest_lng, parcel_description, declared_weight_kg,
+			 destination_address, dest_lat, dest_lng, walking_distance_m,
+			 parcel_description, declared_weight_kg,
 			 quoted_price, pricing_rule_id, status, payment_method, paid_by,
 			 recipient_name, recipient_phone)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
 			RETURNING id, order_number, status, created_at`,
 			nextVal, o.CustomerID, o.Tier, o.OriginAddress, o.OriginLat, o.OriginLng,
-			o.DestAddress, o.DestLat, o.DestLng, o.ParcelDescription, o.DeclaredWeightKg,
+			o.DestAddress, o.DestLat, o.DestLng, o.WalkingDistanceM,
+			o.ParcelDescription, o.DeclaredWeightKg,
 			o.QuotedPrice, o.PricingRuleID, "placed", o.PaymentMethod, o.PaidBy,
 			o.RecipientName, o.RecipientPhone)
 		err := row.Scan(&o.ID, &o.OrderNumber, &o.Status, &o.CreatedAt)

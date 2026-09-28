@@ -81,6 +81,14 @@ func WalkingRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Prefer Neshan so the preview distance matches CreateOrder pricing.
+	if neshanRoute, err := maps.GetWalkingRoute(oLat, oLng, dLat, dLng); err == nil {
+		writeJSON(w, 200, neshanRoute)
+		return
+	} else {
+		log.Printf("maps direction neshan: %v", err)
+	}
+
 	route, err := routing.GetWalkingRoute(oLat, oLng, dLat, dLng)
 	if err != nil {
 		writeErr(w, 502, "route failed: "+err.Error())

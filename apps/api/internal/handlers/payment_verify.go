@@ -10,10 +10,11 @@ const zarinpalMinIRT = 1000
 var errInvalidGatewayAmount = errors.New("invalid amount")
 
 func gatewayAmount(quotedPrice int) (int, error) {
-	if quotedPrice < zarinpalMinIRT {
+	amount := roundToman(quotedPrice)
+	if amount < zarinpalMinIRT {
 		return 0, errInvalidGatewayAmount
 	}
-	return quotedPrice, nil
+	return amount, nil
 }
 
 func roundToman(price int) int {

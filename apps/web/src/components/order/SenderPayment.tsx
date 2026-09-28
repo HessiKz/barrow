@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { formatToman } from '@barrow/types';
+import { formatToman, roundToman } from '@barrow/types';
 import { courierPaymentLabel, needsOnlinePayAfterAccept, needsPaymentChoice } from '@/lib/payments/labels';
 
 type PayOrder = {
@@ -21,6 +21,10 @@ export function SenderPayment({ order }: { order: PayOrder }) {
   const choice = needsPaymentChoice(order);
   const online = needsOnlinePayAfterAccept(order);
   const label = courierPaymentLabel(order);
+  const displayPrice =
+    order.quotedPrice != null && Number.isFinite(order.quotedPrice)
+      ? roundToman(order.quotedPrice)
+      : null;
 
   const payOnline = async () => {
     setError('');
@@ -65,7 +69,7 @@ export function SenderPayment({ order }: { order: PayOrder }) {
     <div style={{ marginTop: 12 }}>
       <div className="bx-row-sub" style={{ fontWeight: 800, color: 'var(--accent-600)' }}>
         {label}
-        {order.quotedPrice != null ? ` · ${formatToman(order.quotedPrice)}` : ''}
+        {displayPrice != null ? ` · ${formatToman(displayPrice)}` : ''}
       </div>
       {choice ? (
         <p className="bx-row-sub" style={{ marginTop: 8 }}>
