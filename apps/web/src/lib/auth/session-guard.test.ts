@@ -26,7 +26,7 @@ describe('decideAuthRedirect', () => {
     assert.equal(shouldRewriteRootToSenderApp('/', 'courier'), false);
     assert.equal(shouldRewriteRootToSenderApp('/', 'admin'), false);
     assert.equal(shouldRewriteRootToSenderApp('/login', null), false);
-    assert.equal(decideAuthRedirect('/', null, undefined), null);
+    assert.equal(decideAuthRedirect('/', null, undefined), '/dashboard');
   });
 
   it('lets guests explore the sender app without a login wall', () => {
@@ -47,7 +47,7 @@ describe('decideAuthRedirect', () => {
   });
 
   it('keeps a logged-in user on their own app instead of the login screens', () => {
-    assert.equal(decideAuthRedirect('/', 'customer', undefined), null);
+    assert.equal(decideAuthRedirect('/', 'customer', undefined), '/dashboard');
     assert.equal(decideAuthRedirect('/login', 'customer', undefined), '/dashboard');
     assert.equal(decideAuthRedirect('/courier-login', 'customer', undefined), '/dashboard');
     assert.equal(decideAuthRedirect('/', 'courier', undefined), '/courier');

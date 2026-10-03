@@ -1,11 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSession } from '@/lib/auth/session';
-import {
-  decideAuthRedirect,
-  requiredRoleForPath,
-  shouldRewriteRootToSenderApp,
-} from '@/lib/auth/session-guard';
+import { decideAuthRedirect, requiredRoleForPath } from '@/lib/auth/session-guard';
 
 /**
  * Hosts this app is allowed to redirect to. Anything else in X-Forwarded-Host
@@ -46,15 +42,7 @@ export async function middleware(request: NextRequest) {
   const requiredRole = requiredRoleForPath(path);
 
   const session = await getSession(request);
-  const role = session?.role ?? null;
-  if (shouldRewriteRootToSenderApp(path, role)) {
-    const dest = new URL(request.url);
-    dest.pathname = '/dashboard';
-    dest.search = request.nextUrl.search;
-    dest.hash = '';
-    return NextResponse.rewrite(dest);
-  }
-  const dest = decideAuthRedirect(path, role, requiredRole);
+  const dest = decideAuthRedirect(path, session?.role ?? null, requiredRole);
   if (!dest) return NextResponse.next();
   return NextResponse.redirect(absoluteUrl(request, dest));
 }

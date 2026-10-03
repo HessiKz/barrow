@@ -34,7 +34,7 @@ export function homeForRole(role: string | null | undefined): string | null {
   return null;
 }
 
-/** Serve the sender dashboard at `/` so the first visit is the app, not a login wall. */
+/** First paint of `/` is the sender app (middleware sends guests there). */
 export function shouldRewriteRootToSenderApp(
   pathname: string,
   role: string | null,
@@ -51,7 +51,7 @@ export function decideAuthRedirect(
   role: string | null,
   requiredRole: string | undefined,
 ): string | null {
-  if (shouldRewriteRootToSenderApp(pathname, role)) return null;
+  if (shouldRewriteRootToSenderApp(pathname, role)) return '/dashboard';
   const home = homeForRole(role);
   if (home) {
     if (role === 'admin' && pathname === '/courier-login') return ROLE_HOME.courier;
