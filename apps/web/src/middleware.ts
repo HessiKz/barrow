@@ -48,9 +48,11 @@ export async function middleware(request: NextRequest) {
   const session = await getSession(request);
   const role = session?.role ?? null;
   if (shouldRewriteRootToSenderApp(path, role)) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/dashboard';
-    return NextResponse.rewrite(url);
+    const dest = new URL(request.url);
+    dest.pathname = '/dashboard';
+    dest.search = request.nextUrl.search;
+    dest.hash = '';
+    return NextResponse.rewrite(dest);
   }
   const dest = decideAuthRedirect(path, role, requiredRole);
   if (!dest) return NextResponse.next();
