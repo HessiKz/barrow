@@ -5,9 +5,11 @@ import { Logo } from '@/components/brand/Logo';
 import { GariIcon, HandCartIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
 import { PageTransition } from '@/components/motion/PageTransition';
 import { TransitionLink } from '@/components/motion/TransitionLink';
+import { useLoginModal } from '@/components/auth/LoginModal';
 
 export default function LandingPage() {
   const [ready, setReady] = useState(false);
+  const { openLogin } = useLoginModal();
   useEffect(() => setReady(true), []);
 
   return (
@@ -39,16 +41,17 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <TransitionLink href="/login" className="bx-btn">
-          ورود فرستنده
+        <TransitionLink href="/order" className="bx-btn">
+          ارسال بار
         </TransitionLink>
+        <button type="button" className="bx-btn bx-btn-ghost" style={{ marginTop: 10, width: '100%' }} onClick={openLogin}>
+          ورود فرستنده
+        </button>
         <TransitionLink href="/courier-login" className="bx-btn bx-btn-ghost" style={{ marginTop: 10 }}>
           ورود سفیر
         </TransitionLink>
         <p className="bx-landing-foot">
-          حساب ندارید؟{' '}
-          <TransitionLink href="/login">با موبایل وارد شوید</TransitionLink>
-          {' '}تا ثبت‌نام کامل شود.
+          بدون ورود هم می‌توانید مسیر و قیمت را ببینید. برای ثبت سفارش وارد شوید.
         </p>
       </div>
 

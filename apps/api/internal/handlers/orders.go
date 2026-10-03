@@ -285,6 +285,9 @@ func GetOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	attachOrderParties(r.Context(), o, isOrderParticipant(c, o))
+	if d, err := db.GetWeightDisputeByOrder(r.Context(), dbPool(), o.ID); err == nil {
+		o.Dispute = d
+	}
 	writeJSON(w, 200, o)
 }
 
@@ -445,18 +448,26 @@ func CreateDispute(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "invalid request")
 		return
 	}
+	if body.FlaggedWeightKg <= 0 {
+		writeErr(w, 400, "وزن واقعی را وارد کنید")
+		return
+	}
 	o, err := db.GetOrder(context.Background(), dbPool(), id)
 	if err != nil {
 		writeErr(w, 404, "order not found")
 		return
 	}
-	if o.CustomerID != c.Sub {
-		writeErr(w, 403, "forbidden")
+	if !canFlagWeightMismatch(c, o) {
+		writeErr(w, 403, "فقط سفیر همین سفارش می‌تواند اختلاف وزن را اعلام کند")
 		return
 	}
-	revised, _, _ := quotePrice(o.Tier, derefInt(o.WalkingDistanceM), body.FlaggedWeightKg)
+	revised, _, err := quotePrice(o.Tier, derefInt(o.WalkingDistanceM), body.FlaggedWeightKg)
+	if err != nil {
+		writeErr(w, 500, "pricing unavailable")
+		return
+	}
 	d := &types.WeightDispute{
-		OrderID:          id,
+		OrderID:          o.ID,
 		OriginalWeightKg: o.DeclaredWeightKg,
 		FlaggedWeightKg:  body.FlaggedWeightKg,
 		OriginalPrice:    o.QuotedPrice,
@@ -464,9 +475,10 @@ func CreateDispute(w http.ResponseWriter, r *http.Request) {
 		FlaggedBy:        c.Sub,
 	}
 	if err := db.CreateDispute(context.Background(), dbPool(), d); err != nil {
-		writeErr(w, 500, "failed to create dispute")
+		writeErr(w, 409, "برای این سفارش قبلاً اختلاف ثبت شده")
 		return
 	}
+	_ = db.TransitionOrderStatus(context.Background(), dbPool(), o.ID, o.Status, "weight_dispute_pending")
 	writeJSON(w, 201, d)
 }
 
@@ -483,20 +495,30 @@ func ResolveDispute(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "invalid request")
 		return
 	}
+	decision := normalizeDisputeDecision(body.Decision)
+	if decision == "" {
+		writeErr(w, 400, "invalid decision")
+		return
+	}
 	o, err := db.GetOrder(context.Background(), dbPool(), id)
 	if err != nil {
 		writeErr(w, 404, "order not found")
 		return
 	}
-	if o.CustomerID != c.Sub {
-		writeErr(w, 403, "forbidden")
+	if !canResolveWeightMismatch(c, o) {
+		writeErr(w, 403, "فقط فرستنده می‌تواند قیمت اصلاح‌شده را تأیید یا رد کند")
 		return
 	}
-	if err := db.ResolveDispute(context.Background(), dbPool(), id, body.Decision); err != nil {
+	if err := db.ApplyCustomerDisputeDecision(context.Background(), dbPool(), o.ID, decision); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeErr(w, 409, "این اختلاف دیگر قابل بررسی نیست")
+			return
+		}
+		log.Printf("resolve dispute: %v", err)
 		writeErr(w, 500, "failed")
 		return
 	}
-	writeJSON(w, 200, map[string]string{"decision": body.Decision})
+	writeJSON(w, 200, map[string]string{"decision": decision})
 }
 
 func derefInt(v *int) int {
@@ -537,6 +559,39 @@ func canChangeOrderStatus(c *Claims, o *types.Order, next string) bool {
 		return true
 	}
 	return o.CourierID != nil && *o.CourierID == c.Sub
+}
+
+func canFlagWeightMismatch(c *Claims, o *types.Order) bool {
+	if c == nil || o == nil || c.Role != "courier" {
+		return false
+	}
+	if o.CourierID == nil || *o.CourierID != c.Sub {
+		return false
+	}
+	switch o.Status {
+	case "matched", "picked_up", "in_transit":
+		return true
+	default:
+		return false
+	}
+}
+
+func canResolveWeightMismatch(c *Claims, o *types.Order) bool {
+	if c == nil || o == nil || c.Role != "customer" {
+		return false
+	}
+	return o.CustomerID == c.Sub
+}
+
+func normalizeDisputeDecision(raw string) string {
+	switch strings.TrimSpace(strings.ToLower(raw)) {
+	case "accept", "accepted":
+		return "accepted"
+	case "reject", "rejected":
+		return "rejected"
+	default:
+		return ""
+	}
 }
 
 func orderCancelReason(c *Claims, o *types.Order) string {

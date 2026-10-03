@@ -110,6 +110,7 @@ type Order struct {
 	Sender             *OrderParty   `json:"sender,omitempty"`
 	Recipient          *OrderParty   `json:"recipient,omitempty"`
 	Courier            *OrderCourier `json:"courier,omitempty"`
+	Dispute            *WeightDispute `json:"dispute,omitempty"`
 	CreatedAt          time.Time     `json:"createdAt"`
 	UpdatedAt          time.Time     `json:"updatedAt"`
 }

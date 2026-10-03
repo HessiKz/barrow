@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useOrderDraft } from '@/lib/store/order-draft';
 import { formatToman, fromPersianDigits, quotePriceFromRule, toPersianDigits } from '@barrow/types';
+import { useLoginModal } from '@/components/auth/LoginModal';
 
 export default function PackageDetailsPage() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export default function PackageDetailsPage() {
   const [weight, setWeight] = useState(String(declaredWeightKg || 1));
   const [recvName, setRecvName] = useState(recipientName);
   const [recvPhone, setRecvPhone] = useState(recipientPhone);
+  const { requireLogin } = useLoginModal();
 
   useEffect(() => {
     if (!origin || !destination || !tier) router.replace('/order');
@@ -45,8 +47,7 @@ export default function PackageDetailsPage() {
     return quotePriceFromRule(pricing, walkingDistanceM || 0, Number(weight) || 1);
   }, [pricing, weight, walkingDistanceM]);
 
-  const create = useMutation({
-    mutationFn: async () => {
+  const postOrder = async (): Promise<{ id: string }> => {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -64,10 +65,17 @@ export default function PackageDetailsPage() {
           recipientPhone: fromPersianDigits(recvPhone).replace(/\D/g, ''),
         }),
       });
+      if (res.status === 401) {
+        const ok = await requireLogin();
+        if (!ok) throw new Error('برای ثبت سفارش وارد شوید');
+        return postOrder();
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'خطا در ثبت سفارش');
       return data as { id: string };
-    },
+    };
+  const create = useMutation({
+    mutationFn: postOrder,
     onSuccess: (data) => {
       setParcel(desc, Number(weight) || 1);
       setRecipient(recvName.trim(), fromPersianDigits(recvPhone).replace(/\D/g, ''));

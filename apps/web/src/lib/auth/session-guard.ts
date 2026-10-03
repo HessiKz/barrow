@@ -9,10 +9,6 @@ export const ROLE_HOME: Record<SessionRole, string> = {
 const AUTH_SCREENS = new Set(['/', '/login', '/courier-login']);
 
 const ROLE_PREFIXES: Array<[string, SessionRole]> = [
-  ['/dashboard', 'customer'],
-  ['/customer', 'customer'],
-  ['/register', 'customer'],
-  ['/order', 'customer'],
   ['/courier', 'courier'],
   ['/admin', 'admin'],
 ];
@@ -56,6 +52,19 @@ export function decideAuthRedirect(
     if (requiredRole && role !== requiredRole && role !== 'admin') return home;
     return null;
   }
-  if (requiredRole) return '/login';
+  if (requiredRole) {
+    if (requiredRole === 'courier') return '/courier-login';
+    return '/login';
+  }
   return null;
+}
+
+/** Home, map, and quote stay public. Account, tracking, and placing wait for a login popup. */
+export function customerActionNeedsLogin(pathname: string): boolean {
+  const bare = pathname.split('?')[0]?.split('#')[0] || '/';
+  const path = bare.length > 1 && bare.endsWith('/') ? bare.slice(0, -1) : bare;
+  if (path === '/dashboard' || path === '/order' || path === '/order/details') return false;
+  if (path.startsWith('/customer') || path === '/register') return true;
+  if (path.startsWith('/order/')) return true;
+  return false;
 }

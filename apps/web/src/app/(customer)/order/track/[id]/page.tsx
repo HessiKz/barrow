@@ -11,6 +11,7 @@ import { PackageCard, PartyCard } from '@/components/order/PartyCard';
 import { formatOrderNumber } from '@/lib/orders/contact';
 import { OrderCancelButton } from '@/components/order/OrderCancelButton';
 import { useRouter } from '@/lib/motion/navigation';
+import Link from 'next/link';
 
 function statusBadgeText(s: string) {
   const map: Record<string, string> = {
@@ -146,6 +147,12 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
           <OrderProgress status={order.status} />
 
           <SenderPayment order={order} />
+
+          {order.status === 'weight_dispute_pending' ? (
+            <Link href={`/order/dispute/${id}`} className="bx-btn" style={{ display: 'block', textAlign: 'center', marginBottom: 12 }}>
+              بررسی اختلاف وزن
+            </Link>
+          ) : null}
 
           {order.status !== 'placed' ? (
             <div className="bx-party-grid">

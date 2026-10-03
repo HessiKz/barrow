@@ -11,6 +11,7 @@ import { GariIcon, HandCartIcon, DollyIcon, WalkIcon, TierIcon } from '@/compone
 import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
 import { preloadMapAssets } from '@/lib/maps/neshan';
 import { formatOrderNumber } from '@/lib/orders/contact';
+import { useLoginModal } from '@/components/auth/LoginModal';
 
 const ACTIVE = ['placed', 'matched', 'picked_up', 'in_transit', 'weight_dispute_pending'];
 
@@ -49,18 +50,29 @@ function displayName(profile: { fullName?: string | null; phone?: string } | und
 export default function CustomerDashboard() {
   const router = useRouter();
   const setTier = useOrderDraft((s) => s.setTier);
+  const { openLogin } = useLoginModal();
   const { data: profile } = useQuery({
     queryKey: ['profile'],
-    queryFn: async () => (await fetch('/api/auth/me')).json(),
+    queryFn: async () => {
+      const r = await fetch('/api/auth/me');
+      if (!r.ok) return null;
+      return r.json();
+    },
+    retry: false,
   });
   const { data: orders } = useQuery({
     queryKey: ['orders'],
-    queryFn: async () => (await fetch('/api/orders')).json(),
+    queryFn: async () => {
+      const r = await fetch('/api/orders');
+      if (!r.ok) return [];
+      return r.json();
+    },
+    retry: false,
   });
 
   const list = Array.isArray(orders) ? orders : [];
   const active = list.find((o: { status: string }) => ACTIVE.includes(o.status));
-  const name = displayName(profile);
+  const name = profile?.fullName?.trim() ? displayName(profile) : profile?.phone ? displayName(profile) : 'مهمان';
   const recent = list.filter((o: { id: string }) => o.id !== active?.id).slice(0, 3);
 
   const startOrder = (tier?: Tier) => {
@@ -84,6 +96,11 @@ export default function CustomerDashboard() {
         right={
           <span className="bx-header-actions">
           <AdminPanelButton />
+          {!profile?.id ? (
+            <button type="button" className="bx-icon-btn" onClick={openLogin} aria-label="ورود">
+              ورود
+            </button>
+          ) : null}
           <Link href="/customer/notifications" className="bx-icon-btn" aria-label="اعلان‌ها">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
               <path d="M12 3a6 6 0 0 1 6 6c0 4 2 6 2 6H4s2-2 2-6a6 6 0 0 1 6-6z" />

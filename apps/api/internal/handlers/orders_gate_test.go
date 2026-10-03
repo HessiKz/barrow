@@ -99,6 +99,43 @@ func TestNormalizeIRMobile(t *testing.T) {
 	}
 }
 
+func TestWeightMismatchIsBetweenParties(t *testing.T) {
+	courierID := "c1"
+	o := &types.Order{CustomerID: "u1", CourierID: &courierID, Status: "picked_up"}
+	if !canFlagWeightMismatch(&Claims{Sub: "c1", Role: "courier"}, o) {
+		t.Error("assigned courier must flag a weight mismatch")
+	}
+	if canFlagWeightMismatch(&Claims{Sub: "u1", Role: "customer"}, o) {
+		t.Error("sender must not flag; the courier reports the mismatch")
+	}
+	if canFlagWeightMismatch(&Claims{Sub: "admin", Role: "admin"}, o) {
+		t.Error("admins monitor mismatches, they must not flag them")
+	}
+	if !canResolveWeightMismatch(&Claims{Sub: "u1", Role: "customer"}, o) {
+		t.Error("sender must accept or reject the new price")
+	}
+	if canResolveWeightMismatch(&Claims{Sub: "c1", Role: "courier"}, o) {
+		t.Error("courier must not decide the mismatch for the sender")
+	}
+	if canResolveWeightMismatch(&Claims{Sub: "admin", Role: "admin"}, o) {
+		t.Error("admins must not settle the mismatch")
+	}
+}
+
+func TestNormalizeDisputeDecision(t *testing.T) {
+	if got := normalizeDisputeDecision("accept"); got != "accepted" {
+		t.Fatalf("got %q", got)
+	}
+	if got := normalizeDisputeDecision("accepted"); got != "accepted" {
+		t.Fatalf("got %q", got)
+	}
+	if got := normalizeDisputeDecision("reject"); got != "rejected" {
+		t.Fatalf("got %q", got)
+	}
+	if got := normalizeDisputeDecision("nope"); got != "" {
+		t.Fatalf("invalid must be empty, got %q", got)
+	}
+}
 func TestIsCourierActor(t *testing.T) {
 	for role, want := range map[string]bool{"courier": true, "admin": true, "customer": false, "": false} {
 		if got := isCourierActor(&Claims{Role: role}); got != want {

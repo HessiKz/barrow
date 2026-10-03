@@ -2,51 +2,85 @@
 
 import { use } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatToman, toPersianDigits } from '@barrow/types';
+
+type Dispute = {
+  originalWeightKg: number;
+  flaggedWeightKg: number;
+  originalPrice: number;
+  revisedPrice: number;
+  customerDecision: string;
+};
+
+type Order = {
+  id: string;
+  declaredWeightKg: number;
+  quotedPrice: number;
+  dispute?: Dispute | null;
+};
 
 export default function DisputePage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const { id } = use(params);
+  const qc = useQueryClient();
 
-  const { data: order } = useQuery({
+  const { data: order } = useQuery<Order>({
     queryKey: ['order', id],
-    queryFn: async () => (await fetch(`/api/orders/${id}`)).json(),
+    queryFn: async () => {
+      const r = await fetch(`/api/orders/${id}`);
+      const json = await r.json();
+      if (!r.ok) throw new Error(json.error || 'سفارش پیدا نشد');
+      return json;
+    },
   });
 
-  const accept = useMutation({
-    mutationFn: async () => {
+  const decide = useMutation({
+    mutationFn: async (decision: 'accepted' | 'rejected') => {
       const res = await fetch(`/api/orders/${id}/dispute/decision`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision: 'accept' }),
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision }),
       });
-      return res.json();
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'ثبت تصمیم ناموفق بود');
+      return json;
     },
-    onSuccess: () => router.push('/customer/orders'),
+    onSuccess: (_d, decision) => {
+      void qc.invalidateQueries({ queryKey: ['order', id] });
+      router.push(decision === 'accepted' ? `/order/track/${id}` : '/customer/orders');
+    },
   });
+
+  const d = order?.dispute;
+  const originalW = d?.originalWeightKg ?? order?.declaredWeightKg ?? 0;
+  const flaggedW = d?.flaggedWeightKg ?? 0;
+  const originalP = d?.originalPrice ?? order?.quotedPrice ?? 0;
+  const revisedP = d?.revisedPrice;
 
   return (
     <>
       <div className="hdr"><button className="back" type="button" onClick={() => router.back()}>‹</button><span className="hdr-title">اختلاف وزن</span></div>
       <div className="px-5 py-4" style={{ paddingBottom: 'calc(28px + env(safe-area-inset-bottom, 0px))' }}>
         <div className="alert-card">
-          <div style={{ fontWeight: 800, marginBottom: 6 }}>⓵ سفیر اعلام کرده است که وزن واقعی بسته با وزن اعلامی شما متفاوت است.</div>
-          <p className="text-sm">برای ادامه، باید قیمت اصلاح‌شده را تأیید کنید.</p>
+          <div style={{ fontWeight: 800, marginBottom: 6 }}>سفیر اعلام کرده وزن واقعی بسته با وزن اعلامی شما متفاوت است.</div>
+          <p className="text-sm">ادمین در این اختلاف دخالت نمی‌کند. تأیید یا رد قیمت با شماست.</p>
         </div>
 
         <div className="compare">
-          <div className="compare-col"><div className="compare-col-label">وزن اعلامی</div><div className="compare-col-val">{toPersianDigits(order?.declaredWeightKg ?? 0)} کg</div></div>
-          <div className="compare-col accent"><div className="compare-col-label">وزن واقعی</div><div className="compare-col-val text-mustard">{toPersianDigits(order?.declaredWeightKg ?? 0)} کg</div></div>
+          <div className="compare-col"><div className="compare-col-label">وزن اعلامی</div><div className="compare-col-val">{toPersianDigits(originalW)} کg</div></div>
+          <div className="compare-col accent"><div className="compare-col-label">وزن واقعی</div><div className="compare-col-val text-mustard">{flaggedW ? `${toPersianDigits(flaggedW)} کg` : '—'}</div></div>
         </div>
         <div className="compare">
-          <div className="compare-col"><div className="compare-col-label">قیمت اولیه</div><div className="compare-col-val">{order ? formatToman(order.quotedPrice) : '—'}</div></div>
-          <div className="compare-col accent"><div className="compare-col-label">قیمت اصلاح‌شده</div><div className="compare-col-val text-mustard">—</div></div>
+          <div className="compare-col"><div className="compare-col-label">قیمت اولیه</div><div className="compare-col-val">{formatToman(originalP)}</div></div>
+          <div className="compare-col accent"><div className="compare-col-label">قیمت اصلاح‌شده</div><div className="compare-col-val text-mustard">{revisedP != null ? formatToman(revisedP) : '—'}</div></div>
         </div>
 
         <p className="text-center text-sm" style={{ margin: '18px 0' }}>آیا با قیمت جدید موافق هستید؟</p>
+        {decide.isError ? <p className="text-sm" style={{ color: 'var(--danger)' }}>{(decide.error as Error).message}</p> : null}
         <div className="flex gap-2">
-          <button className="btn-primary" onClick={() => accept.mutate()} style={{ flex: 1 }}>تأیید و ادامه</button>
-          <button className="btn-outline danger">لغو سفارش</button>
+          <button className="btn-primary" type="button" disabled={decide.isPending || !d} onClick={() => decide.mutate('accepted')} style={{ flex: 1 }}>تأیید و ادامه</button>
+          <button className="btn-outline danger" type="button" disabled={decide.isPending || !d} onClick={() => decide.mutate('rejected')}>لغو سفارش</button>
         </div>
         <div className="text-xs text-center" style={{ marginTop: 12 }}>در صورت لغو، سفیر به محل اولیه باز خواهد گشت.</div>
       </div>

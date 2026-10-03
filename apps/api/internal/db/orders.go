@@ -160,11 +160,57 @@ func ListCustomerOrders(ctx context.Context, pool *pgxpool.Pool, customerID stri
 }
 
 func CreateDispute(ctx context.Context, pool *pgxpool.Pool, d *types.WeightDispute) error {
-	_, err := pool.Exec(ctx, `INSERT INTO weight_disputes
+	row := pool.QueryRow(ctx, `INSERT INTO weight_disputes
 		(order_id, original_weight_kg, flagged_weight_kg, original_price, revised_price, flagged_by)
-		VALUES ($1,$2,$3,$4,$5,$6)`,
+		VALUES ($1,$2,$3,$4,$5,$6)
+		RETURNING id, customer_decision, created_at`,
 		d.OrderID, d.OriginalWeightKg, d.FlaggedWeightKg, d.OriginalPrice, d.RevisedPrice, d.FlaggedBy)
-	return err
+	return row.Scan(&d.ID, &d.CustomerDecision, &d.CreatedAt)
+}
+
+func GetWeightDisputeByOrder(ctx context.Context, pool *pgxpool.Pool, orderID string) (*types.WeightDispute, error) {
+	row := pool.QueryRow(ctx, `SELECT id, order_id, original_weight_kg::float8, flagged_weight_kg::float8,
+		original_price::int, revised_price::int, customer_decision, flagged_by, created_at, decided_at
+		FROM weight_disputes WHERE order_id::text=$1 OR order_id=(SELECT id FROM orders WHERE order_number=$1)
+		ORDER BY created_at DESC LIMIT 1`, orderID)
+	d := &types.WeightDispute{}
+	err := row.Scan(&d.ID, &d.OrderID, &d.OriginalWeightKg, &d.FlaggedWeightKg, &d.OriginalPrice, &d.RevisedPrice,
+		&d.CustomerDecision, &d.FlaggedBy, &d.CreatedAt, &d.DecidedAt)
+	if err != nil {
+		return nil, err
+	}
+	return d, nil
+}
+
+func ApplyCustomerDisputeDecision(ctx context.Context, pool *pgxpool.Pool, orderID, decision string) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	var oid string
+	var revised int
+	err = tx.QueryRow(ctx, `SELECT d.order_id, d.revised_price::int
+		FROM weight_disputes d
+		JOIN orders o ON o.id=d.order_id
+		WHERE (o.id::text=$1 OR o.order_number=$1) AND d.customer_decision='pending'`, orderID).
+		Scan(&oid, &revised)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE weight_disputes SET customer_decision=$1, decided_at=now() WHERE order_id=$2 AND customer_decision='pending'`, decision, oid); err != nil {
+		return err
+	}
+	if decision == "accepted" {
+		if _, err := tx.Exec(ctx, `UPDATE orders SET final_price=$1, status='picked_up', updated_at=now() WHERE id=$2 AND status='weight_dispute_pending'`, revised, oid); err != nil {
+			return err
+		}
+	} else {
+		if _, err := tx.Exec(ctx, `UPDATE orders SET status='cancelled', cancelled_at=COALESCE(cancelled_at, now()), cancellation_reason='رد قیمت اصلاح‌شده توسط فرستنده', updated_at=now() WHERE id=$1 AND status='weight_dispute_pending'`, oid); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 func ResolveDispute(ctx context.Context, pool *pgxpool.Pool, orderID string, decision string) error {

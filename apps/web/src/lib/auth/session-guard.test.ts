@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { decideAuthRedirect, requiredRoleForPath } from './session-guard.ts';
+import { decideAuthRedirect, requiredRoleForPath, customerActionNeedsLogin } from './session-guard.ts';
 
 describe('decideAuthRedirect', () => {
   it('does not treat courier login as a protected courier page', () => {
@@ -16,9 +16,20 @@ describe('decideAuthRedirect', () => {
     assert.equal(decideAuthRedirect('/courier-login', null, undefined), null);
   });
 
-  it('sends logged-out visitors to login for protected screens', () => {
-    assert.equal(decideAuthRedirect('/dashboard', null, 'customer'), '/login');
-    assert.equal(decideAuthRedirect('/courier', null, 'courier'), '/login');
+  it('lets guests explore the sender app without a login wall', () => {
+    assert.equal(requiredRoleForPath('/dashboard'), undefined);
+    assert.equal(requiredRoleForPath('/order'), undefined);
+    assert.equal(requiredRoleForPath('/order/details'), undefined);
+    assert.equal(requiredRoleForPath('/customer/orders'), undefined);
+    assert.equal(requiredRoleForPath('/register'), undefined);
+    assert.equal(decideAuthRedirect('/dashboard', null, undefined), null);
+    assert.equal(decideAuthRedirect('/order', null, undefined), null);
+    assert.equal(decideAuthRedirect('/customer/wallet', null, undefined), null);
+  });
+
+  it('keeps courier login as its own page instead of the sender login', () => {
+    assert.equal(decideAuthRedirect('/courier', null, 'courier'), '/courier-login');
+    assert.equal(decideAuthRedirect('/courier/radar', null, 'courier'), '/courier-login');
     assert.equal(decideAuthRedirect('/admin', null, 'admin'), '/login');
   });
 
@@ -50,5 +61,15 @@ describe('decideAuthRedirect', () => {
     assert.equal(decideAuthRedirect('/courier/radar', 'admin', 'courier'), null);
     assert.equal(decideAuthRedirect('/login', 'admin', undefined), '/dashboard');
     assert.equal(decideAuthRedirect('/courier-login', 'admin', undefined), '/courier');
+  });
+
+  it('flags account and live-order screens as login-gated actions', () => {
+    assert.equal(customerActionNeedsLogin('/dashboard'), false);
+    assert.equal(customerActionNeedsLogin('/order'), false);
+    assert.equal(customerActionNeedsLogin('/order/details'), false);
+    assert.equal(customerActionNeedsLogin('/customer/orders'), true);
+    assert.equal(customerActionNeedsLogin('/order/placed'), true);
+    assert.equal(customerActionNeedsLogin('/order/track/abc'), true);
+    assert.equal(customerActionNeedsLogin('/register'), true);
   });
 });

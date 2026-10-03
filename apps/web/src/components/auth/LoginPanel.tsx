@@ -19,7 +19,15 @@ function onlyDigits(value: string) {
     .replace(/[^0-9]/g, '');
 }
 
-export function LoginPanel({ variant }: { variant: Variant }) {
+export function LoginPanel({
+  variant,
+  presentation = 'page',
+  onComplete,
+}: {
+  variant: Variant;
+  presentation?: 'page' | 'modal';
+  onComplete?: () => void | Promise<void>;
+}) {
   const isCourier = variant === 'courier';
   const [method, setMethod] = useState<Method>('sms');
   const [step, setStep] = useState<Step>('form');
@@ -96,10 +104,15 @@ export function LoginPanel({ variant }: { variant: Variant }) {
       const me = await (await fetch('/api/auth/me')).json();
       if (!me?.fullName) {
         router.replace('/register');
+        await onComplete?.();
         return;
       }
     } catch {
       /* ignore */
+    }
+    if (onComplete) {
+      await onComplete();
+      return;
     }
     router.replace('/dashboard');
   };
@@ -259,11 +272,11 @@ export function LoginPanel({ variant }: { variant: Variant }) {
         {step === 'form' ? (
           <>
             <div className="bx-auth-brand">
-              <Logo size={116} />
+              <Logo size={presentation === 'modal' ? 88 : 116} />
               <div className="bx-auth-brand-name">بارو</div>
               <div className="bx-auth-brand-tag">{tag}</div>
             </div>
-            <h1 className="bx-auth-title">{title}</h1>
+            <h1 className="bx-auth-title" id={presentation === 'modal' ? 'bx-login-dialog-title' : undefined}>{title}</h1>
             <div className="bx-auth-modes" role="tablist" aria-label="روش ورود">
               <button
                 type="button"

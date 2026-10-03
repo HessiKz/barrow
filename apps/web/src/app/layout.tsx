@@ -5,6 +5,7 @@ import { FullscreenToggle } from '@/components/FullscreenToggle';
 import { InstallBanner } from '@/components/pwa/InstallBanner';
 import { MotionProvider } from '@/components/motion/MotionProvider';
 import { AppLocationGate } from '@/components/geo/LocationProvider';
+import { LoginModalProvider } from '@/components/auth/LoginModal';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -57,7 +58,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans antialiased" style={{ background: 'var(--cream-50)', color: 'var(--ink-900)' }}>
         <MotionProvider>
           <InstallBanner />
-          <AppLocationGate>{children}</AppLocationGate>
+          <LoginModalProvider>
+            <AppLocationGate>{children}</AppLocationGate>
+          </LoginModalProvider>
         </MotionProvider>
         <ThemePicker />
         <FullscreenToggle />

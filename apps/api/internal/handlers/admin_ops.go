@@ -206,27 +206,7 @@ func AdminDecideDispute(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireAdmin(w, r); !ok {
 		return
 	}
-	var body struct {
-		Decision string `json:"decision"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeErr(w, 400, "invalid request")
-		return
-	}
-	if body.Decision != "accepted" && body.Decision != "rejected" {
-		writeErr(w, 400, "invalid decision")
-		return
-	}
-	if err := db.AdminResolveDispute(r.Context(), dbPool(), chi.URLParam(r, "id"), body.Decision); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, 409, "این اختلاف دیگر قابل بررسی نیست")
-			return
-		}
-		log.Printf("admin dispute: %v", err)
-		writeErr(w, 500, "update failed")
-		return
-	}
-	writeJSON(w, 200, map[string]any{"ok": true})
+	writeErr(w, http.StatusForbidden, "اختلاف وزن را فرستنده و سفیر بین خود حل می‌کنند. پنل ادمین فقط برای پایش است.")
 }
 
 func AdminListTickets(w http.ResponseWriter, r *http.Request) {
