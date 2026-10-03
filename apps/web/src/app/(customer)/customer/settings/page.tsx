@@ -18,7 +18,7 @@ export default function SettingsPage() {
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
-    router.replace('/login');
+    router.replace('/dashboard');
   };
 
   return (

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { decideAuthRedirect, requiredRoleForPath, customerActionNeedsLogin } from './session-guard.ts';
+import {
+  decideAuthRedirect,
+  requiredRoleForPath,
+  customerActionNeedsLogin,
+  shouldRewriteRootToSenderApp,
+} from './session-guard.ts';
 
 describe('decideAuthRedirect', () => {
   it('does not treat courier login as a protected courier page', () => {
@@ -11,9 +16,17 @@ describe('decideAuthRedirect', () => {
   });
 
   it('lets logged-out visitors stay on public screens', () => {
-    assert.equal(decideAuthRedirect('/', null, undefined), null);
     assert.equal(decideAuthRedirect('/login', null, undefined), null);
     assert.equal(decideAuthRedirect('/courier-login', null, undefined), null);
+  });
+
+  it('opens the sender app on the first visit instead of a login wall', () => {
+    assert.equal(shouldRewriteRootToSenderApp('/', null), true);
+    assert.equal(shouldRewriteRootToSenderApp('/', 'customer'), true);
+    assert.equal(shouldRewriteRootToSenderApp('/', 'courier'), false);
+    assert.equal(shouldRewriteRootToSenderApp('/', 'admin'), false);
+    assert.equal(shouldRewriteRootToSenderApp('/login', null), false);
+    assert.equal(decideAuthRedirect('/', null, undefined), null);
   });
 
   it('lets guests explore the sender app without a login wall', () => {
@@ -34,7 +47,7 @@ describe('decideAuthRedirect', () => {
   });
 
   it('keeps a logged-in user on their own app instead of the login screens', () => {
-    assert.equal(decideAuthRedirect('/', 'customer', undefined), '/dashboard');
+    assert.equal(decideAuthRedirect('/', 'customer', undefined), null);
     assert.equal(decideAuthRedirect('/login', 'customer', undefined), '/dashboard');
     assert.equal(decideAuthRedirect('/courier-login', 'customer', undefined), '/dashboard');
     assert.equal(decideAuthRedirect('/', 'courier', undefined), '/courier');
@@ -65,6 +78,7 @@ describe('decideAuthRedirect', () => {
 
   it('flags account and live-order screens as login-gated actions', () => {
     assert.equal(customerActionNeedsLogin('/dashboard'), false);
+    assert.equal(customerActionNeedsLogin('/'), false);
     assert.equal(customerActionNeedsLogin('/order'), false);
     assert.equal(customerActionNeedsLogin('/order/details'), false);
     assert.equal(customerActionNeedsLogin('/customer/orders'), true);

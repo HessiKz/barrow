@@ -97,9 +97,14 @@ export default function CustomerDashboard() {
           <span className="bx-header-actions">
           <AdminPanelButton />
           {!profile?.id ? (
-            <button type="button" className="bx-icon-btn" onClick={openLogin} aria-label="ورود">
-              ورود
-            </button>
+            <>
+              <Link href="/courier-login" className="bx-icon-btn" aria-label="ورود سفیر">
+                سفیر
+              </Link>
+              <button type="button" className="bx-icon-btn" onClick={openLogin} aria-label="ورود">
+                ورود
+              </button>
+            </>
           ) : null}
           <Link href="/customer/notifications" className="bx-icon-btn" aria-label="اعلان‌ها">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">

@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSession } from '@/lib/auth/session';
-import { decideAuthRedirect, requiredRoleForPath } from '@/lib/auth/session-guard';
+import {
+  decideAuthRedirect,
+  requiredRoleForPath,
+  shouldRewriteRootToSenderApp,
+} from '@/lib/auth/session-guard';
 
 /**
  * Hosts this app is allowed to redirect to. Anything else in X-Forwarded-Host
@@ -42,7 +46,13 @@ export async function middleware(request: NextRequest) {
   const requiredRole = requiredRoleForPath(path);
 
   const session = await getSession(request);
-  const dest = decideAuthRedirect(path, session?.role ?? null, requiredRole);
+  const role = session?.role ?? null;
+  if (shouldRewriteRootToSenderApp(path, role)) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/dashboard';
+    return NextResponse.rewrite(url);
+  }
+  const dest = decideAuthRedirect(path, role, requiredRole);
   if (!dest) return NextResponse.next();
   return NextResponse.redirect(absoluteUrl(request, dest));
 }
@@ -52,9 +62,12 @@ export const config = {
     '/',
     '/login',
     '/courier-login',
+    '/dashboard',
     '/dashboard/:path*',
     '/customer/:path*',
+    '/order',
     '/order/:path*',
+    '/register',
     '/register/:path*',
     '/courier/:path*',
     '/admin/:path*',

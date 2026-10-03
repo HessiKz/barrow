@@ -6,7 +6,7 @@ export const ROLE_HOME: Record<SessionRole, string> = {
   admin: '/admin',
 };
 
-const AUTH_SCREENS = new Set(['/', '/login', '/courier-login']);
+const AUTH_SCREENS = new Set(['/login', '/courier-login']);
 
 const ROLE_PREFIXES: Array<[string, SessionRole]> = [
   ['/courier', 'courier'],
@@ -34,6 +34,14 @@ export function homeForRole(role: string | null | undefined): string | null {
   return null;
 }
 
+/** Serve the sender dashboard at `/` so the first visit is the app, not a login wall. */
+export function shouldRewriteRootToSenderApp(
+  pathname: string,
+  role: string | null,
+): boolean {
+  return pathname === '/' && (role == null || role === 'customer');
+}
+
 /**
  * Where middleware should send this request, or null to continue.
  * A valid session never redirects to /login — wrong-role visits go home.
@@ -43,11 +51,12 @@ export function decideAuthRedirect(
   role: string | null,
   requiredRole: string | undefined,
 ): string | null {
+  if (shouldRewriteRootToSenderApp(pathname, role)) return null;
   const home = homeForRole(role);
   if (home) {
     if (role === 'admin' && pathname === '/courier-login') return ROLE_HOME.courier;
     if (role === 'admin' && pathname === '/login') return ROLE_HOME.customer;
-    if (AUTH_SCREENS.has(pathname)) return home;
+    if (pathname === '/' || AUTH_SCREENS.has(pathname)) return home;
     // Admins operate every panel (they skip courier KYC server-side).
     if (requiredRole && role !== requiredRole && role !== 'admin') return home;
     return null;
