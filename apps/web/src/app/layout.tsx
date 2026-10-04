@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { ThemePicker } from '@/components/theme/ThemePicker';
 import { FullscreenToggle } from '@/components/FullscreenToggle';
 import { InstallBanner } from '@/components/pwa/InstallBanner';
+import { QueryProvider } from '@/components/providers/QueryProvider';
 import { MotionProvider } from '@/components/motion/MotionProvider';
 import { AppLocationGate } from '@/components/geo/LocationProvider';
 import { LoginModalProvider } from '@/components/auth/LoginModal';
@@ -56,12 +57,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="font-sans antialiased" style={{ background: 'var(--cream-50)', color: 'var(--ink-900)' }}>
+        <QueryProvider>
         <MotionProvider>
           <InstallBanner />
           <LoginModalProvider>
             <AppLocationGate>{children}</AppLocationGate>
           </LoginModalProvider>
         </MotionProvider>
+        </QueryProvider>
         <ThemePicker />
         <FullscreenToggle />
       </body>

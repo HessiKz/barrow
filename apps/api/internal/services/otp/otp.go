@@ -73,17 +73,17 @@ func (s *MemoryStore) Verify(phone, code, purpose string) (*entry, error) {
 			continue
 		}
 		if time.Now().After(e.Expires) {
-			return nil, fmt.Errorf("code expired")
+			return nil, fmt.Errorf("کد منقضی شده. دوباره ارسال کنید")
 		}
 		if e.Attempts >= MaxAttempts {
-			return nil, fmt.Errorf("max attempts")
+			return nil, fmt.Errorf("تعداد تلاش بیش از حد است. کمی بعد دوباره تلاش کنید")
 		}
 		if e.Code != code {
 			e.Attempts++
-			return nil, fmt.Errorf("wrong code")
+			return nil, fmt.Errorf("کد تأیید نادرست است")
 		}
 		e.Consumed = true
 		return e, nil
 	}
-	return nil, fmt.Errorf("no pending code")
+	return nil, fmt.Errorf("ابتدا کد تأیید را درخواست کنید")
 }

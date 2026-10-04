@@ -10,6 +10,18 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+func TestRequestOTPInvalidPhoneIsPersian(t *testing.T) {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/otp/request", strings.NewReader(`{"phone":"123","purpose":"login"}`))
+	RequestOTP(rec, req)
+	if rec.Code != 400 {
+		t.Fatalf("code=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "موبایل") {
+		t.Fatalf("expected persian phone error, got %s", rec.Body.String())
+	}
+}
+
 func TestRequestOTPDevSucceedsWithoutSmsir(t *testing.T) {
 	t.Setenv("SMS_IR_API_KEY", "")
 	t.Setenv("OTP_DISABLE_RATE", "1")

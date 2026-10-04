@@ -1,8 +1,9 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
 import { PasswordCard } from '@/components/auth/PasswordCard';
+import { logoutAndRefresh } from '@/lib/auth/session-sync';
 
 function formatPhone(p: string) {
   if (p?.length === 11) return p.slice(0, 4) + '...' + p.slice(-4);
@@ -11,13 +12,14 @@ function formatPhone(p: string) {
 
 export default function CourierSettings() {
   const router = useRouter();
+  const qc = useQueryClient();
   const { data: user } = useQuery({
     queryKey: ['auth-me'],
     queryFn: async () => (await fetch('/api/auth/me')).json(),
   });
   const initial = user?.phone?.[0] || 'پ';
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await logoutAndRefresh(qc);
     router.push('/courier-login');
   };
 

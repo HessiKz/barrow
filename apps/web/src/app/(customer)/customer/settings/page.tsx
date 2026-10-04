@@ -2,22 +2,24 @@
 
 import Link from 'next/link';
 import { useRouter } from '@/lib/motion/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { toPersianDigits } from '@barrow/types';
 import { PasswordCard } from '@/components/auth/PasswordCard';
 import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
 import { ProfilePhotoButton } from '@/components/account/ProfilePhotoButton';
+import { logoutAndRefresh } from '@/lib/auth/session-sync';
 
 export default function SettingsPage() {
   const router = useRouter();
+  const qc = useQueryClient();
   const { data: user } = useQuery({
     queryKey: ['auth-me'],
     queryFn: async () => (await fetch('/api/auth/me')).json(),
   });
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await logoutAndRefresh(qc);
     router.replace('/dashboard');
   };
 

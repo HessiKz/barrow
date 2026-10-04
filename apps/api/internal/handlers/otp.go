@@ -45,29 +45,29 @@ func writeErr(w http.ResponseWriter, status int, msg string) {
 
 func RequestOTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeErr(w, 405, "method not allowed")
+		writeErr(w, 405, "این درخواست مجاز نیست")
 		return
 	}
 
 	var body otpRequest
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeErr(w, 400, "invalid request")
+		writeErr(w, 400, "درخواست نامعتبر است")
 		return
 	}
 
 	if !phoneRE.MatchString(body.Phone) {
-		writeErr(w, 400, "invalid phone number")
+		writeErr(w, 400, "شماره موبایل معتبر نیست")
 		return
 	}
 
 	if body.Purpose != "registration" && body.Purpose != "login" && body.Purpose != "guardian_consent" {
-		writeErr(w, 400, "purpose must be registration, login, or guardian_consent")
+		writeErr(w, 400, "نوع درخواست نامعتبر است")
 		return
 	}
 
 	count := otp.DefaultStore.GetRecentCount(body.Phone, time.Now().Add(-1*time.Hour))
 	if os.Getenv("OTP_DISABLE_RATE") != "1" && count >= 3 {
-		writeErr(w, 429, "too many requests")
+		writeErr(w, 429, "دفعات ارسال کد بیش از حد است. کمی بعد دوباره تلاش کنید")
 		return
 	}
 
@@ -92,13 +92,13 @@ func RequestOTP(w http.ResponseWriter, r *http.Request) {
 
 func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeErr(w, 405, "method not allowed")
+		writeErr(w, 405, "این درخواست مجاز نیست")
 		return
 	}
 
 	var body otpVerify
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeErr(w, 400, "invalid request")
+		writeErr(w, 400, "درخواست نامعتبر است")
 		return
 	}
 
@@ -107,7 +107,7 @@ func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 		role = "customer"
 	}
 	if role != "customer" && role != "courier" {
-		writeErr(w, 400, "invalid role")
+		writeErr(w, 400, "نقش نامعتبر است")
 		return
 	}
 
@@ -133,7 +133,7 @@ func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 	userID, err := db.GetOrCreateUserByPhone(context.Background(), db.Pool, body.Phone, role)
 	if err != nil {
 		log.Printf("user creation failed: %v", err)
-		writeErr(w, 500, "user creation failed")
+		writeErr(w, 500, "ساخت حساب ناموفق بود. دوباره تلاش کنید")
 		return
 	}
 
@@ -164,7 +164,7 @@ func issueToken(w http.ResponseWriter, userID, phone, role string) {
 	})
 	tokenString, err := token.SignedString([]byte(secret))
 	if err != nil {
-		writeErr(w, 500, "token generation failed")
+		writeErr(w, 500, "ورود انجام نشد. دوباره تلاش کنید")
 		return
 	}
 

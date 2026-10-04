@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { SERVICE_UNAVAILABLE_FA } from '@/lib/i18n/user-error';
 import { proxyToApi } from '@/lib/server/proxy';
 
 export async function GET() {
@@ -7,6 +8,6 @@ export async function GET() {
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {
-    return NextResponse.json({ error: 'Service unavailable' }, { status: 503 });
+    return NextResponse.json({ error: SERVICE_UNAVAILABLE_FA }, { status: 503 });
   }
 }

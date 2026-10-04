@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
@@ -10,6 +10,7 @@ import { TierIcon, type TierVisual } from '@/components/icons/TierIcon';
 import { kycLabel, kycTone, useMe } from '@/lib/auth/me';
 import { ProfilePhotoButton } from '@/components/account/ProfilePhotoButton';
 import { listVehicles, tierLabel } from '@/lib/courier/vehicles';
+import { logoutAndRefresh } from '@/lib/auth/session-sync';
 
 type CourierProfileResponse = {
   tier?: string;
@@ -35,6 +36,7 @@ function maskId(id?: string | null) {
 
 export default function CourierProfile() {
   const router = useRouter();
+  const qc = useQueryClient();
   const { data: me } = useMe();
   const { data: courier } = useQuery({
     queryKey: ['courier-profile'],
@@ -57,7 +59,7 @@ export default function CourierProfile() {
     : '—';
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await logoutAndRefresh(qc);
     router.push('/courier-login');
   };
 

@@ -12,6 +12,7 @@ import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
 import { preloadMapAssets } from '@/lib/maps/neshan';
 import { formatOrderNumber } from '@/lib/orders/contact';
 import { useLoginModal } from '@/components/auth/LoginModal';
+import { ME_QUERY_KEY } from '@/lib/auth/me';
 
 const ACTIVE = ['placed', 'matched', 'picked_up', 'in_transit', 'weight_dispute_pending'];
 
@@ -52,7 +53,7 @@ export default function CustomerDashboard() {
   const setTier = useOrderDraft((s) => s.setTier);
   const { openLogin } = useLoginModal();
   const { data: profile } = useQuery({
-    queryKey: ['profile'],
+    queryKey: ME_QUERY_KEY,
     queryFn: async () => {
       const r = await fetch('/api/auth/me');
       if (!r.ok) return null;

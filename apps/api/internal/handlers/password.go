@@ -51,7 +51,7 @@ func issuedRoleForPasswordLogin(requested, userRole string) (string, string) {
 
 func PasswordLogin(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeErr(w, 405, "method not allowed")
+		writeErr(w, 405, "این درخواست مجاز نیست")
 		return
 	}
 	var body struct {
@@ -60,7 +60,7 @@ func PasswordLogin(w http.ResponseWriter, r *http.Request) {
 		Role     string `json:"role"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeErr(w, 400, "invalid request")
+		writeErr(w, 400, "درخواست نامعتبر است")
 		return
 	}
 	if !phoneRE.MatchString(body.Phone) {
@@ -101,7 +101,7 @@ func PasswordLogin(w http.ResponseWriter, r *http.Request) {
 
 func SetPassword(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPut && r.Method != http.MethodPost {
-		writeErr(w, 405, "method not allowed")
+		writeErr(w, 405, "این درخواست مجاز نیست")
 		return
 	}
 	c, ok := requireAuth(w, r)
@@ -113,7 +113,7 @@ func SetPassword(w http.ResponseWriter, r *http.Request) {
 		CurrentPassword string `json:"currentPassword"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeErr(w, 400, "invalid request")
+		writeErr(w, 400, "درخواست نامعتبر است")
 		return
 	}
 	hash, err := hashPassword(body.Password)

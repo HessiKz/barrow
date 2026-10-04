@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { SERVICE_UNAVAILABLE_FA } from '@/lib/i18n/user-error';
 import { SignJWT, jwtVerify, decodeJwt } from 'jose';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:8080';
@@ -61,6 +62,6 @@ export async function POST(request: Request) {
     });
     return response;
   } catch {
-    return NextResponse.json({ error: 'Service unavailable' }, { status: 503 });
+    return NextResponse.json({ error: SERVICE_UNAVAILABLE_FA }, { status: 503 });
   }
 }

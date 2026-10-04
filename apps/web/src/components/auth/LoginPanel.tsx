@@ -1,11 +1,14 @@
 'use client';
 
 import { useRouter } from '@/lib/motion/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { fromPersianDigits, toPersianDigits } from '@barrow/types';
 import { Logo } from '@/components/brand/Logo';
 import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
 import { StepTransition } from '@/components/motion/StepTransition';
+import { refreshAuthQueries } from '@/lib/auth/session-sync';
+import { userErrorFa } from '@/lib/i18n/user-error';
 
 type Variant = 'customer' | 'courier';
 type Method = 'sms' | 'password';
@@ -40,6 +43,7 @@ export function LoginPanel({
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const submitting = useRef(false);
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const title = isCourier ? 'ورود سفیران بارو' : 'ورود به بارو';
   const tag = isCourier ? 'ورود سفیر' : 'ورود فرستنده';
@@ -71,6 +75,7 @@ export function LoginPanel({
   }) => {
     if (isCourier) {
       if (data?.user?.role === 'admin') {
+        await refreshAuthQueries(queryClient);
         router.replace('/courier');
         return;
       }
@@ -97,12 +102,14 @@ export function LoginPanel({
           courier = null;
         }
       }
+      await refreshAuthQueries(queryClient);
       router.replace(courierPostLoginPath(courier));
       return;
     }
     try {
       const me = await (await fetch('/api/auth/me')).json();
       if (!me?.fullName) {
+        await refreshAuthQueries(queryClient);
         router.replace('/register');
         await onComplete?.();
         return;
@@ -110,6 +117,7 @@ export function LoginPanel({
     } catch {
       /* ignore */
     }
+    await refreshAuthQueries(queryClient);
     if (onComplete) {
       await onComplete();
       return;
@@ -136,7 +144,7 @@ export function LoginPanel({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'خطا در ارسال کد');
+        setError(userErrorFa(data.error ?? 'خطا در ارسال کد'));
         return;
       }
       setCode('');
@@ -172,7 +180,7 @@ export function LoginPanel({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'ورود ناموفق بود');
+        setError(userErrorFa(data.error ?? 'ورود ناموفق بود'));
         submitting.current = false;
         return;
       }
@@ -204,7 +212,7 @@ export function LoginPanel({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'کد نادرست است');
+        setError(userErrorFa(data.error ?? 'کد نادرست است'));
         submitting.current = false;
         return;
       }

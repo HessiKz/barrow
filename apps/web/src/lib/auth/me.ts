@@ -33,7 +33,7 @@ export const ME_QUERY_KEY = ['auth-me'] as const;
 export async function fetchMe(): Promise<Me> {
   const res = await fetch('/api/auth/me');
   const data = (await res.json()) as Me & { error?: string };
-  if (!res.ok) throw new Error(data.error ?? 'profile unavailable');
+  if (!res.ok) throw new Error(data.error ?? 'بارگذاری حساب ناموفق بود');
   return data;
 }
 

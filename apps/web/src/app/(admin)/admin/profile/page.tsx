@@ -1,18 +1,20 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
 import { PasswordCard } from '@/components/auth/PasswordCard';
+import { logoutAndRefresh } from '@/lib/auth/session-sync';
 
 export default function Profile() {
   const router = useRouter();
+  const qc = useQueryClient();
   const { data: user } = useQuery({
     queryKey: ['auth-me'],
     queryFn: async () => (await fetch('/api/auth/me')).json(),
   });
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await logoutAndRefresh(qc);
     router.replace('/login');
   };
 
