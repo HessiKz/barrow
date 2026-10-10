@@ -8,6 +8,7 @@ import { OrderContactBar } from '@/components/order/OrderChat';
 import { formatOrderNumber } from '@/lib/orders/contact';
 import { OrderCancelButton } from '@/components/order/OrderCancelButton';
 import { useRouter } from '@/lib/motion/navigation';
+import { useOrderDraft } from '@/lib/store/order-draft';
 
 export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -113,7 +114,32 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             </div>
           ))}
         </div>
-        <button style={{ width: '100%', padding: 14, background: 'var(--cream-50)', color: 'var(--ink-900)', border: '1px solid var(--accent-600)', fontSize: '.9rem', fontWeight: 700, borderRadius: 8, cursor: 'pointer', fontFamily: 'Vazirmatn', marginBottom: 8 }}>سفارش مجدد</button>
+        <button
+          type="button"
+          style={{ width: '100%', padding: 14, background: 'var(--cream-50)', color: 'var(--ink-900)', border: '1px solid var(--accent-600)', fontSize: '.9rem', fontWeight: 700, borderRadius: 8, cursor: 'pointer', fontFamily: 'Vazirmatn', marginBottom: 8 }}
+          onClick={() => {
+            const draft = useOrderDraft.getState();
+            draft.setOrigin({
+              label: order.originAddress,
+              address: order.originAddress,
+              lat: order.originLat,
+              lng: order.originLng,
+            });
+            draft.setDestination({
+              label: order.destinationAddress,
+              address: order.destinationAddress,
+              lat: order.destLat,
+              lng: order.destLng,
+            });
+            if (order.tier) draft.setTier(order.tier);
+            draft.setParcel(order.parcelDescription || '', order.declaredWeightKg || 1);
+            draft.setRecipient(order.recipient?.name || order.recipientName || '', order.recipient?.phone || order.recipientPhone || '');
+            if (order.walkingDistanceM) draft.setWalkingDistanceM(order.walkingDistanceM);
+            router.push('/order');
+          }}
+        >
+          سفارش مجدد
+        </button>
         <OrderCancelButton
           orderId={id}
           status={order.status}

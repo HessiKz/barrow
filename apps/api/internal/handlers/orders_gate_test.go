@@ -105,6 +105,16 @@ func TestWeightMismatchIsBetweenParties(t *testing.T) {
 	if !canFlagWeightMismatch(&Claims{Sub: "c1", Role: "courier"}, o) {
 		t.Error("assigned courier must flag a weight mismatch")
 	}
+	inTransit := *o
+	inTransit.Status = "in_transit"
+	if !canFlagWeightMismatch(&Claims{Sub: "c1", Role: "courier"}, &inTransit) {
+		t.Error("assigned courier must flag after pickup / in transit")
+	}
+	matched := *o
+	matched.Status = "matched"
+	if !canFlagWeightMismatch(&Claims{Sub: "c1", Role: "courier"}, &matched) {
+		t.Error("assigned courier must flag before pickup")
+	}
 	if canFlagWeightMismatch(&Claims{Sub: "u1", Role: "customer"}, o) {
 		t.Error("sender must not flag; the courier reports the mismatch")
 	}

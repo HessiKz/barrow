@@ -130,6 +130,49 @@ func postZarinpal(url string, payload []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+func zarinpalTopup(w http.ResponseWriter, userID string, rawAmount int, merchant string) {
+	amount, err := gatewayAmount(rawAmount)
+	if err != nil {
+		writeErr(w, 400, "مبلغ شارژ نامعتبر است")
+		return
+	}
+	payload := zarinpalRequestPayload(
+		merchant,
+		amount,
+		zarinpalCallbackURL(""),
+		"شارژ کیف پول بارو",
+	)
+	raw, err := postZarinpal(zarinpalRequestURL(), payload)
+	if err != nil {
+		log.Printf("zarinpal topup request error: %v", err)
+		writeErr(w, 502, "payment gateway unavailable")
+		return
+	}
+	authority, code, err := parseZarinpalRequestBody(raw)
+	if err != nil {
+		writeErr(w, 502, "invalid gateway response")
+		return
+	}
+	if code != 100 || authority == "" {
+		log.Printf("zarinpal topup rejected code=%d", code)
+		writeErr(w, 400, fmt.Sprintf("payment error: status %d", code))
+		return
+	}
+	ctx := context.Background()
+	if err := db.CancelPendingTopups(ctx, db.Pool, userID); err != nil {
+		log.Printf("cancel pending topups: %v", err)
+	}
+	if err := db.InsertTopupPayment(ctx, db.Pool, userID, authority, amount); err != nil {
+		log.Printf("insert topup payment: %v", err)
+		writeErr(w, 500, "ثبت پرداخت ناموفق بود")
+		return
+	}
+	writeJSON(w, 200, map[string]any{
+		"authority":  authority,
+		"paymentUrl": zarinpalStartPayURL(authority),
+	})
+}
+
 func ZarinpalRequest(w http.ResponseWriter, r *http.Request) {
 	c, ok := requireAuth(w, r)
 	if !ok {
@@ -150,12 +193,18 @@ func ZarinpalRequest(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "invalid request")
 		return
 	}
-	if strings.TrimSpace(body.OrderID) == "" {
-		writeErr(w, 400, "missing order")
+	intent, err := parsePayIntent(body.OrderID, body.Amount)
+	if err != nil {
+		writeErr(w, 400, "مبلغ یا سفارش نامعتبر است")
 		return
 	}
 
 	ctx := context.Background()
+	if intent == payIntentTopup {
+		zarinpalTopup(w, c.Sub, body.Amount, merchant)
+		return
+	}
+
 	order, err := db.GetOrder(ctx, db.Pool, body.OrderID)
 	if err != nil {
 		writeErr(w, 404, "سفارش یافت نشد")
@@ -269,14 +318,19 @@ func ZarinpalVerify(w http.ResponseWriter, r *http.Request) {
 
 	ctx := context.Background()
 	payment, orderID, amount, paymentStatus, storedRef := loadVerifyTarget(ctx, authority)
-	if orderID == "" {
+	if payment == nil && orderID == "" {
 		log.Printf("order not found for authority")
 		writeJSON(w, 200, map[string]any{"status": "error", "message": "سفارش یافت نشد"})
 		return
 	}
+	isTopup := payment != nil && payment.Purpose == "wallet_topup"
 
 	switch decideVerifyBeforeGateway(status, paymentStatus) {
 	case verifyAlreadyPaid:
+		if isTopup {
+			writeJSON(w, 200, map[string]any{"status": "success", "refId": storedRef, "message": "شارژ کیف پول موفق"})
+			return
+		}
 		if err := db.MarkOrderPaid(ctx, db.Pool, orderID, paidPaymentRef(authority, storedRef)); err != nil {
 			log.Printf("heal paid order: %v", err)
 		}
@@ -288,8 +342,10 @@ func ZarinpalVerify(w http.ResponseWriter, r *http.Request) {
 				log.Printf("cancel payment: %v", err)
 			}
 		}
-		if err := db.MarkOrderPaymentFailed(ctx, db.Pool, orderID); err != nil {
-			log.Printf("fail order payment: %v", err)
+		if !isTopup && orderID != "" {
+			if err := db.MarkOrderPaymentFailed(ctx, db.Pool, orderID); err != nil {
+				log.Printf("fail order payment: %v", err)
+			}
 		}
 		writeJSON(w, 200, map[string]any{"status": "cancelled", "message": "پرداخت لغو شد"})
 		return
@@ -324,6 +380,17 @@ func ZarinpalVerify(w http.ResponseWriter, r *http.Request) {
 				log.Printf("mark payment verified: %v", err)
 			}
 		}
+		if isTopup {
+			if payment != nil && payment.UserID != "" {
+				if err := db.CreditWalletOnce(ctx, db.Pool, payment.UserID, amount, "شارژ کیف پول", authority); err != nil {
+					log.Printf("credit wallet: %v", err)
+					writeJSON(w, 200, map[string]any{"status": "error", "message": "شارژ کیف پول ثبت نشد"})
+					return
+				}
+			}
+			writeJSON(w, 200, map[string]any{"status": "success", "refId": refID, "message": "شارژ کیف پول موفق"})
+			return
+		}
 		if err := db.MarkOrderPaid(ctx, db.Pool, orderID, paidPaymentRef(authority, refID)); err != nil {
 			log.Printf("mark paid: %v", err)
 		}
@@ -335,8 +402,10 @@ func ZarinpalVerify(w http.ResponseWriter, r *http.Request) {
 			log.Printf("fail payment: %v", err)
 		}
 	}
-	if err := db.MarkOrderPaymentFailed(ctx, db.Pool, orderID); err != nil {
-		log.Printf("fail order payment: %v", err)
+	if !isTopup && orderID != "" {
+		if err := db.MarkOrderPaymentFailed(ctx, db.Pool, orderID); err != nil {
+			log.Printf("fail order payment: %v", err)
+		}
 	}
 	writeJSON(w, 200, map[string]any{"status": "failed", "message": "پرداخت ناموفق"})
 }

@@ -20,6 +20,11 @@ export function isCourierActiveStatus(status: string | null | undefined): boolea
   return COURIER_ACTIVE_STATUSES.includes(status as CourierActiveStatus);
 }
 
+/** Courier can report a weight mismatch until the parcel is delivered. */
+export function canCourierReportWeight(status: string | null | undefined): boolean {
+  return status === 'matched' || status === 'picked_up' || status === 'in_transit';
+}
+
 export function findCourierActiveOrder(
   orders: unknown,
 ): CourierOrderLike | null {

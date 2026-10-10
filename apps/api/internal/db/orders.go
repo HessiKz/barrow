@@ -67,7 +67,7 @@ func TransitionOrderStatus(ctx context.Context, pool *pgxpool.Pool, orderID, fro
 		"matched":                {"picked_up": true, "weight_dispute_pending": true, "cancelled": true},
 		"picked_up":              {"in_transit": true, "weight_dispute_pending": true, "cancelled": true},
 		"weight_dispute_pending": {"in_transit": true, "cancelled": true, "picked_up": true},
-		"in_transit":             {"delivered": true, "cancelled": true},
+		"in_transit":             {"delivered": true, "weight_dispute_pending": true, "cancelled": true},
 	}
 	if !allowed[from][to] {
 		return pgx.ErrNoRows

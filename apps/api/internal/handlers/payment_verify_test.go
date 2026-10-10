@@ -102,6 +102,38 @@ func TestPaidUpdateKeepsAuthority(t *testing.T) {
 	}
 }
 
+func TestParsePayIntentTopupWithoutOrder(t *testing.T) {
+	got, err := parsePayIntent("", 20000)
+	if err != nil || got != payIntentTopup {
+		t.Fatalf("top-up intent got=%q err=%v", got, err)
+	}
+	got, err = parsePayIntent("order-1", 0)
+	if err != nil || got != payIntentOrder {
+		t.Fatalf("order intent got=%q err=%v", got, err)
+	}
+	if _, err := parsePayIntent("", 0); err == nil {
+		t.Fatal("empty order and amount must fail")
+	}
+}
+
+func TestCanPayOrderWithWallet(t *testing.T) {
+	if canPayOrderWithWallet("placed", "pending", "sender") {
+		t.Fatal("wallet pay is only after a courier accepts")
+	}
+	if !canPayOrderWithWallet("matched", "pending", "sender") {
+		t.Fatal("sender may pay with wallet after accept")
+	}
+	if !canPayOrderWithWallet("in_transit", "pending", "sender") {
+		t.Fatal("late wallet pay is still allowed")
+	}
+	if canPayOrderWithWallet("matched", "pending", "recipient") {
+		t.Fatal("recipient does not pay from the sender wallet")
+	}
+	if canPayOrderWithWallet("matched", "paid", "sender") {
+		t.Fatal("already paid must not debit again")
+	}
+}
+
 func TestNormalizeCreatePaymentMethod(t *testing.T) {
 	if got := normalizeCreatePaymentMethod("online"); got == nil || *got != "online" {
 		t.Fatal("online must persist at create time")

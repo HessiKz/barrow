@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatToman, roundToman } from '@barrow/types';
-import { courierPaymentLabel, needsOnlinePayAfterAccept, needsPaymentChoice } from '@/lib/payments/labels';
+import { courierPaymentLabel, needsOnlinePayAfterAccept, needsPaymentChoice, needsWalletPayAfterAccept } from '@/lib/payments/labels';
 
 type PayOrder = {
   id: string;
@@ -17,9 +17,10 @@ type PayOrder = {
 export function SenderPayment({ order }: { order: PayOrder }) {
   const queryClient = useQueryClient();
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState<'online' | 'cash' | null>(null);
+  const [busy, setBusy] = useState<'online' | 'cash' | 'wallet' | null>(null);
   const choice = needsPaymentChoice(order);
   const online = needsOnlinePayAfterAccept(order);
+  const walletPay = needsWalletPayAfterAccept(order);
   const label = courierPaymentLabel(order);
   const displayPrice =
     order.quotedPrice != null && Number.isFinite(order.quotedPrice)
@@ -42,6 +43,26 @@ export function SenderPayment({ order }: { order: PayOrder }) {
       window.location.href = data.paymentUrl;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'پرداخت ناموفق بود');
+      setBusy(null);
+    }
+  };
+
+  const payWallet = async () => {
+    setError('');
+    setBusy('wallet');
+    try {
+      const r = await fetch(`/api/orders/${order.id}/payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentMethod: 'wallet' }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error ?? 'پرداخت از کیف پول ناموفق بود');
+      await queryClient.invalidateQueries({ queryKey: ['order', order.id] });
+      await queryClient.invalidateQueries({ queryKey: ['wallet'] });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'پرداخت از کیف پول ناموفق بود');
+    } finally {
       setBusy(null);
     }
   };
@@ -85,6 +106,17 @@ export function SenderPayment({ order }: { order: PayOrder }) {
           onClick={payOnline}
         >
           {busy === 'online' ? 'در حال اتصال به درگاه…' : 'پرداخت آنلاین'}
+        </button>
+      ) : null}
+      {walletPay ? (
+        <button
+          type="button"
+          className="bx-btn bx-btn-ghost"
+          style={{ width: '100%', marginTop: 8, minHeight: 46 }}
+          disabled={busy != null}
+          onClick={() => void payWallet()}
+        >
+          {busy === 'wallet' ? 'در حال برداشت از کیف پول…' : 'پرداخت از کیف پول'}
         </button>
       ) : null}
       {choice ? (

@@ -216,6 +216,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 
       const href = resolveHref(anchor);
       if (!href) return;
+      if (busyRef.current) return;
 
       const nextPath = normalizePath(href.split('?')[0] || href);
       const currPath = normalizePath(pathnameRef.current);

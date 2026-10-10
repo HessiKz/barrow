@@ -123,8 +123,8 @@ export function LoginModalProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         ref={overlayRef}
-        className="bx-login-overlay"
-        style={{ visibility: 'hidden', pointerEvents: 'none' }}
+        className={open ? 'bx-login-overlay is-open' : 'bx-login-overlay'}
+        style={{ visibility: open ? 'visible' : 'hidden', pointerEvents: open ? 'auto' : 'none' }}
         onClick={(e) => {
           if (e.target === e.currentTarget) {
             closeLogin(false);
@@ -163,6 +163,10 @@ export function LoginModalProvider({ children }: { children: ReactNode }) {
           padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
           background: color-mix(in srgb, var(--ink-900) 46%, transparent);
           backdrop-filter: blur(10px);
+          pointer-events: none;
+        }
+        .bx-login-overlay.is-open {
+          pointer-events: auto;
         }
         .bx-login-sheet {
           width: min(430px, 100%);

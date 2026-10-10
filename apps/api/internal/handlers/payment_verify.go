@@ -7,7 +7,37 @@ import (
 
 const zarinpalMinIRT = 1000
 
+const (
+	payIntentOrder = "order"
+	payIntentTopup = "topup"
+)
+
 var errInvalidGatewayAmount = errors.New("invalid amount")
+
+func parsePayIntent(orderID string, amount int) (string, error) {
+	if strings.TrimSpace(orderID) != "" {
+		return payIntentOrder, nil
+	}
+	if amount >= zarinpalMinIRT {
+		return payIntentTopup, nil
+	}
+	return "", errInvalidGatewayAmount
+}
+
+func canPayOrderWithWallet(status, paymentStatus, paidBy string) bool {
+	if paymentStatus == "paid" || paymentStatus == "verified" {
+		return false
+	}
+	if normalizePaidBy(paidBy) != "sender" {
+		return false
+	}
+	switch status {
+	case "matched", "picked_up", "weight_dispute_pending", "in_transit":
+		return true
+	default:
+		return false
+	}
+}
 
 func gatewayAmount(quotedPrice int) (int, error) {
 	amount := roundToman(quotedPrice)
@@ -70,6 +100,9 @@ func courierPaymentLabel(method *string, status, paidBy string) string {
 	}
 	if method != nil && *method == "online" {
 		return "در انتظار پرداخت آنلاین (" + who + ")"
+	}
+	if method != nil && *method == "wallet" {
+		return "پرداخت از کیف پول (" + who + ")"
 	}
 	if method != nil && *method == "cash" {
 		return "نقدی هنگام تحویل (" + who + ")"

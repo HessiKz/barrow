@@ -10,6 +10,9 @@ export function courierPaymentLabel(input: {
   if (input.paymentMethod === 'online') {
     return `در انتظار پرداخت آنلاین (${who})`;
   }
+  if (input.paymentMethod === 'wallet') {
+    return `پرداخت از کیف پول (${who})`;
+  }
   if (input.paymentMethod === 'cash') {
     return `نقدی هنگام تحویل (${who})`;
   }
@@ -40,5 +43,18 @@ export function needsOnlinePayAfterAccept(input: {
   if (input.paymentStatus === 'paid') return false;
   if (input.paymentMethod !== 'online') return false;
   if (input.paidBy === 'recipient') return false;
+  return PAY_AFTER_ACCEPT.has(input.status ?? '');
+}
+
+/** Sender can settle with wallet after accept, unless cash was already chosen. */
+export function needsWalletPayAfterAccept(input: {
+  status?: string | null;
+  paymentMethod?: string | null;
+  paymentStatus?: string | null;
+  paidBy?: string | null;
+}): boolean {
+  if (input.paymentStatus === 'paid') return false;
+  if (input.paidBy === 'recipient') return false;
+  if (input.paymentMethod === 'cash') return false;
   return PAY_AFTER_ACCEPT.has(input.status ?? '');
 }

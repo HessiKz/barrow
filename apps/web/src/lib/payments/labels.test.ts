@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { courierPaymentLabel, needsOnlinePayAfterAccept, needsPaymentChoice } from '../payments/labels.ts';
+import { courierPaymentLabel, needsOnlinePayAfterAccept, needsPaymentChoice, needsWalletPayAfterAccept } from '../payments/labels.ts';
 
 describe('courierPaymentLabel', () => {
   it('shows paid clearly', () => {
@@ -31,5 +31,16 @@ describe('needsOnlinePayAfterAccept', () => {
     assert.equal(needsOnlinePayAfterAccept({ status: 'matched', paymentMethod: 'online', paymentStatus: 'pending', paidBy: 'sender' }), true);
     assert.equal(needsOnlinePayAfterAccept({ status: 'matched', paymentMethod: 'online', paymentStatus: 'paid', paidBy: 'sender' }), false);
     assert.equal(needsOnlinePayAfterAccept({ status: 'matched', paymentMethod: 'online', paymentStatus: 'pending', paidBy: 'recipient' }), false);
+  });
+});
+
+describe('needsWalletPayAfterAccept', () => {
+  it('offers wallet after accept when the sender still owes', () => {
+    assert.equal(needsWalletPayAfterAccept({ status: 'placed', paymentStatus: 'pending', paidBy: 'sender' }), false);
+    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentStatus: 'pending', paidBy: 'sender' }), true);
+    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentMethod: 'wallet', paymentStatus: 'pending', paidBy: 'sender' }), true);
+    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentMethod: 'cash', paymentStatus: 'pending', paidBy: 'sender' }), false);
+    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentStatus: 'paid', paidBy: 'sender' }), false);
+    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentStatus: 'pending', paidBy: 'recipient' }), false);
   });
 });

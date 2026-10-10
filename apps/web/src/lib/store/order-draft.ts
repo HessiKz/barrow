@@ -45,7 +45,7 @@ export const useOrderDraft = create<Draft>((set) => ({
   setPaidBy: (paidBy) =>
     set((s) => ({
       paidBy,
-      paymentMethod: paidBy === 'recipient' ? 'cash' : s.paymentMethod === 'wallet' ? 'online' : s.paymentMethod,
+      paymentMethod: paidBy === 'recipient' ? 'cash' : s.paymentMethod,
     })),
   setOrderId: (orderId) => set({ orderId }),
   setWalkingDistanceM: (walkingDistanceM) => set({ walkingDistanceM }),

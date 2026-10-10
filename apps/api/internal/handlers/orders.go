@@ -474,11 +474,26 @@ func CreateDispute(w http.ResponseWriter, r *http.Request) {
 		RevisedPrice:     revised,
 		FlaggedBy:        c.Sub,
 	}
-	if err := db.CreateDispute(context.Background(), dbPool(), d); err != nil {
-		writeErr(w, 409, "برای این سفارش قبلاً اختلاف ثبت شده")
+	ctx := context.Background()
+	if err := db.CreateDispute(ctx, dbPool(), d); err != nil {
+		existing, gerr := db.GetWeightDisputeByOrder(ctx, dbPool(), o.ID)
+		if gerr != nil || existing == nil {
+			writeErr(w, 409, "برای این سفارش قبلاً اختلاف ثبت شده")
+			return
+		}
+		if o.Status != "weight_dispute_pending" {
+			if terr := db.TransitionOrderStatus(ctx, dbPool(), o.ID, o.Status, "weight_dispute_pending"); terr != nil {
+				writeErr(w, 409, "برای این سفارش قبلاً اختلاف ثبت شده")
+				return
+			}
+		}
+		writeJSON(w, 200, existing)
 		return
 	}
-	_ = db.TransitionOrderStatus(context.Background(), dbPool(), o.ID, o.Status, "weight_dispute_pending")
+	if err := db.TransitionOrderStatus(ctx, dbPool(), o.ID, o.Status, "weight_dispute_pending"); err != nil {
+		writeErr(w, 409, "در این مرحله نمی‌توان اختلاف وزن اعلام کرد")
+		return
+	}
 	writeJSON(w, 201, d)
 }
 
@@ -801,8 +816,9 @@ func ChooseOrderPayment(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "invalid request")
 		return
 	}
-	if body.PaymentMethod != "cash" {
-		writeErr(w, 400, "فقط پرداخت نقدی از اینجا ثبت می‌شود")
+	method := strings.ToLower(strings.TrimSpace(body.PaymentMethod))
+	if method != "cash" && method != "wallet" {
+		writeErr(w, 400, "روش پرداخت نامعتبر است")
 		return
 	}
 	ctx := context.Background()
@@ -819,19 +835,25 @@ func ChooseOrderPayment(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 409, "این سفارش قبلاً پرداخت شده")
 		return
 	}
-	switch o.Status {
-	case "matched", "picked_up", "weight_dispute_pending", "in_transit":
-	default:
+	if !canPayOrderWithWallet(o.Status, o.PaymentStatus, o.PaidBy) {
 		writeErr(w, 409, "پرداخت پس از قبول سفیر انجام می‌شود")
 		return
 	}
-	if normalizePaidBy(o.PaidBy) != "sender" {
-		writeErr(w, 409, "گیرنده هزینه را نقدی می‌دهد")
+	if method == "cash" {
+		if err := db.SetCashPayment(ctx, dbPool(), id, c.Sub); err != nil {
+			writeErr(w, 409, "ثبت پرداخت نقدی ممکن نیست")
+			return
+		}
+		writeJSON(w, 200, map[string]string{"paymentMethod": "cash", "paidBy": "sender"})
 		return
 	}
-	if err := db.SetCashPayment(ctx, dbPool(), id, c.Sub); err != nil {
-		writeErr(w, 409, "ثبت پرداخت نقدی ممکن نیست")
+	if err := db.PayOrderFromWallet(ctx, dbPool(), o); err != nil {
+		if errors.Is(err, db.ErrInsufficientWallet) {
+			writeErr(w, 409, "موجودی کیف پول کافی نیست")
+			return
+		}
+		writeErr(w, 409, "پرداخت از کیف پول ممکن نیست")
 		return
 	}
-	writeJSON(w, 200, map[string]string{"paymentMethod": "cash", "paidBy": "sender"})
+	writeJSON(w, 200, map[string]string{"paymentMethod": "wallet", "paidBy": "sender", "paymentStatus": "paid"})
 }

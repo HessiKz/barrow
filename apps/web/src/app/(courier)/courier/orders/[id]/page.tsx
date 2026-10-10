@@ -17,6 +17,7 @@ import { OrderCancelButton } from '@/components/order/OrderCancelButton';
 import { useRouter } from '@/lib/motion/navigation';
 import { courierPaymentLabel } from '@/lib/payments/labels';
 import {
+  canCourierReportWeight,
   courierNavTarget,
   courierStatusLabel,
   isCourierActiveStatus,
@@ -263,23 +264,24 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
 
       <div className="bx-courier-order-footer">
         {order.status === 'matched' ? (
-          <>
-            <HoldConfirmButton
-              label="بسته را تحویل گرفتم — ۲ ثانیه نگه دار"
-              holdingLabel="همان‌طور نگه دار…"
-              doneLabel="ثبت شد"
-              holdMs={2000}
-              disabled={advance.isPending}
-              onConfirm={() => advance.mutate('picked_up')}
-            />
-            <Link
-              href={`/courier/orders/${id}/dispute`}
-              className="bx-btn bx-btn-ghost"
-              style={{ textAlign: 'center', textDecoration: 'none' }}
-            >
-              اعلام اختلاف وزن
-            </Link>
-          </>
+          <HoldConfirmButton
+            label="بسته را تحویل گرفتم — ۲ ثانیه نگه دار"
+            holdingLabel="همان‌طور نگه دار…"
+            doneLabel="ثبت شد"
+            holdMs={2000}
+            disabled={advance.isPending}
+            onConfirm={() => advance.mutate('picked_up')}
+          />
+        ) : null}
+
+        {canCourierReportWeight(order.status) ? (
+          <Link
+            href={`/courier/orders/${id}/dispute`}
+            className="bx-btn bx-btn-ghost"
+            style={{ textAlign: 'center', textDecoration: 'none' }}
+          >
+            اعلام اختلاف وزن
+          </Link>
         ) : null}
 
         {order.status === 'picked_up' || order.status === 'weight_dispute_pending' ? (
