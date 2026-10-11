@@ -38,6 +38,7 @@ export function LoginPanel({
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  const [referralCode, setReferralCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -208,6 +209,7 @@ export function LoginPanel({
           code: finalCode,
           purpose: 'login',
           ...(isCourier ? { role: 'courier' } : {}),
+          ...(referralCode.trim() ? { referralCode: referralCode.trim() } : {}),
         }),
       });
       const data = await res.json();
@@ -372,6 +374,19 @@ export function LoginPanel({
               </b>{' '}
               را وارد کنید.
             </p>
+            <label className="bx-auth-label" htmlFor={`${variant}-referral`}>
+              کد معرف (اختیاری)
+            </label>
+            <input
+              id={`${variant}-referral`}
+              className="bx-auth-input"
+              type="text"
+              autoComplete="off"
+              placeholder="اگر کسی دعوتتان کرده"
+              value={referralCode}
+              onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+              style={{ direction: 'ltr', textAlign: 'center', letterSpacing: '.08em', marginBottom: 12 }}
+            />
             <div className="bx-auth-otp">
               {Array.from({ length: DIGITS }).map((_, i) => (
                 <input

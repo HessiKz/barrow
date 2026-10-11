@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
 import { PasswordCard } from '@/components/auth/PasswordCard';
 import { logoutAndRefresh } from '@/lib/auth/session-sync';
+import { ReferralCard } from '@/components/account/ReferralCard';
 
 function formatPhone(p: string) {
   if (p?.length === 11) return p.slice(0, 4) + '...' + p.slice(-4);
@@ -40,6 +41,9 @@ export default function CourierSettings() {
       </div>
       <div style={{ padding: '16px 20px 0' }}>
         <PasswordCard hasPassword={!!user?.hasPassword} />
+        <div style={{ marginTop: 12 }}>
+          <ReferralCard />
+        </div>
       </div>
       <div className="settings-section">
         <div className="settings-section-title">اعلان‌ها</div>

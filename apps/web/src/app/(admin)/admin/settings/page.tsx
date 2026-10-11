@@ -10,6 +10,11 @@ const FIELDS: { key: string; label: string; kind: 'text' | 'bool' }[] = [
   { key: 'max_kyc_retries', label: 'حداکثر تلاش مجدد احراز هویت', kind: 'text' },
   { key: 'default_commission_pct', label: 'درصد کارمزد پیش‌فرض', kind: 'text' },
   { key: 'maintenance_mode', label: 'حالت تعمیر (سفارش جدید ثبت نمی‌شود)', kind: 'bool' },
+  { key: 'referral_enabled', label: 'فعال بودن کد معرف', kind: 'bool' },
+  { key: 'referral_customer_referrer_toman', label: 'پاداش معرف فرستنده (تومان)', kind: 'text' },
+  { key: 'referral_customer_invitee_toman', label: 'هدیه فرستندهٔ دعوت‌شده (تومان)', kind: 'text' },
+  { key: 'referral_courier_referrer_toman', label: 'پاداش معرف سفیر (تومان)', kind: 'text' },
+  { key: 'referral_courier_invitee_toman', label: 'هدیه سفیر دعوت‌شده (تومان)', kind: 'text' },
 ];
 
 export default function Settings() {

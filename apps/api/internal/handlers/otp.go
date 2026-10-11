@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/barrow/api/internal/db"
@@ -27,10 +28,11 @@ type otpRequest struct {
 }
 
 type otpVerify struct {
-	Phone   string `json:"phone"`
-	Code    string `json:"code"`
-	Purpose string `json:"purpose"`
-	Role    string `json:"role"`
+	Phone        string `json:"phone"`
+	Code         string `json:"code"`
+	Purpose      string `json:"purpose"`
+	Role         string `json:"role"`
+	ReferralCode string `json:"referralCode"`
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -139,6 +141,11 @@ func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 
 	if role == "courier" {
 		_ = db.EnsureCourierRole(context.Background(), db.Pool, userID)
+	}
+	if strings.TrimSpace(body.ReferralCode) != "" {
+		if aerr := tryApplyReferral(context.Background(), userID, role, body.ReferralCode); aerr != nil {
+			log.Printf("referral apply skipped: %v", aerr)
+		}
 	}
 
 	issuedRole := role

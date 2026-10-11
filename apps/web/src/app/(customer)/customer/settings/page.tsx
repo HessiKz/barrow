@@ -9,6 +9,7 @@ import { PasswordCard } from '@/components/auth/PasswordCard';
 import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
 import { ProfilePhotoButton } from '@/components/account/ProfilePhotoButton';
 import { logoutAndRefresh } from '@/lib/auth/session-sync';
+import { ReferralCard } from '@/components/account/ReferralCard';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -39,6 +40,7 @@ export default function SettingsPage() {
         </div>
 
         <PasswordCard hasPassword={!!user?.hasPassword} />
+        <ReferralCard />
 
         <div className="bx-list">
           <Link href="/customer/support" className="bx-row">

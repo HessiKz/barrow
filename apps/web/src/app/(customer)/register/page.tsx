@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from '@/lib/motion/navigation';
 import { useState } from 'react';
 import { Logo } from '@/components/brand/Logo';
+import { ReferralCard } from '@/components/account/ReferralCard';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -70,6 +71,7 @@ export default function RegisterPage() {
         </div>
 
         {error ? <div className="bx-auth-error">{error}</div> : null}
+        <ReferralCard />
 
         <label className="bx-auth-label" htmlFor="reg-name">
           نام و نام خانوادگی
