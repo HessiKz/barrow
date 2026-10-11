@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { formatToman, toPersianDigits } from '@barrow/types';
+import { formatOrderFare, formatToman, toPersianDigits } from '@barrow/types';
 import { relativeTimeFa } from '@/lib/courier/orders';
 import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
 import { ORDER_STATUS_FA, TIER_FA, badgeClass } from '@/lib/admin/labels';
@@ -104,7 +104,7 @@ export default function AdminDashboard() {
                     <td className="num"><Link href={`/admin/orders/${o.id}`}>{toPersianDigits(o.orderNumber)}</Link></td>
                     <td>{o.customerName}</td>
                     <td>{TIER_FA[o.tier] || o.tier}</td>
-                    <td className="num">{formatToman(o.quotedPrice)}</td>
+                    <td className="num">{formatOrderFare(o)}</td>
                     <td><span className={`badge ${badgeClass(o.status)}`}>{ORDER_STATUS_FA[o.status] || o.status}</span></td>
                   </tr>
                 ))}

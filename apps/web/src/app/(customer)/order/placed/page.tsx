@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useOrderDraft } from '@/lib/store/order-draft';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
-import { formatToman } from '@barrow/types';
+import { formatOrderFare } from '@barrow/types';
 import { formatOrderNumber } from '@/lib/orders/contact';
 import { OrderCancelButton } from '@/components/order/OrderCancelButton';
 
@@ -84,7 +84,7 @@ export default function OrderPlacedPage() {
             ['نوع سفیر', order?.tier === 'four_wheel' ? 'گاری' : order?.tier === 'hand_cart' ? 'چرخ‌دستی' : order?.tier === 'two_wheel' ? 'دوچرخه' : 'پیاده'],
             ['مسافت', order?.walkingDistanceM ? `${Math.round(order.walkingDistanceM / 10) / 100} کیلومتر` : '—'],
             ['وزن', order?.declaredWeightKg ? `${order.declaredWeightKg} کیلوگرم` : '—'],
-            ['مجموع', order ? formatToman(order.quotedPrice) : '—'],
+            ['مجموع', order ? formatOrderFare(order) : '—'],
           ].map(([k, v]) => (
             <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--cream-200)', fontSize: '0.86rem' }}>
               <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>{k}</span>

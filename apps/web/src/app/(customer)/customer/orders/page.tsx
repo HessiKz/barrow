@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { AdBanner } from '@/components/ads/AdBanner';
 import { GariIcon, HandCartIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
-import { formatToman, formatJalaliFull, toPersianDigits } from '@barrow/types';
+import { formatJalaliFull, formatOrderFare, toPersianDigits } from '@barrow/types';
 
 type Filter = 'all' | 'active' | 'done' | 'cancelled';
 
@@ -109,7 +109,7 @@ export default function OrdersHistoryPage() {
                   <div className="bx-row-meta">
                     <span className={`bx-badge ${badge.cls}`}>{badge.label}</span>
                     <div className="bx-price" style={{ marginTop: 6 }}>
-                      {formatToman(o.quotedPrice)}
+                      {formatOrderFare(o)}
                     </div>
                   </div>
                 </Link>

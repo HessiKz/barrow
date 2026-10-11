@@ -1,7 +1,7 @@
 'use client';
 import { use } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { formatToman, formatJalaliFull } from '@barrow/types';
+import { formatJalaliFull, formatOrderFare } from '@barrow/types';
 import { SenderPayment } from '@/components/order/SenderPayment';
 import { PackageCard, PartyCard } from '@/components/order/PartyCard';
 import { OrderContactBar } from '@/components/order/OrderChat';
@@ -55,7 +55,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const payments = [
     { label: 'روش پرداخت', value: paymentLabels[order.paymentMethod || ''] || '—' },
     { label: 'پرداخت‌کننده', value: order.paidBy === 'recipient' ? 'گیرنده' : 'فرستنده' },
-    { label: 'مبلغ', value: formatToman(order.finalPrice || order.quotedPrice), accent: true },
+    { label: 'مبلغ', value: formatOrderFare(order), accent: true },
     { label: 'وضعیت', value: paymentStatusLabels[order.paymentStatus] || order.paymentStatus || '—' },
   ];
 

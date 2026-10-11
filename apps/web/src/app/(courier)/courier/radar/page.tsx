@@ -9,7 +9,7 @@ import { Sheet } from '@/components/shared/Sheet';
 import { PlaceMapPicker } from '@/components/courier/PlaceMapPicker';
 import { TierIcon, type TierVisual } from '@/components/icons/TierIcon';
 import { useOptionalLocation } from '@/components/geo/LocationProvider';
-import { formatToman } from '@barrow/types';
+import { formatOrderFare } from '@barrow/types';
 import { courierPaymentLabel } from '@/lib/payments/labels';
 import { findCourierActiveOrder, courierStatusLabel } from '@/lib/courier/active-order';
 import { acceptOrder, asOrderList, formatKm, relativeTimeFa, type CourierOrder } from '@/lib/courier/orders';
@@ -243,7 +243,7 @@ export default function CourierRadar() {
                   <TierIcon tier={current.tier as TierVisual} size={40} />
                 </span>
                 <div className="bx-radar-order-price">
-                  <strong>{formatToman(current.quotedPrice ?? 0)}</strong>
+                  <strong>{formatOrderFare(current)}</strong>
                   <small>
                     {tierLabel(current.tier)} · {current.declaredWeightKg.toLocaleString('fa-IR')} کیلو · {relativeTimeFa(current.createdAt)}
                   </small>

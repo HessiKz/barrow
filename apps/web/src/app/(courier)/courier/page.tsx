@@ -9,7 +9,7 @@ import { AdBanner } from '@/components/ads/AdBanner';
 import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
 import { RadarIcon } from '@/components/icons/NavIcons';
 import { TierIcon, type TierVisual } from '@/components/icons/TierIcon';
-import { formatToman } from '@barrow/types';
+import { formatOrderFare, formatToman } from '@barrow/types';
 import { formatOrderNumber } from '@/lib/orders/contact';
 import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
 import { courierStatusLabel, findCourierActiveOrder } from '@/lib/courier/active-order';
@@ -196,7 +196,7 @@ export default function CourierDashboard() {
                   </div>
                 </div>
                 <div className="bx-row-meta">
-                  <div className="bx-price">{formatToman(o.courierPayout ?? o.finalPrice ?? o.quotedPrice ?? 0)}</div>
+                  <div className="bx-price">{formatOrderFare(o)}</div>
                   <span className={`bx-badge bx-badge-${statusTone(o.status)}`}>{courierStatusLabel(o.status)}</span>
                 </div>
               </Link>

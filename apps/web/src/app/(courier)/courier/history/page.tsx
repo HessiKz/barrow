@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { formatToman, formatJalaliFull } from '@barrow/types';
+import { formatJalaliFull, formatOrderFare } from '@barrow/types';
 import { formatOrderNumber } from '@/lib/orders/contact';
 import { AppHeader } from '@/components/snapp/AppHeader';
 
@@ -82,7 +82,7 @@ export default function History() {
                     {formatJalaliFull(o.createdAt)}
                   </span>
                   <span className="bx-price" style={{ fontSize: '0.88rem' }}>
-                    {formatToman(o.quotedPrice || o.finalPrice || 0)}
+                    {formatOrderFare(o)}
                   </span>
                 </div>
               </div>

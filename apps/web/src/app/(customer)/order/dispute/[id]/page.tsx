@@ -3,7 +3,7 @@
 import { use } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { formatToman, toPersianDigits } from '@barrow/types';
+import { formatOrderFare, toPersianDigits } from '@barrow/types';
 
 type Dispute = {
   originalWeightKg: number;
@@ -72,8 +72,8 @@ export default function DisputePage({ params }: { params: Promise<{ id: string }
           <div className="compare-col accent"><div className="compare-col-label">وزن واقعی</div><div className="compare-col-val text-mustard">{flaggedW ? `${toPersianDigits(flaggedW)} کg` : '—'}</div></div>
         </div>
         <div className="compare">
-          <div className="compare-col"><div className="compare-col-label">قیمت اولیه</div><div className="compare-col-val">{formatToman(originalP)}</div></div>
-          <div className="compare-col accent"><div className="compare-col-label">قیمت اصلاح‌شده</div><div className="compare-col-val text-mustard">{revisedP != null ? formatToman(revisedP) : '—'}</div></div>
+          <div className="compare-col"><div className="compare-col-label">قیمت اولیه</div><div className="compare-col-val">{formatOrderFare({ quotedPrice: originalP })}</div></div>
+          <div className="compare-col accent"><div className="compare-col-label">قیمت اصلاح‌شده</div><div className="compare-col-val text-mustard">{revisedP != null ? formatOrderFare({ quotedPrice: revisedP }) : '—'}</div></div>
         </div>
 
         <p className="text-center text-sm" style={{ margin: '18px 0' }}>آیا با قیمت جدید موافق هستید؟</p>

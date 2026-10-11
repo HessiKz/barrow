@@ -3,7 +3,7 @@
 import { use } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { formatToman, fromPersianDigits, quotePriceFromRule, toPersianDigits } from '@barrow/types';
+import { formatOrderFare, formatToman, fromPersianDigits, quotePriceFromRule, toPersianDigits } from '@barrow/types';
 import { useState } from 'react';
 
 type Order = {
@@ -85,7 +85,7 @@ export default function Dispute({ params }: { params: Promise<{ id: string }> })
         />
         <div className="label">محاسبه مجدد قیمت</div>
         <div className="breakdown">
-          <div className="br-row"><span>قیمت اولیه</span><span>{order ? formatToman(order.quotedPrice) : '—'}</span></div>
+          <div className="br-row"><span>قیمت اولیه</span><span>{order ? formatOrderFare(order) : '—'}</span></div>
           <div className="br-row"><span>قیمت پیشنهادی</span><span>{revised != null && flagged > 0 ? formatToman(revised) : '—'}</span></div>
         </div>
         <div className="alert-card">

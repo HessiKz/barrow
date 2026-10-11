@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { use, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatJalaliPretty, formatToman, toPersianDigits } from '@barrow/types';
+import { formatJalaliPretty, formatOrderFare, toPersianDigits } from '@barrow/types';
 import { formatKm } from '@/lib/courier/orders';
 import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
 import { ORDER_STATUS_FA, ROLE_FA, TIER_FA, badgeClass } from '@/lib/admin/labels';
@@ -75,7 +75,7 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
                 <tr><td>مسیر</td><td>{o.originAddress} ← {o.destinationAddress}</td></tr>
                 <tr><td>مسافت</td><td>{formatKm(o.walkingDistanceM)}</td></tr>
                 <tr><td>وزن اعلامی</td><td>{toPersianDigits(o.declaredWeightKg)} کg</td></tr>
-                <tr><td>مبلغ</td><td className="num" style={{ color: 'var(--accent-600)', fontWeight: 800 }}>{formatToman(o.finalPrice ?? o.quotedPrice)}</td></tr>
+                <tr><td>مبلغ</td><td className="num" style={{ color: 'var(--accent-600)', fontWeight: 800 }}>{formatOrderFare(o)}</td></tr>
                 <tr><td>وضعیت</td><td><span className={`badge ${badgeClass(o.status)}`}>{ORDER_STATUS_FA[o.status] || o.status}</span></td></tr>
               </tbody></table>
             </div>

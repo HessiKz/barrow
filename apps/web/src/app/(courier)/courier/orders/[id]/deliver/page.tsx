@@ -4,7 +4,7 @@ import { use, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
 import { AppHeader } from '@/components/snapp/AppHeader';
-import { formatToman } from '@barrow/types';
+import { formatOrderFare } from '@barrow/types';
 import { formatOrderNumber } from '@/lib/orders/contact';
 
 export default function DeliverPage({ params }: { params: Promise<{ id: string }> }) {
@@ -110,7 +110,7 @@ export default function DeliverPage({ params }: { params: Promise<{ id: string }
           </div>
           <div className="bx-row" style={{ padding: '8px 0', borderBottom: 'none' }}>
             <span className="bx-row-sub">کرایه</span>
-            <span className="bx-price">{formatToman(order.quotedPrice)}</span>
+            <span className="bx-price">{formatOrderFare(order)}</span>
           </div>
         </div>
 

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { formatJalaliPretty, formatToman, toPersianDigits } from '@barrow/types';
+import { formatJalaliPretty, formatOrderFare, toPersianDigits } from '@barrow/types';
 import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
 import { ORDER_STATUS_FA, TIER_FA, badgeClass } from '@/lib/admin/labels';
 
@@ -81,7 +81,7 @@ function Orders() {
                 <td>{TIER_FA[o.tier] || o.tier}</td>
                 <td>{o.originAddress} ← {o.destinationAddress}</td>
                 <td>{toPersianDigits(o.declaredWeightKg)} کg</td>
-                <td className="num">{formatToman(o.quotedPrice)}</td>
+                <td className="num">{formatOrderFare(o)}</td>
                 <td><span className={`badge ${badgeClass(o.status)}`}>{ORDER_STATUS_FA[o.status] || o.status}</span></td>
                 <td>{formatJalaliPretty(o.createdAt)}</td>
               </tr>

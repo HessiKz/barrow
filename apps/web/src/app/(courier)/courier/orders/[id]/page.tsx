@@ -9,7 +9,7 @@ import { AppHeader } from '@/components/snapp/AppHeader';
 import Map from '@/components/shared/MapView';
 import { LocationNavRow, NavAppButtons } from '@/components/courier/NavAppButtons';
 import { HoldConfirmButton } from '@/components/courier/HoldConfirmButton';
-import { formatToman } from '@barrow/types';
+import { formatOrderFare } from '@barrow/types';
 import { OrderContactBar } from '@/components/order/OrderChat';
 import { PackageCard, PartyCard } from '@/components/order/PartyCard';
 import { formatOrderNumber } from '@/lib/orders/contact';
@@ -195,7 +195,7 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
         <div className="bx-courier-order-meta">
           <div className="bx-courier-order-meta-top">
             <span className="bx-badge">{tierLabel(order.tier)}</span>
-            <span className="bx-price">{formatToman(order.quotedPrice)}</span>
+            <span className="bx-price">{formatOrderFare(order)}</span>
           </div>
           <div className="bx-courier-order-meta-sub">
             {km ? `${km} ک.م` : null}

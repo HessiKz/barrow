@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { formatToman, roundToman } from '@barrow/types';
+import { formatOrderFare } from '@barrow/types';
 import { courierPaymentLabel, needsOnlinePayAfterAccept, needsPaymentChoice, needsWalletPayAfterAccept } from '@/lib/payments/labels';
 
 type PayOrder = {
@@ -12,6 +12,7 @@ type PayOrder = {
   paymentStatus?: string | null;
   paidBy?: string | null;
   quotedPrice?: number | null;
+  finalPrice?: number | null;
 };
 
 export function SenderPayment({ order }: { order: PayOrder }) {
@@ -22,10 +23,7 @@ export function SenderPayment({ order }: { order: PayOrder }) {
   const online = needsOnlinePayAfterAccept(order);
   const walletPay = needsWalletPayAfterAccept(order);
   const label = courierPaymentLabel(order);
-  const displayPrice =
-    order.quotedPrice != null && Number.isFinite(order.quotedPrice)
-      ? roundToman(order.quotedPrice)
-      : null;
+  const fareLabel = formatOrderFare(order);
 
   const payOnline = async () => {
     setError('');
@@ -90,7 +88,7 @@ export function SenderPayment({ order }: { order: PayOrder }) {
     <div style={{ marginTop: 12 }}>
       <div className="bx-row-sub" style={{ fontWeight: 800, color: 'var(--accent-600)' }}>
         {label}
-        {displayPrice != null ? ` · ${formatToman(displayPrice)}` : ''}
+        {fareLabel !== '—' ? ` · ${fareLabel}` : ''}
       </div>
       {choice ? (
         <p className="bx-row-sub" style={{ marginTop: 8 }}>

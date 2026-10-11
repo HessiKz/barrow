@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
-import { formatToman } from '@barrow/types';
+import { formatOrderFare } from '@barrow/types';
 import { formatOrderNumber } from '@/lib/orders/contact';
 import { courierPaymentLabel } from '@/lib/payments/labels';
 import {
@@ -151,7 +151,7 @@ export default function AvailableOrders() {
                 <div className="bx-row-sub" style={{ marginBottom: 8 }}>
                   {o.pickupDistanceM != null ? `${formatKm(o.pickupDistanceM)} تا مبدأ · ` : ''}
                   {o.walkingDistanceM ? `${Math.round(o.walkingDistanceM / 100) / 10} ک.م · ` : ''}
-                  {o.declaredWeightKg} کیلو · {o.quotedPrice ? formatToman(o.quotedPrice) : '—'}
+                  {o.declaredWeightKg} کیلو · {formatOrderFare(o)}
                 </div>
                 <div className="bx-row-sub" style={{ marginBottom: 12, fontWeight: 800, color: 'var(--accent-600)' }}>
                   {courierPaymentLabel(o)}

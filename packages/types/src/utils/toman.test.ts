@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatToman, formatTomanWithPersianDigits, roundToman } from './toman';
+import { formatOrderFare, formatToman, formatTomanWithPersianDigits, orderFareAmount, roundToman } from './toman';
 
 describe('roundToman', () => {
   it('drops leftover rials to the nearest thousand', () => {
@@ -19,5 +19,31 @@ describe('formatToman', () => {
   });
   it('formats zero', () => {
     expect(formatToman(0)).toContain('ت');
+  });
+});
+
+describe('orderFareAmount', () => {
+  it('shows the same fare for sender and courier when payout differs', () => {
+    const order = { quotedPrice: 45200, finalPrice: null as number | null, courierPayout: 38000 };
+    const sender = orderFareAmount(order);
+    const courier = orderFareAmount(order);
+    expect(sender).toBe(45000);
+    expect(courier).toBe(sender);
+  });
+
+  it('prefers finalPrice over quotedPrice and ignores courierPayout', () => {
+    expect(
+      orderFareAmount({ quotedPrice: 50000, finalPrice: 62300, courierPayout: 41000 }),
+    ).toBe(62000);
+  });
+
+  it('returns null when both fare fields are missing', () => {
+    expect(orderFareAmount({ courierPayout: 38000 })).toBeNull();
+  });
+});
+
+describe('formatOrderFare', () => {
+  it('formats the shared fare, not payout', () => {
+    expect(formatOrderFare({ quotedPrice: 50000, courierPayout: 41000 })).toBe(formatToman(50000));
   });
 });

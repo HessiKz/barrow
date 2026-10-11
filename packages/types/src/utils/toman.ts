@@ -14,3 +14,22 @@ export function formatToman(amount: number): string {
 export function formatTomanWithPersianDigits(amount: number): string {
   return toPersianDigits(amount.toLocaleString('fa-IR')) + ' ت';
 }
+
+/** Customer-facing order fare. Never uses courierPayout (net after commission). */
+export type OrderFareFields = {
+  quotedPrice?: number | null;
+  finalPrice?: number | null;
+  courierPayout?: number | null;
+};
+
+export function orderFareAmount(order: OrderFareFields): number | null {
+  const raw = order.finalPrice ?? order.quotedPrice;
+  if (raw == null || !Number.isFinite(raw)) return null;
+  return roundToman(raw);
+}
+
+export function formatOrderFare(order: OrderFareFields): string {
+  const amount = orderFareAmount(order);
+  if (amount == null) return '—';
+  return formatToman(amount);
+}
