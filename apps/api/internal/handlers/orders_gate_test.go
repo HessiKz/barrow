@@ -121,6 +121,11 @@ func TestWeightMismatchIsBetweenParties(t *testing.T) {
 	if canFlagWeightMismatch(&Claims{Sub: "admin", Role: "admin"}, o) {
 		t.Error("admins monitor mismatches, they must not flag them")
 	}
+	adminID := "admin-user"
+	ownTrip := &types.Order{CustomerID: "u1", CourierID: &adminID, Status: "picked_up"}
+	if !canFlagWeightMismatch(&Claims{Sub: "admin-user", Role: "admin"}, ownTrip) {
+		t.Error("assigned admin on the trip must flag a weight mismatch")
+	}
 	if !canResolveWeightMismatch(&Claims{Sub: "u1", Role: "customer"}, o) {
 		t.Error("sender must accept or reject the new price")
 	}

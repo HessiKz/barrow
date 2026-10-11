@@ -577,7 +577,7 @@ func canChangeOrderStatus(c *Claims, o *types.Order, next string) bool {
 }
 
 func canFlagWeightMismatch(c *Claims, o *types.Order) bool {
-	if c == nil || o == nil || c.Role != "courier" {
+	if !isCourierActor(c) || o == nil {
 		return false
 	}
 	if o.CourierID == nil || *o.CourierID != c.Sub {
