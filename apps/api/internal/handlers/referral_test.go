@@ -16,13 +16,11 @@ func TestNormalizeReferralCode(t *testing.T) {
 
 func TestParseReferralSettings(t *testing.T) {
 	s := parseReferralSettings(map[string]string{
-		"referral_enabled":                   "true",
-		"referral_customer_referrer_toman":   "25000",
-		"referral_customer_invitee_toman":    "8000",
-		"referral_courier_referrer_toman":    "40000",
-		"referral_courier_invitee_toman":     "12000",
+		"referral_enabled":               "true",
+		"referral_customer_referrer_pct": "25",
+		"referral_courier_referrer_pct":  "40",
 	})
-	if !s.Enabled || s.CustomerReferrer != 25000 || s.CustomerInvitee != 8000 || s.CourierReferrer != 40000 || s.CourierInvitee != 12000 {
+	if !s.Enabled || s.CustomerReferrerPct != 25 || s.CourierReferrerPct != 40 {
 		t.Fatalf("%+v", s)
 	}
 	off := parseReferralSettings(map[string]string{"referral_enabled": "false"})
@@ -31,25 +29,13 @@ func TestParseReferralSettings(t *testing.T) {
 	}
 }
 
-func TestReferralBonusesFollowEachRole(t *testing.T) {
-	s := ReferralSettings{
-		Enabled:           true,
-		CustomerReferrer:  20000,
-		CustomerInvitee:   10000,
-		CourierReferrer:   30000,
-		CourierInvitee:    15000,
+func TestReferralPctFollowsReferrerRole(t *testing.T) {
+	s := ReferralSettings{Enabled: true, CustomerReferrerPct: 20, CourierReferrerPct: 30}
+	if got := referrerPct(s, "customer"); got != 20 {
+		t.Fatalf("customer %d", got)
 	}
-	ref, inv := referralBonuses(s, "customer", "customer")
-	if ref != 20000 || inv != 10000 {
-		t.Fatalf("customer→customer %d %d", ref, inv)
-	}
-	ref, inv = referralBonuses(s, "courier", "customer")
-	if ref != 30000 || inv != 10000 {
-		t.Fatalf("courier refers sender %d %d", ref, inv)
-	}
-	ref, inv = referralBonuses(s, "customer", "courier")
-	if ref != 20000 || inv != 15000 {
-		t.Fatalf("sender refers courier %d %d", ref, inv)
+	if got := referrerPct(s, "courier"); got != 30 {
+		t.Fatalf("courier %d", got)
 	}
 }
 

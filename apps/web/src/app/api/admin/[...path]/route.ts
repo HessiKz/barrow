@@ -28,3 +28,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ path: strin
   const { path } = await ctx.params;
   return relay(request, path, 'PUT');
 }
+
+export async function DELETE(request: Request, ctx: { params: Promise<{ path: string[] }> }) {
+  const { path } = await ctx.params;
+  return relay(request, path, 'DELETE');
+}

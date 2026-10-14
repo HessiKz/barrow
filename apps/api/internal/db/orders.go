@@ -298,20 +298,35 @@ func CourierHasActiveOrder(ctx context.Context, pool *pgxpool.Pool, courierID st
 type CourierStats struct {
 	CompletedTrips int     `json:"completedTrips"`
 	TotalEarnings  int     `json:"totalEarnings"`
+	TodayEarnings  int     `json:"todayEarnings"`
+	WeekEarnings   int     `json:"weekEarnings"`
+	MonthEarnings  int     `json:"monthEarnings"`
+	WalletBalance  int     `json:"walletBalance"`
 	AvgRating      float64 `json:"avgRating"`
+}
+
+func orderEarnSQL(filter string) string {
+	return `COALESCE(SUM(COALESCE(courier_payout, COALESCE(final_price, quoted_price))) FILTER (WHERE status='delivered'` + filter + `), 0)`
 }
 
 func GetCourierStats(ctx context.Context, pool *pgxpool.Pool, courierID string) (*CourierStats, error) {
 	stats := &CourierStats{}
 	err := pool.QueryRow(ctx, `
-		SELECT 
+		SELECT
 			COALESCE(COUNT(*) FILTER (WHERE status='delivered'), 0),
-			COALESCE(SUM(COALESCE(courier_payout, 0)) FILTER (WHERE status='delivered'), 0),
+			`+orderEarnSQL("")+`,
+			`+orderEarnSQL(" AND delivered_at::date = CURRENT_DATE")+`,
+			`+orderEarnSQL(" AND delivered_at >= date_trunc('week', now())")+`,
+			`+orderEarnSQL(" AND delivered_at >= date_trunc('month', now())")+`,
 			COALESCE(AVG(rating) FILTER (WHERE rating IS NOT NULL), 0)
 		FROM orders WHERE courier_id=$1
-	`, courierID).Scan(&stats.CompletedTrips, &stats.TotalEarnings, &stats.AvgRating)
+	`, courierID).Scan(&stats.CompletedTrips, &stats.TotalEarnings, &stats.TodayEarnings, &stats.WeekEarnings, &stats.MonthEarnings, &stats.AvgRating)
 	if err != nil {
 		return nil, err
+	}
+	_, bal, werr := GetWallet(ctx, pool, courierID)
+	if werr == nil {
+		stats.WalletBalance = bal
 	}
 	return stats, nil
 }

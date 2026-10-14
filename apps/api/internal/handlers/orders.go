@@ -418,6 +418,10 @@ func UpdateOrderStatus(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 409, "invalid transition")
 		return
 	}
+	if body.Status == "delivered" {
+		o.Status = "delivered"
+		settleDeliveredOrder(r.Context(), o)
+	}
 	writeJSON(w, 200, map[string]string{"status": body.Status})
 }
 
@@ -494,6 +498,8 @@ func CreateDispute(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 409, "در این مرحله نمی‌توان اختلاف وزن اعلام کرد")
 		return
 	}
+	_ = db.CreateNotificationForUser(ctx, dbPool(), "operational", "اختلاف وزن",
+		"سفیر وزن واقعی بسته را متفاوت اعلام کرده. قیمت جدید را تأیید یا رد کنید.", c.Sub, o.CustomerID)
 	writeJSON(w, 201, d)
 }
 
@@ -569,6 +575,9 @@ func canChangeOrderStatus(c *Claims, o *types.Order, next string) bool {
 	}
 	if next == "cancelled" {
 		return isOrderParticipant(c, o)
+	}
+	if o.Status == "weight_dispute_pending" {
+		return false
 	}
 	if c.Role == "admin" {
 		return true

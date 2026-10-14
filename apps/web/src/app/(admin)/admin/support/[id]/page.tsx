@@ -6,7 +6,7 @@ import { formatJalaliPretty } from '@barrow/types';
 import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
 
 type Msg = { id: string; role: string; message: string; createdAt: string; senderName: string };
-type Ticket = { id: string; subject: string; status: string; userName: string };
+type Ticket = { id: string; subject: string; status: string; userName: string; kind?: string; payload?: { newPhone?: string; oldPhone?: string; amount?: number; cardNumber?: string; sheba?: string } };
 
 export default function TicketChat({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -47,6 +47,14 @@ export default function TicketChat({ params }: { params: Promise<{ id: string }>
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-ticket', id] }),
   });
+  const resolve = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`/api/admin/tickets/${id}/resolve`, { method: 'POST', body: '{}' });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'اقدام انجام نشد');
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-ticket', id] }),
+  });
 
   return (
     <AdminPage num="۱۵" title="مکالمه تیکت" desc={data?.ticket.subject || '—'}>
@@ -54,6 +62,26 @@ export default function TicketChat({ params }: { params: Promise<{ id: string }>
       {isError ? <AdminError text="این تیکت پیدا نشد." /> : null}
       {data ? (
         <>
+          {data.ticket.kind === 'phone_change' || data.ticket.kind === 'payout' ? (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <div className="card-title">{data.ticket.kind === 'payout' ? 'درخواست تسویه' : 'تغییر شماره'}</div>
+              {data.ticket.kind === 'phone_change' ? (
+                <p>از {data.ticket.payload?.oldPhone || '—'} به {data.ticket.payload?.newPhone || '—'}</p>
+              ) : (
+                <p>
+                  مبلغ {data.ticket.payload?.amount?.toLocaleString('fa-IR')} تومان
+                  <br />کارت: {data.ticket.payload?.cardNumber || '—'}
+                  <br />شبا: {data.ticket.payload?.sheba || '—'}
+                </p>
+              )}
+              {data.ticket.status !== 'closed' ? (
+                <button type="button" className="btn btn-primary" style={{ marginTop: 12 }} disabled={resolve.isPending} onClick={() => resolve.mutate()}>
+                  {resolve.isPending ? 'در حال انجام…' : data.ticket.kind === 'payout' ? 'تأیید تسویه و بستن' : 'اعمال شماره جدید'}
+                </button>
+              ) : null}
+              {resolve.isError ? <p style={{ color: 'var(--danger)', fontSize: '.8rem' }}>{(resolve.error as Error).message}</p> : null}
+            </div>
+          ) : null}
           <div className="card" style={{ marginBottom: 20 }}>
             {(data.messages ?? []).length === 0 ? <AdminEmpty text="پیامی نیست." /> : data.messages.map((m) => (
               <div key={m.id} className={`chat-bubble ${m.role === 'admin' ? 'admin' : 'user'}`}>

@@ -482,16 +482,14 @@ func AdminSaveSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	allowed := map[string]bool{
-		"max_order_distance_km":            true,
-		"max_courier_wait_min":             true,
-		"max_kyc_retries":                  true,
-		"default_commission_pct":           true,
-		"maintenance_mode":                 true,
-		"referral_enabled":                 true,
-		"referral_customer_referrer_toman": true,
-		"referral_customer_invitee_toman":  true,
-		"referral_courier_referrer_toman":  true,
-		"referral_courier_invitee_toman":   true,
+		"max_order_distance_km":          true,
+		"max_courier_wait_min":           true,
+		"max_kyc_retries":                true,
+		"default_commission_pct":         true,
+		"maintenance_mode":               true,
+		"referral_enabled":               true,
+		"referral_customer_referrer_pct": true,
+		"referral_courier_referrer_pct":  true,
 	}
 	for k, v := range body {
 		if !allowed[k] {

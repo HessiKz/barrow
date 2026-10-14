@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
@@ -14,16 +15,14 @@ export default function Earnings() {
     queryFn: async () => (await fetch('/api/courier/stats')).json(),
   });
 
-  const gross =
+  const earned =
     period === 'today'
       ? stats?.todayEarnings ?? 0
       : period === 'week'
-        ? stats?.weekEarnings ?? stats?.totalEarnings ?? 0
+        ? stats?.weekEarnings ?? 0
         : period === 'month'
-          ? stats?.monthEarnings ?? stats?.totalEarnings ?? 0
+          ? stats?.monthEarnings ?? 0
           : stats?.totalEarnings ?? 0;
-  const fee = Math.round(gross * 0.03);
-  const net = Math.max(0, gross - fee);
 
   return (
     <>
@@ -52,20 +51,25 @@ export default function Earnings() {
         {!stats ? (
           <div className="bx-empty">در حال بارگذاری…</div>
         ) : (
-          <div className="bx-panel">
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--cream-200)' }}>
-              <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>درآمد ناخالص</span>
-              <strong>{formatToman(gross)}</strong>
+          <>
+            <div className="bx-panel">
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--cream-200)' }}>
+                <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>درآمد این بازه</span>
+                <strong className="bx-price" style={{ fontSize: '1.05rem' }}>{formatToman(earned)}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--cream-200)' }}>
+                <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>سفرهای تحویل‌شده</span>
+                <strong>{(stats.completedTrips ?? 0).toLocaleString('fa-IR')}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0 4px' }}>
+                <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>موجودی کیف پول</span>
+                <strong>{formatToman(stats.walletBalance ?? 0)}</strong>
+              </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--cream-200)' }}>
-              <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>کسر کارمزد</span>
-              <strong style={{ color: 'var(--danger)' }}>−{formatToman(fee)}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0 4px' }}>
-              <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>خالص دریافتی</span>
-              <strong className="bx-price" style={{ fontSize: '1.05rem' }}>{formatToman(net)}</strong>
-            </div>
-          </div>
+            <Link href="/courier/settings/bank" className="bx-btn bx-btn-ghost" style={{ display: 'block', textAlign: 'center', marginTop: 14, textDecoration: 'none' }}>
+              تسویه به حساب بانکی
+            </Link>
+          </>
         )}
       </div>
     </>

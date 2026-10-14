@@ -138,6 +138,10 @@ func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, "ساخت حساب ناموفق بود. دوباره تلاش کنید")
 		return
 	}
+	if u, uerr := db.GetUserByID(context.Background(), db.Pool, userID); uerr == nil && u != nil && !u.IsActive {
+		writeErr(w, 403, "حساب کاربری غیرفعال است")
+		return
+	}
 
 	if role == "courier" {
 		_ = db.EnsureCourierRole(context.Background(), db.Pool, userID)

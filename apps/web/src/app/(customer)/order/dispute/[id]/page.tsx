@@ -3,6 +3,7 @@
 import { use } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { AppHeader } from '@/components/snapp/AppHeader';
 import { formatOrderFare, toPersianDigits } from '@barrow/types';
 
 type Dispute = {
@@ -17,6 +18,7 @@ type Order = {
   id: string;
   declaredWeightKg: number;
   quotedPrice: number;
+  status: string;
   dispute?: Dispute | null;
 };
 
@@ -33,6 +35,7 @@ export default function DisputePage({ params }: { params: Promise<{ id: string }
       if (!r.ok) throw new Error(json.error || 'سفارش پیدا نشد');
       return json;
     },
+    refetchInterval: 4000,
   });
 
   const decide = useMutation({
@@ -57,50 +60,63 @@ export default function DisputePage({ params }: { params: Promise<{ id: string }
   const flaggedW = d?.flaggedWeightKg ?? 0;
   const originalP = d?.originalPrice ?? order?.quotedPrice ?? 0;
   const revisedP = d?.revisedPrice;
+  const decided = d && d.customerDecision && d.customerDecision !== 'pending';
+  const pending = order?.status === 'weight_dispute_pending' && !decided;
 
   return (
     <>
-      <div className="hdr"><button className="back" type="button" onClick={() => router.back()}>‹</button><span className="hdr-title">اختلاف وزن</span></div>
-      <div className="px-5 py-4" style={{ paddingBottom: 'calc(28px + env(safe-area-inset-bottom, 0px))' }}>
-        <div className="alert-card">
-          <div style={{ fontWeight: 800, marginBottom: 6 }}>سفیر اعلام کرده وزن واقعی بسته با وزن اعلامی شما متفاوت است.</div>
-          <p className="text-sm">ادمین در این اختلاف دخالت نمی‌کند. تأیید یا رد قیمت با شماست.</p>
+      <AppHeader title="اختلاف وزن" brand={false} backHref={order ? `/order/track/${id}` : '/customer/orders'} />
+      <div className="bx-page">
+        <div className="bx-panel" style={{ borderColor: 'var(--accent-600)', marginBottom: 14 }}>
+          <div style={{ fontWeight: 800, marginBottom: 6 }}>وزن بسته با اعلام شما فرق دارد</div>
+          <p className="bx-row-sub" style={{ lineHeight: 1.6 }}>
+            سفیر وزن واقعی را ثبت کرده. ادمین رأی نمی‌دهد؛ تأیید قیمت جدید یا لغو سفارش با شماست.
+          </p>
         </div>
 
-        <div className="compare">
-          <div className="compare-col"><div className="compare-col-label">وزن اعلامی</div><div className="compare-col-val">{toPersianDigits(originalW)} کg</div></div>
-          <div className="compare-col accent"><div className="compare-col-label">وزن واقعی</div><div className="compare-col-val text-mustard">{flaggedW ? `${toPersianDigits(flaggedW)} کg` : '—'}</div></div>
-        </div>
-        <div className="compare">
-          <div className="compare-col"><div className="compare-col-label">قیمت اولیه</div><div className="compare-col-val">{formatOrderFare({ quotedPrice: originalP })}</div></div>
-          <div className="compare-col accent"><div className="compare-col-label">قیمت اصلاح‌شده</div><div className="compare-col-val text-mustard">{revisedP != null ? formatOrderFare({ quotedPrice: revisedP }) : '—'}</div></div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+          <div className="bx-panel" style={{ margin: 0 }}>
+            <div className="bx-row-sub">وزن اعلامی شما</div>
+            <div style={{ fontWeight: 900, fontSize: '1.35rem', marginTop: 6 }}>{toPersianDigits(originalW)} کیلو</div>
+          </div>
+          <div className="bx-panel" style={{ margin: 0, borderColor: 'var(--accent-600)' }}>
+            <div className="bx-row-sub">وزن اعلام‌شده سفیر</div>
+            <div style={{ fontWeight: 900, fontSize: '1.35rem', marginTop: 6, color: 'var(--accent-600)' }}>
+              {flaggedW ? `${toPersianDigits(flaggedW)} کیلو` : '—'}
+            </div>
+          </div>
+          <div className="bx-panel" style={{ margin: 0 }}>
+            <div className="bx-row-sub">کرایه اولیه</div>
+            <div style={{ fontWeight: 800, marginTop: 6 }}>{formatOrderFare({ quotedPrice: originalP })}</div>
+          </div>
+          <div className="bx-panel" style={{ margin: 0, borderColor: 'var(--accent-600)' }}>
+            <div className="bx-row-sub">کرایه اصلاح‌شده</div>
+            <div style={{ fontWeight: 800, marginTop: 6, color: 'var(--accent-600)' }}>
+              {revisedP != null ? formatOrderFare({ quotedPrice: revisedP }) : '—'}
+            </div>
+          </div>
         </div>
 
-        <p className="text-center text-sm" style={{ margin: '18px 0' }}>آیا با قیمت جدید موافق هستید؟</p>
-        {decide.isError ? <p className="text-sm" style={{ color: 'var(--danger)' }}>{(decide.error as Error).message}</p> : null}
-        <div className="flex gap-2">
-          <button className="btn-primary" type="button" disabled={decide.isPending || !d} onClick={() => decide.mutate('accepted')} style={{ flex: 1 }}>تأیید و ادامه</button>
-          <button className="btn-outline danger" type="button" disabled={decide.isPending || !d} onClick={() => decide.mutate('rejected')}>لغو سفارش</button>
-        </div>
-        <div className="text-xs text-center" style={{ marginTop: 12 }}>در صورت لغو، سفیر به محل اولیه باز خواهد گشت.</div>
+        {decided ? (
+          <div className="bx-empty">
+            {d?.customerDecision === 'accepted' ? 'قیمت جدید را تأیید کردید.' : 'سفارش به‌خاطر رد قیمت لغو شد.'}
+          </div>
+        ) : pending ? (
+          <>
+            <p className="bx-row-sub" style={{ textAlign: 'center', margin: '8px 0 14px' }}>با کرایه جدید موافقید؟</p>
+            {decide.isError ? <p className="bx-row-sub" style={{ color: 'var(--danger)' }}>{(decide.error as Error).message}</p> : null}
+            <button type="button" className="bx-btn" style={{ width: '100%' }} disabled={decide.isPending || !d} onClick={() => decide.mutate('accepted')}>
+              تأیید قیمت و ادامه سفر
+            </button>
+            <button type="button" className="bx-btn bx-btn-ghost" style={{ width: '100%', marginTop: 8, color: 'var(--danger)' }} disabled={decide.isPending || !d} onClick={() => decide.mutate('rejected')}>
+              رد و لغو سفارش
+            </button>
+            <p className="bx-row-sub" style={{ textAlign: 'center', marginTop: 12 }}>اگر لغو کنید سفیر به مبدأ برمی‌گردد.</p>
+          </>
+        ) : (
+          <div className="bx-empty">اختلاف وزنی برای این سفارش ثبت نشده.</div>
+        )}
       </div>
-      <style>{`
-        .hdr { display: flex; align-items: center; padding: 8px 20px 12px; border-bottom: 1px solid var(--cream-200); gap: 8px; }
-        .back { font-size: 1.8rem; font-weight: 600; color: var(--accent-600); cursor: pointer; line-height: 1; }
-        .hdr-title { font-size: 1rem; font-weight: 800; color: var(--ink-900); flex: 1; }
-        .alert-card { background: var(--cream-100); border: 1px solid var(--accent-500); border-inline-start: 4px solid var(--accent-500); border-radius: 8px; padding: 16px; margin-bottom: 14px; }
-        .text-sm { font-size: 0.82rem; color: var(--ink-700); line-height: 1.5; }
-        .text-xs { font-size: 0.72rem; color: var(--ink-500); }
-        .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
-        .compare-col { background: var(--cream-50); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--cream-200); }
-        .compare-col.accent { border-color: var(--accent-600); background: color-mix(in srgb, var(--accent-600) 5%, transparent); }
-        .compare-col-label { font-size: 0.65rem; color: var(--ink-500); margin-bottom: 3px; }
-        .compare-col-val { font-size: 0.92rem; font-weight: 800; color: var(--ink-900); font-variant-numeric: tabular-nums; }
-        .text-mustard { color: var(--accent-600); font-weight: 700; }
-        .btn-primary { width: 100%; padding: 16px; background: var(--accent-600); color: var(--cream-50); font-size: 0.95rem; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; font-family: 'Vazirmatn', sans-serif; }
-        .btn-outline { width: 100%; padding: 14px; background: var(--cream-50); color: var(--ink-900); border: 1px solid var(--accent-600); font-size: 0.9rem; font-weight: 700; border-radius: 8px; cursor: pointer; font-family: 'Vazirmatn', sans-serif; }
-        .btn-outline.danger { border-color: var(--danger); color: var(--danger); }
-      `}</style>
     </>
   );
 }

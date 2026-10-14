@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -21,11 +20,9 @@ var (
 )
 
 type ReferralSettings struct {
-	Enabled          bool
-	CustomerReferrer int
-	CustomerInvitee  int
-	CourierReferrer  int
-	CourierInvitee   int
+	Enabled             bool
+	CustomerReferrerPct int
+	CourierReferrerPct  int
 }
 
 func normalizeReferralCode(raw string) string {
@@ -82,26 +79,17 @@ func parseReferralSettings(m map[string]string) ReferralSettings {
 		m = map[string]string{}
 	}
 	return ReferralSettings{
-		Enabled:          strings.ToLower(strings.TrimSpace(m["referral_enabled"])) != "false",
-		CustomerReferrer: settingInt(m, "referral_customer_referrer_toman", 20000),
-		CustomerInvitee:  settingInt(m, "referral_customer_invitee_toman", 10000),
-		CourierReferrer:  settingInt(m, "referral_courier_referrer_toman", 30000),
-		CourierInvitee:   settingInt(m, "referral_courier_invitee_toman", 15000),
+		Enabled:             strings.ToLower(strings.TrimSpace(m["referral_enabled"])) != "false",
+		CustomerReferrerPct: settingInt(m, "referral_customer_referrer_pct", 20),
+		CourierReferrerPct:  settingInt(m, "referral_courier_referrer_pct", 20),
 	}
 }
 
-func referralBonuses(s ReferralSettings, referrerRole, inviteeRole string) (referrer, invitee int) {
+func referrerPct(s ReferralSettings, referrerRole string) int {
 	if referrerRole == "courier" {
-		referrer = s.CourierReferrer
-	} else {
-		referrer = s.CustomerReferrer
+		return s.CourierReferrerPct
 	}
-	if inviteeRole == "courier" {
-		invitee = s.CourierInvitee
-	} else {
-		invitee = s.CustomerInvitee
-	}
-	return
+	return s.CustomerReferrerPct
 }
 
 func referralApplyErr(enabled bool, inviteeID, referrerID, already string) error {
@@ -151,17 +139,8 @@ func tryApplyReferral(ctx context.Context, inviteeID, inviteeRole, rawCode strin
 		}
 		return err
 	}
-	refAmt, invAmt := referralBonuses(cfg, referrerRole, inviteeRole)
-	if refAmt > 0 {
-		if err := db.CreditWalletOnce(ctx, dbPool(), referrerID, refAmt, "پاداش دعوت از دوستان", "ref:referrer:"+inviteeID); err != nil {
-			log.Printf("referral credit referrer: %v", err)
-		}
-	}
-	if invAmt > 0 {
-		if err := db.CreditWalletOnce(ctx, dbPool(), inviteeID, invAmt, "هدیه کد معرف", "ref:invitee:"+inviteeID); err != nil {
-			log.Printf("referral credit invitee: %v", err)
-		}
-	}
+	_ = referrerRole
+	_ = inviteeRole
 	return nil
 }
 
@@ -178,17 +157,13 @@ func GetReferral(w http.ResponseWriter, r *http.Request) {
 	}
 	claimed, _ := db.ReferralClaimedBy(ctx, dbPool(), c.Sub)
 	cfg := loadReferralSettings(ctx)
-	refAmt, invAmt := referralBonuses(cfg, c.Role, c.Role)
 	writeJSON(w, 200, map[string]any{
-		"code":             code,
-		"used":             claimed != "",
-		"enabled":          cfg.Enabled,
-		"referrerBonus":    refAmt,
-		"inviteeBonus":     invAmt,
-		"customerReferrer": cfg.CustomerReferrer,
-		"customerInvitee":  cfg.CustomerInvitee,
-		"courierReferrer":  cfg.CourierReferrer,
-		"courierInvitee":   cfg.CourierInvitee,
+		"code":                code,
+		"used":                claimed != "",
+		"enabled":             cfg.Enabled,
+		"referrerPct":         referrerPct(cfg, c.Role),
+		"customerReferrerPct": cfg.CustomerReferrerPct,
+		"courierReferrerPct":  cfg.CourierReferrerPct,
 	})
 }
 

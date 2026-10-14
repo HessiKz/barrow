@@ -284,7 +284,16 @@ export default function CourierOrderDetail({ params }: { params: Promise<{ id: s
           </Link>
         ) : null}
 
-        {order.status === 'picked_up' || order.status === 'weight_dispute_pending' ? (
+        {order.status === 'weight_dispute_pending' ? (
+          <div className="bx-panel" style={{ marginBottom: 10 }}>
+            <strong>در انتظار تأیید فرستنده</strong>
+            <p className="bx-row-sub" style={{ marginTop: 6 }}>
+              اختلاف وزن ثبت شد. تا تأیید یا رد قیمت جدید نمی‌توانی حرکت به مقصد را بزنی.
+            </p>
+          </div>
+        ) : null}
+
+        {order.status === 'picked_up' ? (
           <HoldConfirmButton
             label="حرکت به مقصد — ۲ ثانیه نگه دار"
             holdingLabel="همان‌طور نگه دار…"

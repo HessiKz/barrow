@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/barrow/api/internal/db"
 	"github.com/go-chi/chi/v5"
@@ -99,14 +100,51 @@ func CreateTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Subject string `json:"subject"`
-		Message string `json:"message"`
+		Subject  string          `json:"subject"`
+		Title    string          `json:"title"`
+		Message  string          `json:"message"`
+		Kind     string          `json:"kind"`
+		NewPhone string          `json:"newPhone"`
+		Payload  json.RawMessage `json:"payload"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeErr(w, 400, "invalid request")
 		return
 	}
-	id, err := db.CreateTicket(context.Background(), dbPool(), c.Sub, body.Subject, body.Message)
+	subject := strings.TrimSpace(body.Subject)
+	if t := strings.TrimSpace(body.Title); t != "" {
+		subject = t
+	}
+	kind := strings.TrimSpace(body.Kind)
+	if kind == "" {
+		kind = "support"
+	}
+	msg := strings.TrimSpace(body.Message)
+	var payload []byte
+	if kind == "phone_change" {
+		phone := normalizeIRMobile(body.NewPhone)
+		if phone == "" {
+			writeErr(w, 400, "شماره موبایل جدید معتبر نیست")
+			return
+		}
+		if phone == c.Phone {
+			writeErr(w, 400, "شماره جدید با شماره فعلی یکی است")
+			return
+		}
+		subject = "تغییر شماره موبایل"
+		payload, _ = json.Marshal(map[string]string{"newPhone": phone, "oldPhone": c.Phone})
+		if msg == "" {
+			msg = "درخواست تغییر شماره از " + c.Phone + " به " + phone
+		}
+	}
+	if subject == "" || msg == "" {
+		writeErr(w, 400, "موضوع و متن تیکت لازم است")
+		return
+	}
+	if len(body.Payload) > 0 && kind != "phone_change" {
+		payload = body.Payload
+	}
+	id, err := db.CreateTicketKind(context.Background(), dbPool(), c.Sub, subject, msg, kind, payload)
 	if err != nil {
 		writeErr(w, 500, "create failed")
 		return

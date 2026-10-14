@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -643,16 +644,18 @@ func AdminResolveDispute(ctx context.Context, pool *pgxpool.Pool, disputeID, dec
 }
 
 type AdminTicket struct {
-	ID        string    `json:"id"`
-	Subject   string    `json:"subject"`
-	Status    string    `json:"status"`
-	Priority  string    `json:"priority"`
-	UserName  string    `json:"userName"`
-	UserPhone string    `json:"userPhone"`
-	UserID    string    `json:"userId"`
-	MsgCount  int       `json:"messageCount"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID        string          `json:"id"`
+	Subject   string          `json:"subject"`
+	Status    string          `json:"status"`
+	Priority  string          `json:"priority"`
+	Kind      string          `json:"kind"`
+	Payload   json.RawMessage `json:"payload,omitempty"`
+	UserName  string          `json:"userName"`
+	UserPhone string          `json:"userPhone"`
+	UserID    string          `json:"userId"`
+	MsgCount  int             `json:"messageCount"`
+	CreatedAt time.Time       `json:"createdAt"`
+	UpdatedAt time.Time       `json:"updatedAt"`
 }
 
 func ListAdminTickets(ctx context.Context, pool *pgxpool.Pool, status string) ([]AdminTicket, error) {
@@ -666,7 +669,8 @@ func ListAdminTickets(ctx context.Context, pool *pgxpool.Pool, status string) ([
 		SELECT t.id, t.subject, t.status::text, t.priority, t.user_id,
 		       COALESCE(NULLIF(u.full_name, ''), u.phone), u.phone,
 		       (SELECT count(*) FROM ticket_messages m WHERE m.ticket_id=t.id)::int,
-		       t.created_at, t.updated_at
+		       t.created_at, t.updated_at,
+		       COALESCE(t.kind, 'support'), COALESCE(t.payload, '{}'::jsonb)
 		FROM support_tickets t JOIN users u ON u.id=t.user_id
 		WHERE `+where+`
 		ORDER BY t.updated_at DESC`, args...)
@@ -677,7 +681,7 @@ func ListAdminTickets(ctx context.Context, pool *pgxpool.Pool, status string) ([
 	out := []AdminTicket{}
 	for rows.Next() {
 		var t AdminTicket
-		if err := rows.Scan(&t.ID, &t.Subject, &t.Status, &t.Priority, &t.UserID, &t.UserName, &t.UserPhone, &t.MsgCount, &t.CreatedAt, &t.UpdatedAt); err != nil {
+		if err := rows.Scan(&t.ID, &t.Subject, &t.Status, &t.Priority, &t.UserID, &t.UserName, &t.UserPhone, &t.MsgCount, &t.CreatedAt, &t.UpdatedAt, &t.Kind, &t.Payload); err != nil {
 			return nil, err
 		}
 		out = append(out, t)
@@ -691,9 +695,10 @@ func GetAdminTicket(ctx context.Context, pool *pgxpool.Pool, id string) (*AdminT
 		SELECT t.id, t.subject, t.status::text, t.priority, t.user_id,
 		       COALESCE(NULLIF(u.full_name, ''), u.phone), u.phone,
 		       (SELECT count(*) FROM ticket_messages m WHERE m.ticket_id=t.id)::int,
-		       t.created_at, t.updated_at
+		       t.created_at, t.updated_at,
+		       COALESCE(t.kind, 'support'), COALESCE(t.payload, '{}'::jsonb)
 		FROM support_tickets t JOIN users u ON u.id=t.user_id WHERE t.id=$1`, id).
-		Scan(&t.ID, &t.Subject, &t.Status, &t.Priority, &t.UserID, &t.UserName, &t.UserPhone, &t.MsgCount, &t.CreatedAt, &t.UpdatedAt)
+		Scan(&t.ID, &t.Subject, &t.Status, &t.Priority, &t.UserID, &t.UserName, &t.UserPhone, &t.MsgCount, &t.CreatedAt, &t.UpdatedAt, &t.Kind, &t.Payload)
 	if err != nil {
 		return nil, nil, err
 	}

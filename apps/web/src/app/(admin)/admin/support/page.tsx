@@ -7,7 +7,13 @@ import { formatJalaliPretty, toPersianDigits } from '@barrow/types';
 import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
 import { TICKET_FA, badgeClass } from '@/lib/admin/labels';
 
-type Row = { id: string; subject: string; userName: string; createdAt: string; messageCount: number; status: string };
+const KIND_FA: Record<string, string> = {
+  support: 'پشتیبانی',
+  phone_change: 'تغییر شماره',
+  payout: 'تسویه سفیر',
+};
+
+type Row = { id: string; subject: string; userName: string; createdAt: string; messageCount: number; status: string; kind?: string };
 
 export default function Support() {
   const [status, setStatus] = useState('all');
@@ -32,11 +38,12 @@ export default function Support() {
       {isError ? <AdminError text="دریافت تیکت‌ها ناموفق بود." /> : null}
       {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : items.length === 0 ? <AdminEmpty text="تیکتی نیست." /> : (
         <table className="table">
-          <thead><tr><th>موضوع</th><th>کاربر</th><th>تاریخ</th><th>پیام‌ها</th><th>وضعیت</th></tr></thead>
+          <thead><tr><th>موضوع</th><th>نوع</th><th>کاربر</th><th>تاریخ</th><th>پیام‌ها</th><th>وضعیت</th></tr></thead>
           <tbody>
             {items.map((t) => (
               <tr key={t.id}>
                 <td><Link href={`/admin/support/${t.id}`}>{t.subject}</Link></td>
+                <td>{KIND_FA[t.kind || 'support'] || t.kind}</td>
                 <td>{t.userName}</td>
                 <td>{formatJalaliPretty(t.createdAt)}</td>
                 <td>{toPersianDigits(t.messageCount)}</td>

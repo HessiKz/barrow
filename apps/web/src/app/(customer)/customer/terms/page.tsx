@@ -30,8 +30,8 @@ export default function TermsPage() {
         <EnamadSeal />
         <p className="text-xs text-center" style={{ marginBottom: 14 }}>برای استفاده از خدمات بارو لازم است قوانین را بپذیرید.</p>
         <div className="flex gap-2">
-          <button className="btn-primary" onClick={() => accept.mutate()}>می‌پذیرم</button>
-          <button className="btn-outline danger">رد می‌کنم</button>
+          <button className="btn-primary" type="button" disabled={accept.isPending || !terms?.id} onClick={() => accept.mutate()}>می‌پذیرم</button>
+          <button className="btn-outline danger" type="button" onClick={() => window.history.back()}>الان نه</button>
         </div>
       </div>
       <style>{`

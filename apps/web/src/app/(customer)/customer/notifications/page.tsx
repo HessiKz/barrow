@@ -1,31 +1,37 @@
 'use client';
 
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/components/snapp/AppHeader';
 import { formatJalaliFull } from '@barrow/types';
 
+type Item = { id?: string; title: string; message: string; createdAt?: string; isRead?: boolean; category?: string };
+
 export default function NotificationsPage() {
+  const [cat, setCat] = useState('all');
   const { data } = useQuery({
     queryKey: ['notifications'],
     queryFn: async () => (await fetch('/api/notifications')).json(),
   });
-  const items = Array.isArray(data) ? data : [];
+  const items: Item[] = (Array.isArray(data) ? data : []).filter((n: Item) => cat === 'all' || n.category === cat);
 
   return (
     <>
-      <AppHeader title="اعلان‌ها" backHref="/dashboard" brand={false} />
+      <AppHeader title="اعلان‌ها" backHref="/customer/settings" brand={false} />
       <div className="bx-page">
         <div className="bx-chip-row" style={{ marginBottom: 14 }}>
-          <button type="button" className="bx-chip is-active">همه</button>
-          <button type="button" className="bx-chip">عملیاتی</button>
-          <button type="button" className="bx-chip">تبلیغاتی</button>
+          {([['all', 'همه'], ['operational', 'عملیاتی'], ['promotional', 'تبلیغاتی']] as const).map(([k, l]) => (
+            <button key={k} type="button" className={`bx-chip${cat === k ? ' is-active' : ''}`} onClick={() => setCat(k)}>
+              {l}
+            </button>
+          ))}
         </div>
 
         {items.length === 0 ? (
           <div className="bx-empty">اعلان جدیدی ندارید</div>
         ) : (
           <div className="bx-list">
-            {items.map((n: any, i: number) => (
+            {items.map((n, i) => (
               <div key={n.id || i} className="bx-row" style={{ opacity: n.isRead ? 0.75 : 1 }}>
                 <div
                   className="bx-row-icon"

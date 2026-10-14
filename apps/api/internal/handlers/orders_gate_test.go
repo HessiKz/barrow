@@ -79,6 +79,13 @@ func TestCancelAccess(t *testing.T) {
 	if canChangeOrderStatus(&Claims{Sub: "u1", Role: "customer"}, matched, "picked_up") {
 		t.Error("sender must not advance status")
 	}
+	disputed := &types.Order{CustomerID: "u1", CourierID: &courierID, Status: "weight_dispute_pending"}
+	if canChangeOrderStatus(&Claims{Sub: "c1", Role: "courier"}, disputed, "in_transit") {
+		t.Error("courier must wait for the sender while weight is disputed")
+	}
+	if !canChangeOrderStatus(&Claims{Sub: "c1", Role: "courier"}, disputed, "cancelled") {
+		t.Error("either party may still cancel during a weight dispute")
+	}
 	if got := orderCancelReason(&Claims{Sub: "c1", Role: "courier"}, matched); got != "لغو توسط سفیر" {
 		t.Fatalf("got %q", got)
 	}

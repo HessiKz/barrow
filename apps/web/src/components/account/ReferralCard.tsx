@@ -2,15 +2,14 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatToman, toPersianDigits } from '@barrow/types';
+import { toPersianDigits } from '@barrow/types';
 import { normalizeReferralCode } from '@/lib/referral/code';
 
 type Referral = {
   code?: string;
   used?: boolean;
   enabled?: boolean;
-  referrerBonus?: number;
-  inviteeBonus?: number;
+  referrerPct?: number;
   error?: string;
 };
 
@@ -59,9 +58,9 @@ export function ReferralCard() {
     <div className="bx-panel" style={{ marginBottom: 16 }}>
       <div style={{ fontWeight: 800, marginBottom: 6 }}>کد معرف</div>
       <p style={{ fontSize: '.82rem', color: 'var(--ink-500)', lineHeight: 1.6, marginBottom: 12 }}>
-        این کد را به دوستانتان بدهید. با ثبت‌نام، هر دو طرف اعتبار کیف پول می‌گیرید
-        {data.referrerBonus ? ` (دعوت‌کننده ${formatToman(data.referrerBonus)}` : ''}
-        {data.inviteeBonus ? `، دعوت‌شده ${formatToman(data.inviteeBonus)})` : data.referrerBonus ? ')' : '.'}
+        این کد را به دوستانتان بدهید. بعد از اولین سفر تحویل‌شدهٔ دعوت‌شده،
+        {data.referrerPct ? ` ${toPersianDigits(data.referrerPct)}٪ از کارمزد همان سفر` : ' درصدی از کارمزد سفر اول'}
+        {' '}به حساب معرف واریز می‌شود.
       </p>
       <button
         type="button"

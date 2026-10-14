@@ -1,10 +1,10 @@
 'use client';
 
-import { use } from 'react';
+import { use, useState } from 'react';
 import { useRouter } from '@/lib/motion/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { AppHeader } from '@/components/snapp/AppHeader';
 import { formatOrderFare, formatToman, fromPersianDigits, quotePriceFromRule, toPersianDigits } from '@barrow/types';
-import { useState } from 'react';
 
 type Order = {
   id: string;
@@ -15,6 +15,7 @@ type Order = {
   sender?: { name?: string };
   status: string;
   tier?: string;
+  dispute?: { flaggedWeightKg: number; revisedPrice: number; customerDecision: string } | null;
 };
 
 export default function Dispute({ params }: { params: Promise<{ id: string }> }) {
@@ -59,49 +60,70 @@ export default function Dispute({ params }: { params: Promise<{ id: string }> })
     onSuccess: () => router.replace(`/courier/orders/${id}`),
   });
 
+  const waiting = order?.status === 'weight_dispute_pending';
+
   return (
     <>
-      <div className="hdr">
-        <button className="back" type="button" onClick={() => router.back()}>‹</button>
-        <span className="hdr-title">اعلام اختلاف وزن</span>
-      </div>
-      <div className="body">
-        <div className="card accent">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <span className="pb-id">{order?.orderNumber || id}</span>
-            <span className="badge-muted">در جریان</span>
+      <AppHeader title="اختلاف وزن" brand={false} backHref={`/courier/orders/${id}`} />
+      <div className="bx-page">
+        <div className="bx-panel" style={{ marginBottom: 14 }}>
+          <div className="bx-row-sub">{order?.orderNumber || id}</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10 }}>
+            <span className="bx-row-sub">وزن اعلامی فرستنده</span>
+            <strong>{toPersianDigits(order?.declaredWeightKg ?? 0)} کیلو</strong>
           </div>
-          <div className="card-row"><span className="lbl">وزن اعلامی</span><span className="val">{toPersianDigits(order?.declaredWeightKg ?? 0)} کg</span></div>
-          <div className="card-row" style={{ border: 'none' }}><span className="lbl">فرستنده</span><span className="val">{order?.sender?.name || '—'}</span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
+            <span className="bx-row-sub">فرستنده</span>
+            <strong>{order?.sender?.name || '—'}</strong>
+          </div>
         </div>
-        <div className="label first">وزن واقعی (کیلوگرم)</div>
-        <input
-          className="weight-input-lg"
-          type="text"
-          value={toPersianDigits(weight)}
-          onChange={(e) => setWeight(fromPersianDigits(e.target.value).replace(/[^\d.]/g, ''))}
-          inputMode="decimal"
-          style={{ direction: 'ltr' }}
-        />
-        <div className="label">محاسبه مجدد قیمت</div>
-        <div className="breakdown">
-          <div className="br-row"><span>قیمت اولیه</span><span>{order ? formatOrderFare(order) : '—'}</span></div>
-          <div className="br-row"><span>قیمت پیشنهادی</span><span>{revised != null && flagged > 0 ? formatToman(revised) : '—'}</span></div>
-        </div>
-        <div className="alert-card">
-          <p className="text-sm">فرستنده باید قیمت جدید را تأیید کند. در صورت رد، سفارش لغو می‌شود. ادمین در این اختلاف رأی نمی‌دهد.</p>
-        </div>
-        {submit.isError ? <p className="text-sm" style={{ color: 'var(--danger)' }}>{(submit.error as Error).message}</p> : null}
-        <button
-          className="btn-primary"
-          type="button"
-          disabled={submit.isPending || flagged <= 0}
-          onClick={() => submit.mutate()}
-        >
-          {submit.isPending ? 'در حال ارسال…' : 'ارسال درخواست تأیید ←'}
-        </button>
+
+        {waiting ? (
+          <div className="bx-panel">
+            <strong>منتظر تأیید فرستنده</strong>
+            <p className="bx-row-sub" style={{ marginTop: 8, lineHeight: 1.6 }}>
+              وزن {toPersianDigits(order?.dispute?.flaggedWeightKg ?? 0)} کیلو ثبت شد.
+              تا تأیید یا رد قیمت نمی‌توانی سفر را جلو ببری.
+            </p>
+          </div>
+        ) : (
+          <>
+            <label className="bx-row-sub" style={{ display: 'block', marginBottom: 8 }}>وزن واقعی روی ترازو (کیلوگرم)</label>
+            <input
+              className="bx-auth-input"
+              type="text"
+              value={toPersianDigits(weight)}
+              onChange={(e) => setWeight(fromPersianDigits(e.target.value).replace(/[^\d.]/g, ''))}
+              inputMode="decimal"
+              dir="ltr"
+              style={{ textAlign: 'center', fontSize: '1.6rem', fontWeight: 900, padding: 18 }}
+            />
+            <div className="bx-panel" style={{ marginTop: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: 10, borderBottom: '1px solid var(--cream-200)' }}>
+                <span className="bx-row-sub">کرایه فعلی</span>
+                <strong>{order ? formatOrderFare(order) : '—'}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 10 }}>
+                <span className="bx-row-sub">کرایه با وزن جدید</span>
+                <strong style={{ color: 'var(--accent-600)' }}>{revised != null && flagged > 0 ? formatToman(revised) : '—'}</strong>
+              </div>
+            </div>
+            <p className="bx-row-sub" style={{ margin: '12px 0', lineHeight: 1.6 }}>
+              فرستنده باید قیمت را تأیید کند. اگر رد کند سفارش لغو می‌شود.
+            </p>
+            {submit.isError ? <p className="bx-row-sub" style={{ color: 'var(--danger)' }}>{(submit.error as Error).message}</p> : null}
+            <button
+              className="bx-btn"
+              type="button"
+              style={{ width: '100%' }}
+              disabled={submit.isPending || flagged <= 0 || flagged === order?.declaredWeightKg}
+              onClick={() => submit.mutate()}
+            >
+              {submit.isPending ? 'در حال ارسال…' : 'ارسال برای تأیید فرستنده'}
+            </button>
+          </>
+        )}
       </div>
-      <style>{`.hdr{display:flex;align-items:center;padding:8px 20px 12px;border-bottom:1px solid var(--cream-200);gap:8px}.back{font-size:1.8rem;font-weight:600;color:var(--accent-600);cursor:pointer;line-height:1}.hdr-title{font-size:1rem;font-weight:800;color:var(--ink-900);flex:1}.body{padding:20px}.card{background:var(--cream-100);border:1px solid var(--cream-200);border-radius:8px;padding:16px;margin-bottom:14px}.card.accent{border-color:var(--accent-600);background:color-mix(in srgb, var(--accent-600) 4%, transparent)}.card-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:.85rem}.lbl{color:var(--ink-500);font-weight:500}.val{color:var(--ink-900);font-weight:700;font-variant-numeric:tabular-nums}.pb-id{font-size:.95rem;font-weight:900;color:var(--accent-600);letter-spacing:.04em}.badge-muted{display:inline-block;font-size:.65rem;font-weight:700;padding:3px 10px;border-radius:6px;background:var(--cream-200);color:var(--ink-500)}.label{font-size:.72rem;font-weight:700;color:var(--ink-500);letter-spacing:.08em;margin:16px 0 10px}.label.first{margin-top:0}.weight-input-lg{width:100%;padding:18px;font-size:1.8rem;font-weight:900;text-align:center;border:1px solid var(--cream-300);border-radius:12px;background:var(--cream-100);color:var(--ink-900);outline:none;font-family:'Vazirmatn',sans-serif}.breakdown{background:var(--cream-100);border:1px solid var(--cream-200);border-radius:8px;overflow:hidden;margin-bottom:16px}.br-row{display:flex;justify-content:space-between;padding:12px 16px;font-size:.82rem;border-bottom:1px solid var(--cream-200)}.br-row:last-child{border-bottom:none;background:var(--cream-50);padding:16px;font-weight:800;font-size:.95rem}.br-row span:first-child{color:var(--ink-500);font-weight:500}.br-row span:last-child{color:var(--ink-900);font-weight:700;font-variant-numeric:tabular-nums}.br-row:last-child span:last-child{color:var(--accent-600);font-size:1.05rem}.alert-card{background:var(--cream-100);border:1px solid var(--accent-500);border-inline-start:4px solid var(--accent-500);border-radius:8px;padding:16px;margin-bottom:14px}.text-sm{font-size:.82rem;color:var(--ink-700);line-height:1.5}.btn-primary{width:100%;padding:16px;background:var(--accent-600);color:var(--cream-50);font-family:'Vazirmatn',sans-serif;font-size:.95rem;font-weight:700;border:none;border-radius:8px;cursor:pointer}`}</style>
     </>
   );
 }

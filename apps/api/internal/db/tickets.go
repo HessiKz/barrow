@@ -7,20 +7,7 @@ import (
 )
 
 func CreateTicket(ctx context.Context, pool *pgxpool.Pool, userID, subject, message string) (string, error) {
-	var ticketID string
-	err := pool.QueryRow(ctx,
-		`INSERT INTO support_tickets (user_id, subject) VALUES ($1,$2) RETURNING id`,
-		userID, subject).Scan(&ticketID)
-	if err != nil {
-		return "", err
-	}
-	_, err = pool.Exec(ctx,
-		`INSERT INTO ticket_messages (ticket_id, sender_id, sender_role, message) VALUES ($1,$2,'user',$3)`,
-		ticketID, userID, message)
-	if err != nil {
-		return "", err
-	}
-	return ticketID, nil
+	return CreateTicketKind(ctx, pool, userID, subject, message, "support", nil)
 }
 
 func AddTicketMessage(ctx context.Context, pool *pgxpool.Pool, ticketID, senderID, role, message string) error {

@@ -43,6 +43,10 @@ export default function SettingsPage() {
         <ReferralCard />
 
         <div className="bx-list">
+          <Link href="/customer/settings/phone" className="bx-row">
+            <div className="bx-row-body"><div className="bx-row-title">تغییر شماره موبایل</div></div>
+            <span style={{ color: 'var(--ink-300)', fontSize: '1.2rem' }}>‹</span>
+          </Link>
           <Link href="/customer/support" className="bx-row">
             <div className="bx-row-body"><div className="bx-row-title">پشتیبانی</div></div>
             <span style={{ color: 'var(--ink-300)', fontSize: '1.2rem' }}>‹</span>
