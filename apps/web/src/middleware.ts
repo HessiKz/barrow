@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { decideAuthRedirect, requiredRoleForPath } from '@/lib/auth/session-guard';
+import { isBogusServerAction } from '@/lib/http/bogus-action';
 
 /**
  * Hosts this app is allowed to redirect to. Anything else in X-Forwarded-Host
@@ -38,6 +39,10 @@ function absoluteUrl(request: NextRequest, pathname: string) {
 }
 
 export async function middleware(request: NextRequest) {
+  if (isBogusServerAction(request.method, request.headers.get('next-action'))) {
+    return new NextResponse(null, { status: 400 });
+  }
+
   const path = request.nextUrl.pathname;
   const requiredRole = requiredRoleForPath(path);
 
