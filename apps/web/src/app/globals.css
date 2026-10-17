@@ -2600,6 +2600,15 @@ body {
   white-space: nowrap;
   transition: font-weight 200ms ease, letter-spacing 200ms ease;
 }
+.bx-dock-tab.is-disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  background: none;
+  border: 0;
+  font: inherit;
+  padding: 0;
+}
+.bx-dock-tab.is-disabled:active .bx-dock-icon { transform: none; }
 .bx-dock-tab:active .bx-dock-icon { transform: scale(0.86); }
 .bx-dock-tab.is-active { color: var(--accent-600); }
 .bx-dock-tab.is-active .bx-dock-icon {

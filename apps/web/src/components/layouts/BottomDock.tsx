@@ -12,6 +12,8 @@ export type DockItem = {
   center?: boolean;
   /** Center action only: show the live pulse ring. */
   live?: boolean;
+  /** Shown, but not tappable. */
+  disabled?: boolean;
 };
 
 export function BottomDock({ items, ariaLabel }: { items: DockItem[]; ariaLabel: string }) {
@@ -39,6 +41,20 @@ export function BottomDock({ items, ariaLabel }: { items: DockItem[]; ariaLabel:
                 <span className={`bx-dock-fab${item.live ? ' is-live' : ''}`}>{item.icon}</span>
                 <span className="bx-dock-label">{item.label}</span>
               </Link>
+            );
+          }
+          if (item.disabled) {
+            return (
+              <button
+                key={item.href}
+                type="button"
+                className="bx-dock-tab is-disabled"
+                disabled
+                aria-disabled="true"
+              >
+                <span className="bx-dock-icon">{item.icon}</span>
+                <span className="bx-dock-label">{item.label}</span>
+              </button>
             );
           }
           return (
