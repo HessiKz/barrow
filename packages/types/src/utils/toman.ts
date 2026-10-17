@@ -23,8 +23,9 @@ export type OrderFareFields = {
 };
 
 export function orderFareAmount(order: OrderFareFields): number | null {
-  const raw = order.finalPrice ?? order.quotedPrice;
-  if (raw == null || !Number.isFinite(raw)) return null;
+  const revised = order.finalPrice;
+  const raw = revised != null && revised > 0 ? revised : order.quotedPrice;
+  if (raw == null || !Number.isFinite(raw) || raw <= 0) return null;
   return roundToman(raw);
 }
 

@@ -227,7 +227,7 @@ func ZarinpalRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	amount, err := gatewayAmount(order.QuotedPrice)
+	amount, err := gatewayAmount(payableFare(order.QuotedPrice, order.FinalPrice))
 	if err != nil {
 		writeErr(w, 400, "مبلغ سفارش نامعتبر است")
 		return

@@ -35,12 +35,8 @@ describe('needsOnlinePayAfterAccept', () => {
 });
 
 describe('needsWalletPayAfterAccept', () => {
-  it('offers wallet after accept when the sender still owes', () => {
-    assert.equal(needsWalletPayAfterAccept({ status: 'placed', paymentStatus: 'pending', paidBy: 'sender' }), false);
-    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentStatus: 'pending', paidBy: 'sender' }), true);
-    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentMethod: 'wallet', paymentStatus: 'pending', paidBy: 'sender' }), true);
-    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentMethod: 'cash', paymentStatus: 'pending', paidBy: 'sender' }), false);
-    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentStatus: 'paid', paidBy: 'sender' }), false);
-    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentStatus: 'pending', paidBy: 'recipient' }), false);
+  it('keeps sender wallet pay off', () => {
+    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentStatus: 'pending', paidBy: 'sender' }), false);
+    assert.equal(needsWalletPayAfterAccept({ status: 'matched', paymentMethod: 'wallet', paymentStatus: 'pending', paidBy: 'sender' }), false);
   });
 });

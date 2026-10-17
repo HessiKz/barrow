@@ -25,6 +25,7 @@ export default function NewOrderPage() {
     setOrigin,
     setDestination,
     setTier,
+    declaredWeightKg,
     setWalkingDistanceM,
   } = useOrderDraft();
   const myCoords = useOptionalLocation()?.coords ?? null;
@@ -117,10 +118,10 @@ export default function NewOrderPage() {
   const prices = useMemo(() => {
     const out: Partial<Record<Tier, number | null>> = {};
     (['four_wheel', 'hand_cart', 'two_wheel', 'on_foot'] as Tier[]).forEach((t, i) => {
-      out[t] = quotePriceFromRule(pricingQueries[i]?.data, distanceMeters);
+      out[t] = quotePriceFromRule(pricingQueries[i]?.data, distanceMeters, declaredWeightKg || 1);
     });
     return out;
-  }, [pricingQueries, distanceMeters]);
+  }, [pricingQueries, distanceMeters, declaredWeightKg]);
 
   const markers = useMemo(() => {
     const list: Array<{ lat: number; lng: number; label?: string; icon: 'start' | 'end' }> = [];

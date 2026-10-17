@@ -44,7 +44,7 @@ function CallbackContent() {
           </div>
           <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: 8 }}>پرداخت موفق</h2>
           <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)', marginBottom: 4 }}>کد پیگیری: <b style={{ color: 'var(--ink-900)' }}>{refId}</b></p>
-          <button onClick={() => router.push(orderId ? `/order/track/${orderId}` : '/customer/wallet')} style={{ marginTop: 20, padding: '14px 28px', background: 'var(--accent-600)', color: 'var(--cream-50)', border: 'none', borderRadius: 8, fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer' }}>{orderId ? 'بازگشت به سفارش' : 'بازگشت به کیف پول'}</button>
+          <button onClick={() => router.push(orderId ? `/order/track/${orderId}` : '/dashboard')} style={{ marginTop: 20, padding: '14px 28px', background: 'var(--accent-600)', color: 'var(--cream-50)', border: 'none', borderRadius: 8, fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer' }}>{orderId ? 'بازگشت به سفارش' : 'بازگشت'}</button>
         </>}
         {status === 'cancelled' && <>
           <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'var(--cream-300)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>

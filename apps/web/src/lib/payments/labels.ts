@@ -46,15 +46,12 @@ export function needsOnlinePayAfterAccept(input: {
   return PAY_AFTER_ACCEPT.has(input.status ?? '');
 }
 
-/** Sender can settle with wallet after accept, unless cash was already chosen. */
-export function needsWalletPayAfterAccept(input: {
+/** Sender wallet pay is paused. Courier settlement still uses the courier wallet. */
+export function needsWalletPayAfterAccept(_input: {
   status?: string | null;
   paymentMethod?: string | null;
   paymentStatus?: string | null;
   paidBy?: string | null;
 }): boolean {
-  if (input.paymentStatus === 'paid') return false;
-  if (input.paidBy === 'recipient') return false;
-  if (input.paymentMethod === 'cash') return false;
-  return PAY_AFTER_ACCEPT.has(input.status ?? '');
+  return false;
 }

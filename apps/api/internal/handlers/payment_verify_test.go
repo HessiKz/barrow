@@ -116,6 +116,20 @@ func TestParsePayIntentTopupWithoutOrder(t *testing.T) {
 	}
 }
 
+func TestPayableFareUsesRevisedPrice(t *testing.T) {
+	revised := 55000
+	if got := payableFare(40000, &revised); got != 55000 {
+		t.Fatalf("revised fare %d", got)
+	}
+	zero := 0
+	if got := payableFare(40000, &zero); got != 40000 {
+		t.Fatalf("zero final must fall back, got %d", got)
+	}
+	if got := payableFare(40000, nil); got != 40000 {
+		t.Fatalf("nil final %d", got)
+	}
+}
+
 func TestCanPayOrderWithWallet(t *testing.T) {
 	if canPayOrderWithWallet("placed", "pending", "sender") {
 		t.Fatal("wallet pay is only after a courier accepts")

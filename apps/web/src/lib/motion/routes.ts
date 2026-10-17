@@ -41,7 +41,6 @@ const CUSTOMER_NAV = [
   '/dashboard',
   '/customer/orders',
   '/order',
-  '/customer/wallet',
   '/customer/settings',
 ] as const;
 

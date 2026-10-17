@@ -39,6 +39,13 @@ func canPayOrderWithWallet(status, paymentStatus, paidBy string) bool {
 	}
 }
 
+func payableFare(quoted int, final *int) int {
+	if final != nil && *final > 0 {
+		return *final
+	}
+	return quoted
+}
+
 func gatewayAmount(quotedPrice int) (int, error) {
 	amount := roundToman(quotedPrice)
 	if amount < zarinpalMinIRT {

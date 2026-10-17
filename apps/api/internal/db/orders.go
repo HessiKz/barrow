@@ -306,7 +306,8 @@ type CourierStats struct {
 }
 
 func orderEarnSQL(filter string) string {
-	return `COALESCE(SUM(COALESCE(courier_payout, COALESCE(final_price, quoted_price))) FILTER (WHERE status='delivered'` + filter + `), 0)`
+	// Same fare the sender sees. courier_payout is the net after commission.
+	return `COALESCE(SUM(COALESCE(NULLIF(final_price, 0), quoted_price)) FILTER (WHERE status='delivered'` + filter + `), 0)`
 }
 
 func GetCourierStats(ctx context.Context, pool *pgxpool.Pool, courierID string) (*CourierStats, error) {

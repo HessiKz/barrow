@@ -826,7 +826,11 @@ func ChooseOrderPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	method := strings.ToLower(strings.TrimSpace(body.PaymentMethod))
-	if method != "cash" && method != "wallet" {
+	if method == "wallet" {
+		writeErr(w, 400, "پرداخت با کیف پول فعلاً غیرفعال است")
+		return
+	}
+	if method != "cash" {
 		writeErr(w, 400, "روش پرداخت نامعتبر است")
 		return
 	}

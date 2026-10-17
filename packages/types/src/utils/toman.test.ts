@@ -40,6 +40,10 @@ describe('orderFareAmount', () => {
   it('returns null when both fare fields are missing', () => {
     expect(orderFareAmount({ courierPayout: 38000 })).toBeNull();
   });
+
+  it('ignores a zero final price and keeps the quoted fare', () => {
+    expect(orderFareAmount({ quotedPrice: 45000, finalPrice: 0, courierPayout: 30000 })).toBe(45000);
+  });
 });
 
 describe('formatOrderFare', () => {
