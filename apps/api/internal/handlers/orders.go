@@ -79,6 +79,7 @@ func GetCourierStats(w http.ResponseWriter, r *http.Request) {
 	}
 	stats, err := db.GetCourierStats(context.Background(), dbPool(), c.Sub)
 	if err != nil {
+		log.Printf("courier stats: %v", err)
 		writeErr(w, 500, "query failed")
 		return
 	}

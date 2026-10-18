@@ -361,7 +361,7 @@ func GetCourierStats(ctx context.Context, pool *pgxpool.Pool, courierID string) 
 			`+orderEarnSQL(today)+`,
 			`+orderEarnSQL(week)+`,
 			`+orderEarnSQL(month)+`,
-			COALESCE(AVG(rating) FILTER (WHERE rating IS NOT NULL), 0)
+			COALESCE((SELECT rating FROM courier_profiles WHERE user_id=$1), 0)
 		FROM orders WHERE courier_id=$1
 	`, courierID).Scan(
 		&stats.CompletedTrips, &stats.TodayTrips, &stats.WeekTrips, &stats.MonthTrips,

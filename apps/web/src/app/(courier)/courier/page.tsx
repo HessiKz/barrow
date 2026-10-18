@@ -32,7 +32,12 @@ export default function CourierDashboard() {
 
   const { data: stats } = useQuery({
     queryKey: ['courier-stats'],
-    queryFn: async () => (await fetch('/api/courier/stats')).json(),
+    queryFn: async () => {
+      const res = await fetch('/api/courier/stats');
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'stats failed');
+      return json;
+    },
     enabled: Boolean(me) && !blocked,
   });
   const { data: courierOrders } = useQuery({
