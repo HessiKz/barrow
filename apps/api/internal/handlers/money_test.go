@@ -21,6 +21,29 @@ func TestSplitFarePercentAndFlat(t *testing.T) {
 	}
 }
 
+func TestCashWalletLosesCommissionOnly(t *testing.T) {
+	kind, amount := courierWalletEffect("cash", 10_200, 49_800)
+	if kind != "debit" || amount != 10_200 {
+		t.Fatalf("cash: %s %d", kind, amount)
+	}
+	kind, amount = courierWalletEffect("online", 10_200, 49_800)
+	if kind != "credit" || amount != 49_800 {
+		t.Fatalf("online: %s %d", kind, amount)
+	}
+	kind, amount = courierWalletEffect("wallet", 10_200, 49_800)
+	if kind != "credit" || amount != 49_800 {
+		t.Fatalf("wallet: %s %d", kind, amount)
+	}
+	kind, amount = courierWalletEffect("", 10_200, 49_800)
+	if kind != "credit" || amount != 49_800 {
+		t.Fatalf("unset: %s %d", kind, amount)
+	}
+	kind, amount = courierWalletEffect("cash", 0, 60_000)
+	if kind != "" || amount != 0 {
+		t.Fatalf("zero fee: %s %d", kind, amount)
+	}
+}
+
 func TestReferralShareOfCommission(t *testing.T) {
 	if got := referralShare(15_000, 20); got != 3_000 {
 		t.Fatalf("got %d", got)

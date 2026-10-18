@@ -1,0 +1,1 @@
+-- Applied cash-commission corrections are ledger entries and are not reversed.

@@ -233,8 +233,17 @@ func settleDeliveredOrder(ctx context.Context, o *types.Order) {
 	if err := db.MarkOrderPayout(ctx, dbPool(), o.ID, ruleID, split.Commission, split.Payout); err != nil {
 		log.Printf("mark payout: %v", err)
 	}
-	if split.Payout > 0 {
-		if err := db.CreditWalletOnce(ctx, dbPool(), *o.CourierID, split.Payout, "درآمد سفر "+o.OrderNumber, "earn:"+o.ID); err != nil {
+	method := ""
+	if o.PaymentMethod != nil {
+		method = *o.PaymentMethod
+	}
+	switch kind, amount := courierWalletEffect(method, split.Commission, split.Payout); kind {
+	case "debit":
+		if err := db.DebitWalletDebt(ctx, dbPool(), *o.CourierID, amount, "کارمزد سفر نقدی "+o.OrderNumber, "fee:"+o.ID); err != nil {
+			log.Printf("cash commission: %v", err)
+		}
+	case "credit":
+		if err := db.CreditWalletOnce(ctx, dbPool(), *o.CourierID, amount, "درآمد سفر "+o.OrderNumber, "earn:"+o.ID); err != nil {
 			log.Printf("credit courier: %v", err)
 		}
 	}

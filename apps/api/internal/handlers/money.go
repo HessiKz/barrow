@@ -39,6 +39,21 @@ func splitFare(fare int, rule *commissionInput, defaultPct int) fareSplit {
 	return fareSplit{Commission: commission, Payout: fare - commission}
 }
 
+// Cash stays in the courier's hand, so the wallet only loses the platform fee.
+// Any other collected fare is paid out to the courier as credit.
+func courierWalletEffect(method string, commission, payout int) (kind string, amount int) {
+	if strings.EqualFold(strings.TrimSpace(method), "cash") {
+		if commission <= 0 {
+			return "", 0
+		}
+		return "debit", commission
+	}
+	if payout <= 0 {
+		return "", 0
+	}
+	return "credit", payout
+}
+
 func referralShare(commission, pct int) int {
 	if commission <= 0 || pct <= 0 {
 		return 0

@@ -81,6 +81,16 @@ func GetCourierBank(ctx context.Context, pool *pgxpool.Pool, userID string) (car
 }
 
 func DebitWalletOnce(ctx context.Context, pool *pgxpool.Pool, userID string, amount int, description, ref string) error {
+	return debitWalletOnce(ctx, pool, userID, amount, description, ref, false)
+}
+
+// DebitWalletDebt records a fee even when the balance cannot cover it.
+// Cash commission is owed after the courier has already taken the fare in hand.
+func DebitWalletDebt(ctx context.Context, pool *pgxpool.Pool, userID string, amount int, description, ref string) error {
+	return debitWalletOnce(ctx, pool, userID, amount, description, ref, true)
+}
+
+func debitWalletOnce(ctx context.Context, pool *pgxpool.Pool, userID string, amount int, description, ref string, allowDebt bool) error {
 	if amount <= 0 || ref == "" {
 		return errors.New("invalid debit")
 	}
@@ -105,7 +115,7 @@ func DebitWalletOnce(ctx context.Context, pool *pgxpool.Pool, userID string, amo
 	if err := tx.QueryRow(ctx, `SELECT balance::int FROM wallets WHERE id=$1 FOR UPDATE`, walletID).Scan(&balance); err != nil {
 		return err
 	}
-	if balance < amount {
+	if !allowDebt && balance < amount {
 		return ErrInsufficientWallet
 	}
 	if _, err := tx.Exec(ctx, `UPDATE wallets SET balance=balance-$1 WHERE id=$2`, amount, walletID); err != nil {
