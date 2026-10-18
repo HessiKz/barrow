@@ -14,6 +14,16 @@ const nextConfig: NextConfig = {
   // The hardened production service cannot write Next's image cache.
   // Local UI assets are already optimized WebP files, so serve them directly.
   images: { unoptimized: true },
+  async headers() {
+    const cache = 'public, max-age=86400, stale-while-revalidate=604800';
+    return [
+      { source: '/icons/:path*', headers: [{ key: 'Cache-Control', value: cache }] },
+      {
+        source: '/:file(.*\\.(?:webp|png|jpe?g|gif|svg|ico|woff2?|ttf))',
+        headers: [{ key: 'Cache-Control', value: cache }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
