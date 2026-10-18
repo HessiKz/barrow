@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { SERVICE_UNAVAILABLE_FA } from '@/lib/i18n/user-error';
 import { SignJWT, jwtVerify, decodeJwt } from 'jose';
+import { sessionRoleForLogin } from '@/lib/auth/session-role';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:8080';
 const secret = new TextEncoder().encode(
@@ -26,8 +27,9 @@ export async function POST(request: Request) {
     if (token && body?.role === 'courier') {
       try {
         const { payload } = await jwtVerify(token, secret);
-        if (payload.role !== 'courier') {
-          token = await new SignJWT({ ...payload, role: 'courier' })
+        const role = sessionRoleForLogin(body?.role, String(payload.role ?? ''));
+        if (role !== payload.role) {
+          token = await new SignJWT({ ...payload, role })
             .setProtectedHeader({ alg: 'HS256' })
             .setIssuedAt()
             .setExpirationTime('365d')
