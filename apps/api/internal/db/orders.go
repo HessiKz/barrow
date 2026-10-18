@@ -8,6 +8,7 @@ import (
 	"math/big"
 	"math/rand"
 	"strings"
+	"time"
 
 	"github.com/barrow/api/internal/types"
 	"github.com/jackc/pgx/v5"
@@ -295,34 +296,102 @@ func CourierHasActiveOrder(ctx context.Context, pool *pgxpool.Pool, courierID st
 	return exists, err
 }
 
-type CourierStats struct {
-	CompletedTrips int     `json:"completedTrips"`
-	TotalEarnings  int     `json:"totalEarnings"`
-	TodayEarnings  int     `json:"todayEarnings"`
-	WeekEarnings   int     `json:"weekEarnings"`
-	MonthEarnings  int     `json:"monthEarnings"`
-	WalletBalance  int     `json:"walletBalance"`
-	AvgRating      float64 `json:"avgRating"`
+type EarnTrip struct {
+	ID          string    `json:"id"`
+	OrderNumber string    `json:"orderNumber"`
+	Tier        string    `json:"tier"`
+	DeliveredAt time.Time `json:"deliveredAt"`
+	Fare        int       `json:"fare"`
+	Earn        int       `json:"earn"`
 }
 
+type CourierStats struct {
+	CompletedTrips int        `json:"completedTrips"`
+	TodayTrips     int        `json:"todayTrips"`
+	WeekTrips      int        `json:"weekTrips"`
+	MonthTrips     int        `json:"monthTrips"`
+	TotalEarnings  int        `json:"totalEarnings"`
+	TodayEarnings  int        `json:"todayEarnings"`
+	WeekEarnings   int        `json:"weekEarnings"`
+	MonthEarnings  int        `json:"monthEarnings"`
+	WalletBalance  int        `json:"walletBalance"`
+	AvgRating      float64    `json:"avgRating"`
+	Trips          []EarnTrip `json:"trips"`
+}
+
+// Courier take-home: recorded payout, otherwise the fare the sender paid.
+func courierEarnAmount(payout, final *int, quoted int) int {
+	if payout != nil && *payout > 0 {
+		return *payout
+	}
+	if final != nil && *final > 0 {
+		return *final
+	}
+	if quoted > 0 {
+		return quoted
+	}
+	return 0
+}
+
+const courierEarnExpr = `COALESCE(NULLIF(courier_payout, 0), COALESCE(NULLIF(final_price, 0), quoted_price))`
+const courierLocalAt = `timezone('Asia/Tehran', COALESCE(delivered_at, updated_at))`
+
 func orderEarnSQL(filter string) string {
-	// Same fare the sender sees. courier_payout is the net after commission.
-	return `COALESCE(SUM(COALESCE(NULLIF(final_price, 0), quoted_price)) FILTER (WHERE status='delivered'` + filter + `), 0)`
+	return `COALESCE(SUM(` + courierEarnExpr + `) FILTER (WHERE status='delivered'` + filter + `), 0)`
+}
+
+func orderTripSQL(filter string) string {
+	return `COALESCE(COUNT(*) FILTER (WHERE status='delivered'` + filter + `), 0)`
 }
 
 func GetCourierStats(ctx context.Context, pool *pgxpool.Pool, courierID string) (*CourierStats, error) {
-	stats := &CourierStats{}
+	stats := &CourierStats{Trips: []EarnTrip{}}
+	now := `timezone('Asia/Tehran', now())`
+	local := courierLocalAt
+	today := ` AND ` + local + `::date = ` + now + `::date`
+	week := ` AND ` + local + `::date >= (` + now + `::date - ((EXTRACT(DOW FROM ` + now + `)::int + 1) % 7))`
+	month := ` AND date_trunc('month', ` + local + `) = date_trunc('month', ` + now + `)`
 	err := pool.QueryRow(ctx, `
 		SELECT
-			COALESCE(COUNT(*) FILTER (WHERE status='delivered'), 0),
+			`+orderTripSQL("")+`,
+			`+orderTripSQL(today)+`,
+			`+orderTripSQL(week)+`,
+			`+orderTripSQL(month)+`,
 			`+orderEarnSQL("")+`,
-			`+orderEarnSQL(" AND delivered_at::date = CURRENT_DATE")+`,
-			`+orderEarnSQL(" AND delivered_at >= date_trunc('week', now())")+`,
-			`+orderEarnSQL(" AND delivered_at >= date_trunc('month', now())")+`,
+			`+orderEarnSQL(today)+`,
+			`+orderEarnSQL(week)+`,
+			`+orderEarnSQL(month)+`,
 			COALESCE(AVG(rating) FILTER (WHERE rating IS NOT NULL), 0)
 		FROM orders WHERE courier_id=$1
-	`, courierID).Scan(&stats.CompletedTrips, &stats.TotalEarnings, &stats.TodayEarnings, &stats.WeekEarnings, &stats.MonthEarnings, &stats.AvgRating)
+	`, courierID).Scan(
+		&stats.CompletedTrips, &stats.TodayTrips, &stats.WeekTrips, &stats.MonthTrips,
+		&stats.TotalEarnings, &stats.TodayEarnings, &stats.WeekEarnings, &stats.MonthEarnings,
+		&stats.AvgRating,
+	)
 	if err != nil {
+		return nil, err
+	}
+	rows, err := pool.Query(ctx, `
+		SELECT id::text, order_number, tier::text,
+		       COALESCE(delivered_at, updated_at),
+		       COALESCE(NULLIF(final_price, 0), quoted_price)::int,
+		       `+courierEarnExpr+`::int
+		FROM orders
+		WHERE courier_id=$1 AND status='delivered'
+		ORDER BY COALESCE(delivered_at, updated_at) DESC
+		LIMIT 40`, courierID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var t EarnTrip
+		if err := rows.Scan(&t.ID, &t.OrderNumber, &t.Tier, &t.DeliveredAt, &t.Fare, &t.Earn); err != nil {
+			return nil, err
+		}
+		stats.Trips = append(stats.Trips, t)
+	}
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	_, bal, werr := GetWallet(ctx, pool, courierID)
