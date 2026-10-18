@@ -43,7 +43,7 @@ export default function CourierSettings() {
       <div style={{ padding: '16px 20px 0' }}>
         <PasswordCard hasPassword={!!user?.hasPassword} />
         <div style={{ marginTop: 12 }}>
-          <ReferralCard />
+          <ReferralCard audience="courier" />
         </div>
       </div>
       <div className="settings-section">

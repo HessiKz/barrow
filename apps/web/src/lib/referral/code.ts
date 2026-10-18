@@ -1,3 +1,10 @@
+export const REF_LOCK_KEY = 'barrow-ref-lock';
+
+export function referralInvitePath(code: string, audience: 'customer' | 'courier') {
+  const base = audience === 'courier' ? '/courier-login' : '/login';
+  return `${base}?ref=${encodeURIComponent(code)}`;
+}
+
 export function normalizeReferralCode(raw: string): string {
   const mapped = raw
     .trim()

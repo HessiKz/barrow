@@ -55,6 +55,22 @@ func UserByReferralCode(ctx context.Context, pool *pgxpool.Pool, code string) (i
 	return
 }
 
+func LookupPhoneReferral(ctx context.Context, pool *pgxpool.Pool, phone string) (found, locked bool, ownCode string, err error) {
+	var referred *string
+	var code *string
+	err = pool.QueryRow(ctx, `SELECT referred_by::text, referral_code FROM users WHERE phone=$1`, phone).Scan(&referred, &code)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, false, "", nil
+	}
+	if err != nil {
+		return false, false, "", err
+	}
+	if code != nil {
+		ownCode = strings.ToUpper(strings.TrimSpace(*code))
+	}
+	return true, referred != nil && strings.TrimSpace(*referred) != "", ownCode, nil
+}
+
 func ReferralClaimedBy(ctx context.Context, pool *pgxpool.Pool, userID string) (string, error) {
 	var referrer *string
 	err := pool.QueryRow(ctx, `SELECT referred_by::text FROM users WHERE id=$1`, userID).Scan(&referrer)

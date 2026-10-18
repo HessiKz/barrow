@@ -93,6 +93,7 @@ func main() {
 
 	r.Get("/api/wallet", handlers.GetWallet)
 	r.Get("/api/referral", handlers.GetReferral)
+	r.Get("/api/referral/check", handlers.CheckReferralPhone)
 	r.Post("/api/referral", handlers.ApplyReferral)
 	r.Get("/api/transactions", handlers.ListTransactions)
 	r.Get("/api/courier/orders", handlers.ListCourierOrders)

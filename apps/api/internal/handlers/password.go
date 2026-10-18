@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/barrow/api/internal/db"
@@ -55,9 +57,10 @@ func PasswordLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Phone    string `json:"phone"`
-		Password string `json:"password"`
-		Role     string `json:"role"`
+		Phone        string `json:"phone"`
+		Password     string `json:"password"`
+		Role         string `json:"role"`
+		ReferralCode string `json:"referralCode"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeErr(w, 400, "درخواست نامعتبر است")
@@ -95,6 +98,11 @@ func PasswordLogin(w http.ResponseWriter, r *http.Request) {
 	if errMsg != "" {
 		writeErr(w, 403, errMsg)
 		return
+	}
+	if strings.TrimSpace(body.ReferralCode) != "" {
+		if aerr := tryApplyReferral(r.Context(), u.ID, issued, body.ReferralCode); aerr != nil {
+			log.Printf("referral apply skipped: %v", aerr)
+		}
 	}
 	issueToken(w, u.ID, u.Phone, issued)
 }

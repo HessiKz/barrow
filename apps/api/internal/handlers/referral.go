@@ -92,6 +92,14 @@ func referrerPct(s ReferralSettings, referrerRole string) int {
 	return s.CustomerReferrerPct
 }
 
+func referralPhoneStatus(locked bool, code, own string, known bool) (valid, canApply bool) {
+	if code == "" {
+		return true, !locked
+	}
+	valid = known && code != own
+	return valid, !locked && valid
+}
+
 func referralApplyErr(enabled bool, inviteeID, referrerID, already string) error {
 	if !enabled {
 		return errReferralDisabled
@@ -164,6 +172,37 @@ func GetReferral(w http.ResponseWriter, r *http.Request) {
 		"referrerPct":         referrerPct(cfg, c.Role),
 		"customerReferrerPct": cfg.CustomerReferrerPct,
 		"courierReferrerPct":  cfg.CourierReferrerPct,
+	})
+}
+
+func CheckReferralPhone(w http.ResponseWriter, r *http.Request) {
+	phone := normalizeIRMobile(r.URL.Query().Get("phone"))
+	if phone == "" {
+		writeErr(w, 400, "شماره موبایل معتبر نیست")
+		return
+	}
+	raw := strings.TrimSpace(r.URL.Query().Get("code"))
+	code := normalizeReferralCode(raw)
+	found, locked, own, err := db.LookupPhoneReferral(r.Context(), dbPool(), phone)
+	if err != nil {
+		writeErr(w, 500, "بررسی معرف ناموفق بود")
+		return
+	}
+	if raw != "" && code == "" {
+		writeJSON(w, 200, map[string]any{
+			"locked": locked, "newUser": !found, "valid": false, "canApply": false,
+		})
+		return
+	}
+	known := false
+	if code != "" {
+		if _, _, err := db.UserByReferralCode(r.Context(), dbPool(), code); err == nil {
+			known = true
+		}
+	}
+	valid, canApply := referralPhoneStatus(locked, code, own, known)
+	writeJSON(w, 200, map[string]any{
+		"locked": locked, "newUser": !found, "valid": valid, "canApply": canApply,
 	})
 }
 

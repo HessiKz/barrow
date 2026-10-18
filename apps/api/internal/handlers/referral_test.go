@@ -39,6 +39,29 @@ func TestReferralPctFollowsReferrerRole(t *testing.T) {
 	}
 }
 
+func TestReferralPhoneStatus(t *testing.T) {
+	valid, can := referralPhoneStatus(false, "", "", false)
+	if !valid || !can {
+		t.Fatal("open phone with no code can still enter one")
+	}
+	valid, can = referralPhoneStatus(true, "ABCD12", "", true)
+	if can || !valid {
+		t.Fatal("locked phone must not accept another code")
+	}
+	valid, can = referralPhoneStatus(false, "ABCD12", "ABCD12", true)
+	if valid || can {
+		t.Fatal("own code must be rejected")
+	}
+	valid, can = referralPhoneStatus(false, "ABCD12", "", false)
+	if valid || can {
+		t.Fatal("unknown code must be rejected")
+	}
+	valid, can = referralPhoneStatus(false, "ABCD12", "ZZZZ99", true)
+	if !valid || !can {
+		t.Fatal("new or unreferred phone can lock a real code")
+	}
+}
+
 func TestReferralApplyRules(t *testing.T) {
 	if err := referralApplyErr(false, "a", "b", ""); err == nil {
 		t.Fatal("disabled must reject")

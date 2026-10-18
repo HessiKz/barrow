@@ -9,6 +9,8 @@ import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
 import { StepTransition } from '@/components/motion/StepTransition';
 import { refreshAuthQueries } from '@/lib/auth/session-sync';
 import { userErrorFa } from '@/lib/i18n/user-error';
+import { ReferralLoginField, type RefGate } from '@/components/auth/ReferralLoginField';
+import { normalizeReferralCode, REF_LOCK_KEY } from '@/lib/referral/code';
 
 type Variant = 'customer' | 'courier';
 type Method = 'sms' | 'password';
@@ -39,12 +41,24 @@ export function LoginPanel({
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [referralCode, setReferralCode] = useState('');
+  const [linkLocked, setLinkLocked] = useState(false);
+  const [refGate, setRefGate] = useState<RefGate | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const submitting = useRef(false);
   const router = useRouter();
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const fromURL = normalizeReferralCode(new URLSearchParams(window.location.search).get('ref') || '');
+    const saved = fromURL || normalizeReferralCode(window.localStorage.getItem(REF_LOCK_KEY) || '');
+    if (fromURL) window.localStorage.setItem(REF_LOCK_KEY, fromURL);
+    if (saved) {
+      setReferralCode(saved);
+      setLinkLocked(true);
+    }
+  }, []);
 
   const title = isCourier ? 'ورود سفیران بارو' : 'ورود به بارو';
   const tag = isCourier ? 'ورود سفیر' : 'ورود فرستنده';
@@ -70,10 +84,20 @@ export function LoginPanel({
     if (step === 'otp') goForm();
   };
 
+  const referralPayload = () => {
+    if (!refGate || refGate.locked || !refGate.canApply) return '';
+    return normalizeReferralCode(referralCode);
+  };
+
   const finishLogin = async (data: {
     user?: { role?: string };
     courier?: { kycStatus?: string; hasDocuments?: boolean; rejectionReason?: string | null } | null;
   }) => {
+    try {
+      window.localStorage.removeItem(REF_LOCK_KEY);
+    } catch {
+      /* ignore */
+    }
     if (isCourier) {
       if (data?.user?.role === 'admin') {
         await refreshAuthQueries(queryClient);
@@ -177,6 +201,7 @@ export function LoginPanel({
           phone,
           password,
           ...(isCourier ? { role: 'courier' } : {}),
+          ...(referralPayload() ? { referralCode: referralPayload() } : {}),
         }),
       });
       const data = await res.json();
@@ -209,7 +234,7 @@ export function LoginPanel({
           code: finalCode,
           purpose: 'login',
           ...(isCourier ? { role: 'courier' } : {}),
-          ...(referralCode.trim() ? { referralCode: referralCode.trim() } : {}),
+          ...(referralPayload() ? { referralCode: referralPayload() } : {}),
         }),
       });
       const data = await res.json();
@@ -326,6 +351,13 @@ export function LoginPanel({
               onChange={(e) => setPhone(onlyDigits(e.target.value).slice(0, 11))}
               style={{ direction: 'ltr', textAlign: 'left' }}
             />
+            <ReferralLoginField
+              phone={phone}
+              value={referralCode}
+              linkLocked={linkLocked}
+              onChange={setReferralCode}
+              onGate={setRefGate}
+            />
             {method === 'password' ? (
               <>
                 <label className="bx-auth-label" htmlFor={`${variant}-password`} style={{ marginTop: 12 }}>
@@ -374,18 +406,12 @@ export function LoginPanel({
               </b>{' '}
               را وارد کنید.
             </p>
-            <label className="bx-auth-label" htmlFor={`${variant}-referral`}>
-              کد معرف (اختیاری)
-            </label>
-            <input
-              id={`${variant}-referral`}
-              className="bx-auth-input"
-              type="text"
-              autoComplete="off"
-              placeholder="اگر کسی دعوتتان کرده"
+            <ReferralLoginField
+              phone={phone}
               value={referralCode}
-              onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-              style={{ direction: 'ltr', textAlign: 'center', letterSpacing: '.08em', marginBottom: 12 }}
+              linkLocked={linkLocked}
+              onChange={setReferralCode}
+              onGate={setRefGate}
             />
             <div className="bx-auth-otp">
               {Array.from({ length: DIGITS }).map((_, i) => (

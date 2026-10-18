@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { renderSVG } from 'uqr';
 import { toPersianDigits } from '@barrow/types';
-import { normalizeReferralCode } from '@/lib/referral/code';
+import { normalizeReferralCode, referralInvitePath } from '@/lib/referral/code';
 
 type Referral = {
   code?: string;
@@ -13,10 +14,10 @@ type Referral = {
   error?: string;
 };
 
-export function ReferralCard() {
+export function ReferralCard({ audience = 'customer' }: { audience?: 'customer' | 'courier' }) {
   const qc = useQueryClient();
   const [input, setInput] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const { data } = useQuery<Referral>({
     queryKey: ['referral'],
     queryFn: async () => {
@@ -37,46 +38,64 @@ export function ReferralCard() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['referral'] });
-      void qc.invalidateQueries({ queryKey: ['wallet'] });
       setInput('');
     },
   });
 
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  const path = data?.code ? referralInvitePath(data.code, audience) : '';
+  const link = origin && path ? `${origin}${path}` : path;
+  const qr = useMemo(
+    () => (link ? renderSVG(link, { ecc: 'M', border: 1, blackColor: 'currentColor', whiteColor: 'transparent', pixelSize: 4 }) : ''),
+    [link],
+  );
+
   if (!data?.code) return null;
 
-  const copy = async () => {
+  const copy = async (kind: 'code' | 'link', text: string) => {
     try {
-      await navigator.clipboard.writeText(data.code || '');
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      await navigator.clipboard.writeText(text);
+      setCopied(kind);
+      window.setTimeout(() => setCopied(null), 1400);
     } catch {
-      setCopied(false);
+      setCopied(null);
     }
   };
 
   return (
-    <div className="bx-panel" style={{ marginBottom: 16 }}>
-      <div style={{ fontWeight: 800, marginBottom: 6 }}>کد معرف</div>
-      <p style={{ fontSize: '.82rem', color: 'var(--ink-500)', lineHeight: 1.6, marginBottom: 12 }}>
-        این کد را به دوستانتان بدهید. بعد از اولین سفر تحویل‌شدهٔ دعوت‌شده،
-        {data.referrerPct ? ` ${toPersianDigits(data.referrerPct)}٪ از کارمزد همان سفر` : ' درصدی از کارمزد سفر اول'}
-        {' '}به حساب معرف واریز می‌شود.
+    <section className="bx-ref">
+      <div className="bx-ref-kicker">دعوت</div>
+      <h2 className="bx-ref-title">کد معرف شما</h2>
+      <p className="bx-ref-copy">
+        این کد، لینک یا QR را بدهید. اگر دعوت‌شده معرف نداشته باشد یا تازه ثبت‌نام کند، همین کد روی حسابش قفل می‌شود و دیگر عوض نمی‌شود.
+        {data.referrerPct ? ` سهم شما ${toPersianDigits(data.referrerPct)}٪ از کارمزد سفر اول اوست.` : ''}
       </p>
-      <button
-        type="button"
-        className="bx-btn bx-btn-ghost"
-        style={{ width: '100%', letterSpacing: '.12em', fontFamily: 'inherit' }}
-        onClick={() => void copy()}
-      >
-        {copied ? 'کپی شد' : toPersianDigits(data.code || '')}
-      </button>
-      {!data.used && data.enabled !== false ? (
+      <div className="bx-ref-stage">
+        <div className="bx-ref-qr" style={{ color: 'var(--ink-900)' }}>
+          <span className="bx-ref-ring" aria-hidden="true" />
+          <div dangerouslySetInnerHTML={{ __html: qr }} />
+        </div>
+        <div>
+          <button type="button" className="bx-ref-code" onClick={() => void copy('code', data.code || '')}>
+            {copied === 'code' ? 'کپی شد' : toPersianDigits(data.code)}
+          </button>
+          <div className="bx-ref-actions">
+            <button type="button" className="bx-btn bx-btn-ghost" onClick={() => void copy('link', link)}>
+              {copied === 'link' ? 'لینک کپی شد' : 'کپی لینک'}
+            </button>
+          </div>
+          <div className="bx-ref-link">{link}</div>
+        </div>
+      </div>
+      {data.used ? (
+        <div className="bx-ref-lock">معرف شما ثبت شده و قابل تغییر نیست.</div>
+      ) : data.enabled !== false ? (
         <form
-          style={{ marginTop: 12 }}
+          className="bx-ref-login"
           onSubmit={(e) => {
             e.preventDefault();
             const code = normalizeReferralCode(input);
-            if (code) apply.mutate(code);
+            if (code && code !== data.code) apply.mutate(code);
           }}
         >
           <input
@@ -87,16 +106,12 @@ export function ReferralCard() {
             autoComplete="off"
             style={{ direction: 'ltr', textAlign: 'center', letterSpacing: '.08em' }}
           />
-          <button type="submit" className="bx-btn" style={{ width: '100%', marginTop: 8 }} disabled={apply.isPending || !normalizeReferralCode(input)}>
-            {apply.isPending ? 'در حال ثبت…' : 'ثبت کد معرف'}
+          <button type="submit" className="bx-btn" style={{ width: '100%', marginTop: 8 }} disabled={apply.isPending || !normalizeReferralCode(input) || normalizeReferralCode(input) === data.code}>
+            {apply.isPending ? 'در حال قفل…' : 'قفل کردن کد معرف'}
           </button>
-          {apply.isError ? (
-            <p className="bx-row-sub" style={{ color: 'var(--danger)', marginTop: 8 }}>{(apply.error as Error).message}</p>
-          ) : null}
+          {apply.isError ? <p className="bx-ref-note is-bad">{(apply.error as Error).message}</p> : null}
         </form>
-      ) : data.used ? (
-        <p className="bx-row-sub" style={{ marginTop: 10 }}>کد معرف شما ثبت شده است.</p>
       ) : null}
-    </div>
+    </section>
   );
 }
