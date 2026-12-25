@@ -1,0 +1,24 @@
+.body {
+  padding: 22px var(--gutter) 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.lead {
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.body > :global(.ui-field) {
+  margin-top: 0;
+}
+
+/* The button spans the fields: the body pads by the gutter, so the bar breaks out by it on both sides. */
+.action {
+  margin-inline: calc(var(--gutter) * -1);
+}

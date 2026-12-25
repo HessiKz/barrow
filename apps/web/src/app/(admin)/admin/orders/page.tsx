@@ -1,8 +1,95 @@
-export default function Orders(){return(<>
-<div className="sec"><div className="sec-num">۲</div><div className="sec-name">سفارش‌ها</div><div className="sec-desc">مدیریت تمام سفارش‌ها</div></div>
-<div className="filter-bar"><input className="input" placeholder="جستجوی شماره سفارش..." style={{maxWidth:300}}/><select className="select" style={{maxWidth:160}}><option>همه وضعیت‌ها</option><option>در جریان</option><option>تکمیل شده</option><option>لغو شده</option></select><select className="select" style={{maxWidth:160}}><option>همه پیک‌ها</option><option>گاری</option><option>چرخ‌دستی</option><option>دوچرخه</option><option>پیاده</option></select></div>
-<table className="table"><thead><tr><th>شماره</th><th>مشتری</th><th>پیک</th><th>نوع</th><th>مسیر</th><th>وزن</th><th>مبلغ</th><th>وضعیت</th><th>زمان</th></tr></thead><tbody>
-{[['PB-1024','علی رضایی','محمد کریمی','گاری','آزادی ← سهروردی','۳ کg','۵۰,۰۰۰','در جریان','۱۴:۰۰'],['PB-1023','سارا احمدی','—','پیاده','بهار ← ونک','۱ کg','۲۵,۰۰۰','در انتظار','۱۲:۳۰'],['PB-1022','رضا قاسمی','مریم حسینی','چرخ‌دستی','جردن ← شهرک','۸ کg','۸۵,۰۰۰','تکمیل','دیروز'],['PB-1021','مریم حسینی','—','دوچرخه','انقلاب ← ولیعصر','۴ کg','۴۲,۰۰۰','لغو','دیروز']].map((r,i)=>(
-<tr key={i}>{r.slice(0,9).map((c,j)=><td key={j} className={j===0||j===6?'num':''}>{j===7?<span className={`badge ${c==='در جریان'?'mustard':c==='تکمیل'?'success':c==='لغو'?'danger':'muted'}`}>{c}</span>:c}</td>)}</tr>
-))}</tbody></table>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.filter-bar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}.input,.select{padding:10px 14px;background:var(--cream-50);border:1px solid var(--cream-300);border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.85rem;color:var(--ink-900);outline:none}.table{width:100%;border-collapse:collapse}.table th{text-align:right;padding:12px 16px;font-size:.72rem;font-weight:700;color:var(--ink-500);border-bottom:2px solid var(--cream-300)}.table td{padding:14px 16px;font-size:.82rem;color:var(--ink-900);border-bottom:1px solid var(--cream-200)}.table .num{font-weight:800}.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:.68rem;font-weight:700}.badge.mustard{background:var(--accent-600);color:var(--cream-50)}.badge.success{background:rgba(74,124,89,0.14);color:var(--success)}.badge.danger{background:rgba(160,69,69,0.14);color:var(--danger)}.badge.muted{background:var(--cream-200);color:var(--ink-500)}`}</style></>);}
+'use client';
+
+import Link from 'next/link';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { formatJalaliPretty, toPersianDigits } from '@barrow/types';
+import { formatOrderFare } from '@/lib/admin/format';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+import { ORDER_STATUS_FA, TIER_FA, badgeClass } from '@/lib/admin/labels';
+
+type Row = {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  courierName: string;
+  tier: string;
+  originAddress: string;
+  destinationAddress: string;
+  declaredWeightKg: number;
+  quotedPrice: number;
+  status: string;
+  createdAt: string;
+};
+
+export default function OrdersPage() {
+  return (
+    <Suspense fallback={<div className="admin-empty">در حال بارگذاری…</div>}>
+      <Orders />
+    </Suspense>
+  );
+}
+
+function Orders() {
+  const params = useSearchParams();
+  const [q, setQ] = useState(params.get('q') ?? '');
+  const [status, setStatus] = useState('');
+  const [tier, setTier] = useState('');
+  const { data, isLoading, isError } = useQuery<{ items: Row[] }>({
+    queryKey: ['admin-orders', q, status, tier],
+    queryFn: async () => {
+      const qs = new URLSearchParams();
+      if (q) qs.set('q', q);
+      if (status) qs.set('status', status);
+      if (tier) qs.set('tier', tier);
+      const res = await fetch(`/api/admin/orders?${qs}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const items = data?.items ?? [];
+
+  return (
+    <AdminPage num="۲" title="سفارش‌ها" desc="همه سفارش‌های واقعی سامانه">
+      <div className="filter-bar">
+        <input className="input" placeholder="جستجوی شماره، نام یا موبایل..." style={{ maxWidth: 300 }} value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="select" style={{ maxWidth: 160 }} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">همه وضعیت‌ها</option>
+          <option value="active">در جریان</option>
+          <option value="done">تکمیل شده</option>
+          <option value="cancelled">لغو شده</option>
+        </select>
+        <select className="select" style={{ maxWidth: 160 }} value={tier} onChange={(e) => setTier(e.target.value)}>
+          <option value="">همه سرویس‌ها</option>
+          <option value="four_wheel">گاری</option>
+          <option value="hand_cart">چرخ‌دستی</option>
+          <option value="two_wheel">دوچرخه</option>
+          <option value="on_foot">پیاده</option>
+        </select>
+      </div>
+      {isError ? <AdminError text="دریافت سفارش‌ها ناموفق بود." /> : null}
+      {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : items.length === 0 ? <AdminEmpty text="سفارشی با این فیلتر پیدا نشد." /> : (
+        <table className="table">
+          <thead><tr><th>شماره</th><th>مشتری</th><th>پیک</th><th>نوع</th><th>مسیر</th><th>وزن</th><th>مبلغ</th><th>وضعیت</th><th>زمان</th></tr></thead>
+          <tbody>
+            {items.map((o) => (
+              <tr key={o.id}>
+                <td className="num"><Link href={`/admin/orders/${o.id}`}>{toPersianDigits(o.orderNumber)}</Link></td>
+                <td>{o.customerName}</td>
+                <td>{o.courierName || '—'}</td>
+                <td>{TIER_FA[o.tier] || o.tier}</td>
+                <td>{o.originAddress} ← {o.destinationAddress}</td>
+                <td>{toPersianDigits(o.declaredWeightKg)} کg</td>
+                <td className="num">{formatOrderFare(o)}</td>
+                <td><span className={`badge ${badgeClass(o.status)}`}>{ORDER_STATUS_FA[o.status] || o.status}</span></td>
+                <td>{formatJalaliPretty(o.createdAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </AdminPage>
+  );
+}

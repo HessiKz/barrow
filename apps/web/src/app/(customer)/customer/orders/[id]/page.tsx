@@ -1,96 +1,332 @@
 'use client';
+
 import { use } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { formatToman, formatJalaliFull } from '@barrow/types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { orderFareAmount, toPersianDigits } from '@barrow/types';
+import {
+  Bill,
+  BillList,
+  BillSection,
+  BillTotal,
+  Button,
+  DateText,
+  ErrorState,
+  IconButton,
+  LinkButton,
+  Money,
+  RouteLine,
+  SectionHeading,
+  SkeletonPage,
+  SkyField,
+  Surface,
+  Timeline,
+  VehicleIcon,
+  toast,
+  type TimelineItem,
+} from '@/components/ui';
+import { RefreshIcon, ShareIcon, SupportIcon } from '@/components/icons/v2';
+import { OrderCancelButton } from '@/components/order/OrderCancelButton';
+import { OrderProgress } from '@/components/order/OrderProgress';
+import { apiFetch, isApiError } from '@/lib/http/api';
+import { faAddress, shortAddress } from '@/lib/format/address';
+import { formatOrderNumber, telHref } from '@/lib/orders/contact';
+import { paymentLine } from '@/lib/orders/payer';
+import { isActiveOrder, isFinishedOrder, progressIndex } from '@/lib/orders/status';
+import type { OrderView } from '@/lib/orders/types';
+import { statusOf } from '@/lib/status';
+import { useRouter } from '@/lib/motion/navigation';
+import { useOrderDraft, type Tier } from '@/lib/store/order-draft';
+import styles from './detail.module.css';
+
+const TIER_LABEL: Record<string, string> = {
+  four_wheel: 'گاری',
+  hand_cart: 'چرخ‌دستی',
+  two_wheel: 'دوچرخه',
+  on_foot: 'پیاده',
+};
+
+/** Kilometres with Persian digits and the Persian decimal separator: «۱٫۹ کیلومتر». */
+function formatKm(meters: number): string {
+  return toPersianDigits((meters / 1000).toFixed(1)).replace('.', '٫');
+}
+
+/** A phone as a call link, for the bill rows. */
+function CallLink({ phone }: { phone: string }) {
+  const href = telHref(phone);
+  if (!href) return <>{toPersianDigits(phone)}</>;
+  return (
+    <a href={href} className={styles.call}>
+      {toPersianDigits(phone)}
+    </a>
+  );
+}
+
+/** Stages with the timestamp that marks each one. */
+function stageTimeline(order: OrderView): TimelineItem[] {
+  const stages: Array<{ title: string; at?: string | null }> = [
+    { title: 'ثبت سفارش', at: order.createdAt },
+    { title: 'سفیر پذیرفت', at: order.matchedAt },
+    { title: 'بار تحویل گرفته شد', at: order.pickedUpAt },
+    { title: 'در راه مقصد', at: null },
+    { title: 'تحویل داده شد', at: order.deliveredAt },
+  ];
+  const reached = progressIndex(order.status);
+  const cancelled = order.status === 'cancelled';
+  const items: TimelineItem[] = [];
+
+  const delivered = order.status === 'delivered' || order.status === 'paid' || order.status === 'closed';
+  stages.forEach((stage, i) => {
+    if (cancelled) {
+      if (stage.at) items.push({ title: stage.title, time: <DateText value={stage.at} />, state: 'done' });
+      return;
+    }
+    if (delivered) {
+      items.push({ title: stage.title, time: stage.at ? <DateText value={stage.at} /> : undefined, state: 'done' });
+      return;
+    }
+    const state: TimelineItem['state'] = i < reached ? 'done' : i === reached ? 'current' : 'todo';
+    const time = stage.at && i <= reached ? <DateText value={stage.at} /> : undefined;
+    items.push({ title: stage.title, time, state });
+  });
+
+  if (cancelled) {
+    items.push({ title: 'سفارش لغو شد', time: order.cancelledAt ? <DateText value={order.cancelledAt} /> : undefined, state: 'failed' });
+  }
+  return items;
+}
 
 export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { data: order } = useQuery({
+  const router = useRouter();
+  const qc = useQueryClient();
+  const query = useQuery({
     queryKey: ['order', id],
-    queryFn: async () => { const r = await fetch(`/api/orders/${id}`); return r.json(); }
+    queryFn: () => apiFetch<OrderView>(`/api/orders/${id}`),
+    refetchInterval: (q) => (isActiveOrder(q.state.data?.status) ? 12_000 : false),
   });
+  const order = query.data;
 
-  const statusLabel = (s: string) => {
-    const labels: Record<string, string> = { placed: 'در انتظار سفیر', matched: 'سفیر یافت شد', picked_up: 'در حال ارسال', in_transit: 'در مسیر', delivered: 'تحویل شد', cancelled: 'لغو شد' };
-    return labels[s] || s;
+  if (query.error && !order) {
+    const forbidden = isApiError(query.error) && query.error.status === 403;
+    const missing = isApiError(query.error) && query.error.status === 404;
+    return (
+      <>
+        <SkyField barTitle="بارنامه" backHref="/customer/orders" title="بارنامه" titleSize={23} height={160} />
+        <div className={styles.page}>
+          <ErrorState
+            error={query.error}
+            title={forbidden ? 'این سفارش مال شما نیست' : missing ? 'این سفارش پیدا نشد' : undefined}
+            onRetry={() => void query.refetch()}
+            action={<LinkButton href="/customer/orders" variant="ghost">سفارش‌های من</LinkButton>}
+          />
+        </div>
+      </>
+    );
+  }
+
+  if (!order) {
+    return (
+      <>
+        <SkyField barTitle="بارنامه" backHref="/customer/orders" title="بارنامه" titleSize={23} height={160} />
+        <SkeletonPage />
+      </>
+    );
+  }
+
+  const active = isActiveOrder(order.status);
+  const finished = isFinishedOrder(order.status);
+  const delivered = order.status === 'delivered' || order.status === 'paid' || order.status === 'closed';
+  const fare = orderFareAmount(order);
+  const number = toPersianDigits(formatOrderNumber(order.orderNumber));
+  const title = delivered ? 'بار رسید' : order.status === 'cancelled' ? 'سفارش لغو شد' : statusOf('order', order.status).label;
+  const origin = faAddress(order.originAddress);
+  const destination = faAddress(order.destinationAddress);
+  const fareText = fare != null ? `${toPersianDigits(fare)} تومان` : '';
+
+  const share = async () => {
+    const text = [`بارنامه ${number}`, `${origin} تا ${destination}`, fareText ? `کرایه: ${fareText}` : ''].filter(Boolean).join('\n');
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title: `بارنامه ${number}`, text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      toast.success('متن بارنامه کپی شد');
+    } catch (err) {
+      // The person closed the share sheet: nothing to say.
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      toast.error('اشتراک‌گذاری انجام نشد. دوباره تلاش کنید.');
+    }
   };
 
-  const statusClass = (s: string) => {
-    const classes: Record<string, string> = { delivered: 'rgba(74,124,89,0.14)', cancelled: 'rgba(160,69,69,0.14)', matched: 'color-mix(in srgb, var(--accent-600) 14%, transparent)', picked_up: 'color-mix(in srgb, var(--accent-600) 14%, transparent)', in_transit: 'color-mix(in srgb, var(--accent-600) 14%, transparent)' };
-    return classes[s] || 'color-mix(in srgb, var(--accent-600) 14%, transparent)';
+  const orderAgain = () => {
+    const draft = useOrderDraft.getState();
+    draft.setOrigin({ label: shortAddress(order.originAddress), address: order.originAddress, lat: order.originLat, lng: order.originLng });
+    draft.setDestination({
+      label: shortAddress(order.destinationAddress),
+      address: order.destinationAddress,
+      lat: order.destLat,
+      lng: order.destLng,
+    });
+    if (order.tier) draft.setTier(order.tier as Tier);
+    draft.setParcel(order.parcelDescription || '', order.declaredWeightKg || 1);
+    draft.setRecipient(order.recipient?.name || order.recipientName || '', order.recipient?.phone || order.recipientPhone || '');
+    if (order.walkingDistanceM) draft.setWalkingDistanceM(order.walkingDistanceM);
+    router.push('/order');
   };
-  const statusTextClass = (s: string) => {
-    const classes: Record<string, string> = { delivered: 'var(--success)', cancelled: 'var(--danger)' };
-    return classes[s] || 'var(--accent-600)';
-  };
 
-  if (!order) return <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--ink-500)', fontSize: '.82rem' }}>در حال بارگذاری...</div>;
-
-  const steps = [
-    { title: 'ثبت سفارش', meta: order.createdAt },
-    { title: 'انتخاب سفیر', meta: order.matchedAt || '—' },
-    { title: 'دریافت بار', meta: order.pickedUpAt || '—' },
-    { title: 'تحویل بار', meta: order.deliveredAt || '—' },
-  ];
-
-  const tierLabel = (t: string) => t === 'four_wheel' ? 'گاری' : t === 'hand_cart' ? 'چرخ‌دستی' : t === 'two_wheel' ? 'دوچرخه' : t === 'on_foot' ? 'پیاده' : '—';
-
-  const items = [
-    { label: 'نوع سفیر', value: tierLabel(order.tier) },
-    { label: 'مسافت', value: order.walkingDistanceM ? `${Math.round(order.walkingDistanceM / 10) / 100} کیلومتر` : '—' },
-    { label: 'وزن', value: `${order.declaredWeightKg} کیلوگرم${order.finalPrice && order.finalPrice !== order.quotedPrice ? ' (اصلاح شده)' : ''}` },
-  ];
-
-  const paymentLabels: Record<string, string> = { online: 'آنلاین', cash: 'نقدی', wallet: 'کیف پول' };
-  const paymentStatusLabels: Record<string, string> = { pending: 'در انتظار پرداخت', paid: 'پرداخت شد', refunded: 'مسترد شد' };
-
-  const payments = [
-    { label: 'روش پرداخت', value: paymentLabels[order.paymentMethod || ''] || '—' },
-    { label: 'مبلغ', value: formatToman(order.finalPrice || order.quotedPrice), accent: true },
-    { label: 'وضعیت', value: paymentStatusLabels[order.paymentStatus] || order.paymentStatus || '—' },
-  ];
+  const recipientName = order.recipient?.name || order.recipientName || '';
+  const recipientPhone = order.recipient?.phone || order.recipientPhone || '';
+  const courierPhone = order.courier?.phone || '';
+  // A pending weight dispute is the one thing to do; the live panel steps back.
+  const disputed = order.status === 'weight_dispute_pending' || order.dispute?.customerDecision === 'pending';
+  const walk = order.tier === 'on_foot' && order.walkingDurationSec ? order.walkingDurationSec : null;
 
   return (
-    <div style={{ fontFamily: 'Vazirmatn' }}>
-      <div style={{ display: 'flex', alignItems: 'center', padding: '8px 20px 12px', borderBottom: '1px solid var(--cream-200)', gap: 8 }}>
-        <span onClick={() => window.history.back()} style={{ fontSize: '1.8rem', fontWeight: 600, color: 'var(--accent-600)', cursor: 'pointer', lineHeight: 1 }}>‹</span>
-        <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--ink-900)', flex: 1 }}>{order.orderNumber}</span>
+    <>
+      <SkyField
+        barTitle="بارنامه"
+        barSubtitle={number}
+        backHref="/customer/orders"
+        actions={
+          <IconButton label="اشتراک‌گذاری بارنامه" variant="ghost" onClick={() => void share()}>
+            <ShareIcon size={24} />
+          </IconButton>
+        }
+        title={title}
+        titleSize={28}
+        height={196}
+        scene={active ? undefined : <VehicleIcon tier={order.tier} tone="sky" size={84} />}
+        sceneAlign="left"
+      >
+        {active ? <OrderProgress status={order.status} tier={order.tier} onWhite={false} size={44} /> : null}
+      </SkyField>
+
+      <div className={styles.page}>
+        {disputed ? (
+          <Surface tone="amber" padded className={styles.notice} role="status">
+            <p>وزن بسته با اعلام شما فرق دارد. قبل از ادامه سفر باید قیمت جدید را تأیید یا رد کنید.</p>
+            <LinkButton href={`/order/dispute/${order.id}`} variant="primary" block>
+              بررسی اختلاف وزن
+            </LinkButton>
+          </Surface>
+        ) : null}
+
+        {active ? (
+          <LinkButton href={`/order/track/${order.id}`} variant="primary" size="lg" block>
+            پیگیری زنده روی نقشه
+          </LinkButton>
+        ) : null}
+
+        <Bill className={styles.bill}>
+          <BillSection className={styles.routeSection}>
+            <RouteLine
+              variant="vertical"
+              origin={{
+                label: origin,
+                detail: order.pickedUpAt ? (
+                  <>
+                    برداشت <DateText value={order.pickedUpAt} mode="datetime" />
+                  </>
+                ) : (
+                  'مبدأ'
+                ),
+              }}
+              destination={{
+                label: destination,
+                detail: order.deliveredAt ? (
+                  <>
+                    تحویل <DateText value={order.deliveredAt} mode="datetime" />
+                  </>
+                ) : (
+                  'مقصد'
+                ),
+              }}
+            />
+          </BillSection>
+
+          <BillSection className={styles.facts}>
+            <BillList
+              items={[
+                {
+                  label: 'گیرنده',
+                  value: recipientName ? (
+                    <>
+                      {recipientName}
+                      {recipientPhone ? (
+                        <>
+                          <br />
+                          <CallLink phone={recipientPhone} />
+                        </>
+                      ) : null}
+                    </>
+                  ) : null,
+                },
+                {
+                  label: 'سفیر',
+                  value: order.courier?.name ? (
+                    <>
+                      {order.courier.name}
+                      {courierPhone ? (
+                        <>
+                          <br />
+                          <CallLink phone={courierPhone} />
+                        </>
+                      ) : null}
+                    </>
+                  ) : null,
+                },
+                { label: 'نوع سفیر', value: TIER_LABEL[order.tier] ?? null },
+                {
+                  label: 'وزن بار',
+                  value: order.declaredWeightKg ? `${toPersianDigits(order.declaredWeightKg)} کیلو` : null,
+                },
+                {
+                  label: 'مسافت',
+                  value: order.walkingDistanceM ? `${formatKm(order.walkingDistanceM)} کیلومتر` : null,
+                },
+                walk ? { label: 'زمان پیاده‌روی', value: `${toPersianDigits(Math.round(walk / 60))} دقیقه` } : null,
+              ]}
+            />
+          </BillSection>
+
+          <BillSection>
+            <BillTotal title="کرایه" note={paymentLine(order)}>
+              {fare != null ? <Money amount={fare} size="xl" /> : <span>—</span>}
+            </BillTotal>
+          </BillSection>
+        </Bill>
+
+        <div className={styles.links}>
+          {finished ? (
+            <Button size="lg" block variant="secondary" icon={<RefreshIcon />} onClick={orderAgain}>
+              تکرار سفارش
+            </Button>
+          ) : null}
+          <LinkButton href="/customer/support/new" variant="secondary" size="lg" block icon={<SupportIcon />}>
+            گزارش مشکل
+          </LinkButton>
+        </div>
+
+        <OrderCancelButton
+          orderId={id}
+          status={order.status}
+          hint={
+            order.status === 'placed'
+              ? 'سفارش لغو شود؟ دیگر سفیری برای آن پیدا نمی‌شود.'
+              : 'سفارش لغو شود؟ سفیر از این سفر خارج می‌شود.'
+          }
+          onCancelled={() => {
+            void qc.invalidateQueries({ queryKey: ['orders'] });
+            router.replace('/customer/orders');
+          }}
+        />
+
+        <section className={styles.section} aria-label="روند سفارش">
+          <SectionHeading title="روند سفارش" />
+          <Timeline items={stageTimeline(order)} />
+        </section>
       </div>
-      <div style={{ textAlign: 'center', padding: '14px 20px 4px' }}>
-        <span style={{ display: 'inline-block', padding: '5px 14px', borderRadius: 6, fontSize: '.65rem', fontWeight: 700, background: statusClass(order.status), color: statusTextClass(order.status) }}>{statusLabel(order.status)}</span>
-      </div>
-      <div style={{ height: 130, margin: '12px 20px', borderRadius: 8, background: 'var(--cream-100)', backgroundImage: 'repeating-linear-gradient(0deg,transparent,transparent 40px,var(--cream-200) 40px,var(--cream-200) 41px),repeating-linear-gradient(90deg,transparent,transparent 40px,var(--cream-200) 40px,var(--cream-200) 41px)' }} />
-      <div style={{ padding: '0 20px' }}>
-        <div style={{ margin: '12px 0', paddingInlineEnd: 18, borderInlineEnd: '2px solid var(--cream-200)' }}>
-          {steps.map((s, i) => (
-            <div key={i} style={{ position: 'relative', padding: '6px 0 14px 16px', fontSize: '.8rem' }}>
-              <div style={{ content: '""', position: 'absolute', right: -23, top: 10, width: 12, height: 12, borderRadius: '50%', background: 'var(--accent-600)', border: '2px solid var(--cream-50)' }} />
-              <div style={{ fontWeight: 700, color: 'var(--ink-900)' }}>{s.title}</div>
-              <div style={{ color: 'var(--ink-500)', marginTop: 2, fontSize: '.7rem' }}>{typeof s.meta === 'string' ? s.meta : formatJalaliFull(s.meta)}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{ background: 'var(--cream-100)', border: '1px solid var(--cream-200)', borderRadius: 8, padding: 16, marginBottom: 14 }}>
-          {items.map((r, i) => (
-            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', fontSize: '.85rem' }}>
-              <span style={{ color: 'var(--ink-500)', fontWeight: 500 }}>{r.label}</span>
-              <span style={{ color: 'var(--ink-900)', fontWeight: 700 }}>{r.value}</span>
-            </div>
-          ))}
-        </div>
-        <div style={{ background: 'var(--cream-100)', border: '1px solid var(--cream-200)', borderRadius: 8, padding: 16, marginBottom: 14 }}>
-          {payments.map((r, i) => (
-            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', fontSize: '.85rem' }}>
-              <span style={{ color: 'var(--ink-500)', fontWeight: 500 }}>{r.label}</span>
-              <span style={{ color: r.accent ? 'var(--accent-600)' : 'var(--ink-900)', fontWeight: 700 }}>{r.value}</span>
-            </div>
-          ))}
-        </div>
-        <button style={{ width: '100%', padding: 14, background: 'var(--cream-50)', color: 'var(--ink-900)', border: '1px solid var(--accent-600)', fontSize: '.9rem', fontWeight: 700, borderRadius: 8, cursor: 'pointer', fontFamily: 'Vazirmatn', marginBottom: 8 }}>سفارش مجدد</button>
-        <div style={{ textAlign: 'center' }}>
-          <button style={{ background: 'none', border: 'none', color: 'var(--danger)', fontSize: '.85rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'Vazirmatn' }}>گزارش مشکل</button>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }

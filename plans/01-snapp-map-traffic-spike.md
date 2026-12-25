@@ -1,5 +1,7 @@
 # Phase 4a spike — per-segment congestion for Snapp-like traffic coloring
 
+> History. This plan was written when Neshan supplied search and routing. The map service is now OpenStreetMap (tiles, search and routing through our own API).
+
 **GATE: FAIL**
 
 No callable provider returns a real per-segment congestion / traffic-level field we can map to green/orange/red on the active route. Ship Phases 1–3 only; do **not** implement Phase 4b/4c.

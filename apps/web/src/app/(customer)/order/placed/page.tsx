@@ -1,103 +1,263 @@
 'use client';
 
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toPersianDigits } from '@barrow/types';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useLoginModal } from '@/components/auth/LoginModal';
+import { tierInfo } from '@/components/order/ServicePicker';
+import {
+  Button,
+  ConfirmDialog,
+  DateText,
+  ErrorState,
+  LinkButton,
+  Money,
+  PageHeader,
+  RouteLine,
+  SkeletonPage,
+  SkyField,
+  StickyAction,
+  Surface,
+  toast,
+  VehicleIcon,
+} from '@/components/ui';
+import { apiFetch, errorMessage, isApiError } from '@/lib/http/api';
 import { useRouter } from '@/lib/motion/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { useOrderDraft } from '@/lib/store/order-draft';
-import { AppHeader } from '@/components/snapp/AppHeader';
-import { AdBanner } from '@/components/ads/AdBanner';
-import { formatToman } from '@barrow/types';
+import { formatOrderNumber } from '@/lib/orders/contact';
+import { dispatchFirstLine } from '@/lib/orders/dispatch-text';
+import { faAddress, shortAddress } from '@/lib/format/address';
+import { missingStepHref, useDraftReady, useOrderDraft } from '@/lib/store/order-draft';
+import type { OrderRecord } from '../_lib/order';
+import { formatKm } from '../_lib/quote';
+import styles from './placed.module.css';
 
 export default function OrderPlacedPage() {
+  return (
+    <Suspense fallback={<SkeletonPage />}>
+      <Gate />
+    </Suspense>
+  );
+}
+
+function Gate() {
+  const ready = useDraftReady();
   const router = useRouter();
-  const { orderId, reset } = useOrderDraft();
-  const { data: order } = useQuery({
+  const id = useSearchParams().get('id');
+  const stored = useOrderDraft((s) => s.orderId);
+  const orderId = id ?? stored;
+
+  useEffect(() => {
+    if (ready && !orderId) router.replace(missingStepHref(useOrderDraft.getState()) ?? '/order/details');
+  }, [ready, orderId, router]);
+
+  return ready && orderId ? <Placed orderId={orderId} /> : <SkeletonPage />;
+}
+
+const clock = (iso: string) =>
+  new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+
+/** Whole minutes until `iso`, kept current; null when there is no time limit. */
+function useMinutesLeft(iso?: string) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!iso) return;
+    const t = window.setInterval(() => setNow(Date.now()), 10_000);
+    return () => window.clearInterval(t);
+  }, [iso]);
+  return iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 60_000)) : null;
+}
+
+function Placed({ orderId }: { orderId: string }) {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const { open: loginOpen, openLogin } = useLoginModal();
+  const [asking, setAsking] = useState(false);
+
+  const query = useQuery({
     queryKey: ['order', orderId],
-    enabled: !!orderId,
-    queryFn: async () => (await fetch(`/api/orders/${orderId}`)).json(),
+    queryFn: ({ signal }) => apiFetch<OrderRecord>(`/api/orders/${encodeURIComponent(orderId)}`, { signal }),
+    // Only while it is waiting, and only while the tab is visible.
+    refetchInterval: (q) => (q.state.data?.status === 'placed' ? 5000 : false),
+    refetchOnMount: 'always',
+  });
+  const order = query.data;
+  const { refetch } = query;
+  const left = useMinutesLeft(order?.searchExpiresAt);
+
+  // Signing in again from the popup should load the order.
+  const signedOut = isApiError(query.error) && query.error.status === 401;
+  useEffect(() => {
+    if (!loginOpen && signedOut) void refetch();
+  }, [loginOpen, signedOut, refetch]);
+
+  const status = order?.status;
+  useEffect(() => {
+    if (status && status !== 'placed' && status !== 'cancelled') router.replace(`/order/track/${orderId}`);
+  }, [status, orderId, router]);
+
+  const cancel = useMutation({
+    mutationFn: () => apiFetch(`/api/orders/${orderId}/status`, { json: { status: 'cancelled' } }),
+    onSuccess: () => {
+      setAsking(false);
+      toast.success('سفارش لغو شد');
+      void qc.invalidateQueries({ queryKey: ['orders'] });
+      void refetch();
+    },
+    onError: (e) => {
+      setAsking(false);
+      toast.error(errorMessage(e));
+      // Most likely a courier took it meanwhile.
+      void refetch();
+    },
   });
 
-  if (!orderId) {
-    return (
-      <div className="bx-page" style={{ textAlign: 'center' }}>
-        <div className="bx-empty" style={{ marginBottom: 12 }}>سفارشی ثبت نشده است</div>
-        <button type="button" className="bx-btn" onClick={() => router.push('/order')}>
-          ثبت سفارش جدید
-        </button>
-      </div>
-    );
+  if (!order) {
+    if (query.error) {
+      const forbidden = isApiError(query.error) && query.error.status === 403;
+      return (
+        <>
+          <PageHeader title="سفارش" backHref="/dashboard" />
+          <ErrorState
+            error={query.error}
+            title={signedOut ? 'برای دیدن سفارش وارد شوید' : forbidden ? 'این سفارش مال شما نیست' : undefined}
+            onRetry={signedOut || forbidden ? undefined : () => void refetch()}
+            action={
+              signedOut ? (
+                <Button onClick={openLogin}>ورود</Button>
+              ) : (
+                <LinkButton href="/dashboard" variant="secondary">
+                  خانه
+                </LinkButton>
+              )
+            }
+          />
+        </>
+      );
+    }
+    return <SkeletonPage />;
   }
 
+  const cancelled = order.status === 'cancelled';
+  const vehicle = tierInfo(order.tier);
+
+  const again = () => {
+    const d = useOrderDraft.getState();
+    d.reset();
+    d.setOrigin({ label: shortAddress(order.originAddress), address: order.originAddress, lat: order.originLat, lng: order.originLng });
+    d.setDestination({ label: shortAddress(order.destinationAddress), address: order.destinationAddress, lat: order.destLat, lng: order.destLng });
+    d.setTier(order.tier);
+    d.setParcel(order.parcelDescription || '', order.declaredWeightKg || 1);
+    d.setRecipient(order.recipientName || '', order.recipientPhone || '');
+    d.setPaidBy(order.paidBy === 'recipient' ? 'recipient' : 'sender');
+    router.push('/order/details');
+  };
+
+  const facts: Array<[string, React.ReactNode]> = [
+    ['وسیله', vehicle?.label ?? '—'],
+    ['مسافت', order.walkingDistanceM != null ? formatKm(order.walkingDistanceM) : '—'],
+    ['وزن اعلام‌شده', `${toPersianDigits(order.declaredWeightKg)} کیلوگرم`],
+    ['هزینه با', order.paidBy === 'recipient' ? 'گیرنده، نقدی هنگام تحویل' : 'فرستنده'],
+    ['ثبت', <DateText key="d" value={order.createdAt} />],
+  ];
+  const number = formatOrderNumber(order.orderNumber);
+  const expired = left === 0;
+  const firstLine = dispatchFirstLine(order.dispatch);
+  const waitLine = !order.searchExpiresAt
+    ? firstLine
+      ? null
+      : 'به‌محض پذیرفتن یک سفیر خبرتان می‌کنیم.'
+    : expired
+      ? 'زمان انتظار تمام شده است. اگر سفیری نپذیرد، سفارش تا لحظاتی دیگر لغو می‌شود.'
+      : `${order.searchWaitMinutes ? `تا ${toPersianDigits(order.searchWaitMinutes)} دقیقه دنبال سفیر می‌گردیم. ` : ''}اگر تا ساعت ${clock(order.searchExpiresAt)} سفیری قبول نکند، سفارش خودکار لغو می‌شود.`;
+
   return (
-    <>
-      <AppHeader title="سفارش ثبت شد" brand={false} onBack={() => router.push('/dashboard')} />
-      <div className="bx-page" style={{ textAlign: 'center' }}>
-        <div
-          style={{
-            width: 88,
-            height: 88,
-            borderRadius: '50%',
-            margin: '18px auto 16px',
-            background: 'var(--accent-600)',
-            color: 'var(--cream-50)',
-            display: 'grid',
-            placeItems: 'center',
-            boxShadow: '0 12px 28px color-mix(in srgb, var(--accent-600) 30%, transparent)',
-            animation: 'scaleIn 0.45s cubic-bezier(0.22,1,0.36,1) both',
-          }}
-        >
-          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-            <path d="M5 12l4 4L19 7" />
-          </svg>
+    <div className={styles.page}>
+      {cancelled ? (
+        <SkyField
+          tone="night"
+          barTitle={`سفارش ${number}`}
+          backHref="/dashboard"
+          title="این سفارش لغو شده است"
+          lead={order.cancellationReason || 'برای ارسال دوباره، همان مشخصات را دوباره ثبت کنید.'}
+          height={300}
+        />
+      ) : (
+        <SkyField
+          barTitle={`سفارش ${number}`}
+          backHref="/dashboard"
+          title="دنبال سفیر می‌گردیم"
+          lead={[firstLine, waitLine].filter(Boolean).join(' ')}
+          rings="searching"
+          height={430}
+          scene={<VehicleIcon tier={order.tier} tone="sky" size={104} state="moving" />}
+        />
+      )}
+
+      <div className={`${styles.body} ui-stagger`}>
+        {query.isError ? (
+          <p className={styles.stale} role="status">
+            وضعیت به‌روز نشد. دوباره تلاش می‌کنیم.
+          </p>
+        ) : null}
+
+        <Surface padded>
+          <RouteLine
+            origin={{ label: faAddress(order.originAddress) }}
+            destination={{ label: faAddress(order.destinationAddress) }}
+            transitionName="route"
+          />
+        </Surface>
+
+        <div className={styles.amount}>
+          <span>کرایه</span>
+          <Money amount={order.quotedPrice} size="xl" />
         </div>
-        <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 900 }}>سفارش شما ثبت شد</h2>
-        <p style={{ color: 'var(--ink-500)', fontSize: '0.86rem', marginTop: 8 }}>در حال پیدا کردن سفیر مناسب…</p>
-
-        <div className="bx-panel" style={{ marginTop: 18, textAlign: 'center' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--ink-500)' }}>شماره سفارش</div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--accent-600)', margin: '6px 0' }}>
-            {order?.orderNumber ?? '—'}
-          </div>
-          <span className="bx-badge bx-badge-live">در جستجوی سفیر</span>
-        </div>
-
-        <button
-          type="button"
-          className="bx-btn"
-          style={{ marginTop: 14, position: 'sticky', bottom: 12, zIndex: 2, boxShadow: '0 10px 22px color-mix(in srgb, var(--accent-600) 24%, transparent)' }}
-          onClick={() => router.push(`/order/track/${orderId}`)}
-        >
-          پیگیری زنده سفارش
-        </button>
-
-        <div className="bx-panel" style={{ marginTop: 12, textAlign: 'right' }}>
-          {[
-            ['نوع سفیر', order?.tier === 'four_wheel' ? 'گاری' : order?.tier === 'hand_cart' ? 'چرخ‌دستی' : order?.tier === 'two_wheel' ? 'دوچرخه' : 'پیاده'],
-            ['مسافت', order?.walkingDistanceM ? `${Math.round(order.walkingDistanceM / 10) / 100} کیلومتر` : '—'],
-            ['وزن', order?.declaredWeightKg ? `${order.declaredWeightKg} کیلوگرم` : '—'],
-            ['مجموع', order ? formatToman(order.quotedPrice) : '—'],
-          ].map(([k, v]) => (
-            <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--cream-200)', fontSize: '0.86rem' }}>
-              <span style={{ color: 'var(--ink-500)', fontWeight: 600 }}>{k}</span>
-              <span style={{ fontWeight: 800, color: k === 'مجموع' ? 'var(--accent-600)' : 'var(--ink-900)' }}>{v}</span>
+        {cancelled ? null : (
+          <p className={styles.pay}>
+            {order.paymentStatus === 'paid'
+              ? 'کرایه پرداخت شده است.'
+              : order.paidBy === 'recipient'
+                ? 'گیرنده هنگام تحویل پرداخت می‌کند.'
+                : 'بعد از پذیرش سفیر پرداخت می‌کنید.'}
+          </p>
+        )}
+        <dl className={styles.facts}>
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
             </div>
           ))}
-        </div>
-
-        <AdBanner slot="order_placed" />
-
-        <button
-          type="button"
-          className="bx-btn bx-btn-ghost"
-          style={{ marginTop: 10 }}
-          onClick={() => {
-            reset();
-            router.push('/order');
-          }}
-        >
-          سفارش جدید
-        </button>
+        </dl>
+        {cancelled ? null : (
+          <button type="button" className={styles.cancel} onClick={() => setAsking(true)}>
+            لغو سفارش
+          </button>
+        )}
       </div>
-      <style>{`@keyframes scaleIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}`}</style>
-    </>
+
+      {cancelled ? (
+        <StickyAction>
+          <Button size="lg" block onClick={again}>
+            ثبت دوباره
+          </Button>
+          <LinkButton href="/dashboard" variant="ghost" block>
+            خانه
+          </LinkButton>
+        </StickyAction>
+      ) : null}
+
+      <ConfirmDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        onConfirm={() => cancel.mutate()}
+        loading={cancel.isPending}
+        danger
+        title="سفارش لغو شود؟"
+        description="دیگر سفیری برای آن پیدا نمی‌شود."
+        confirmLabel="لغو سفارش"
+      />
+    </div>
   );
 }

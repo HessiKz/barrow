@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/barrow/api/internal/db"
@@ -20,6 +21,13 @@ import (
 
 var phoneRE = regexp.MustCompile(`^09\d{9}$`)
 
+func maskPhone(phone string) string {
+	if len(phone) <= 6 {
+		return strings.Repeat("*", len(phone))
+	}
+	return phone[:4] + strings.Repeat("*", len(phone)-6) + phone[len(phone)-2:]
+}
+
 type otpRequest struct {
 	Phone   string `json:"phone"`
 	Purpose string `json:"purpose"`
@@ -27,10 +35,11 @@ type otpRequest struct {
 }
 
 type otpVerify struct {
-	Phone   string `json:"phone"`
-	Code    string `json:"code"`
-	Purpose string `json:"purpose"`
-	Role    string `json:"role"`
+	Phone        string `json:"phone"`
+	Code         string `json:"code"`
+	Purpose      string `json:"purpose"`
+	Role         string `json:"role"`
+	ReferralCode string `json:"referralCode"`
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -43,62 +52,141 @@ func writeErr(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
 }
 
+// stagingEnv reports whether a testing shortcut may be used. Both the shortcut
+// and BARROW_ENV=staging have to be set, so production cannot enable it by one typo.
+func stagingEnv() bool { return os.Getenv("BARROW_ENV") == "staging" }
+
+// devOTPCode is the fixed code accepted on staging, or "".
+func devOTPCode() string {
+	if !stagingEnv() {
+		return ""
+	}
+	return os.Getenv("OTP_DEV_CODE")
+}
+
 func RequestOTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeErr(w, 405, "method not allowed")
+		writeErr(w, 405, "این درخواست مجاز نیست")
 		return
 	}
 
 	var body otpRequest
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeErr(w, 400, "invalid request")
+		writeErr(w, 400, "درخواست نامعتبر است")
 		return
 	}
 
 	if !phoneRE.MatchString(body.Phone) {
-		writeErr(w, 400, "invalid phone number")
+		writeErr(w, 400, "شماره موبایل معتبر نیست")
 		return
 	}
 
-	if body.Purpose != "registration" && body.Purpose != "login" && body.Purpose != "guardian_consent" {
-		writeErr(w, 400, "purpose must be registration, login, or guardian_consent")
+	key := otp.Key{Phone: body.Phone, Purpose: body.Purpose}
+	switch body.Purpose {
+	case "registration", "login":
+	case "guardian_consent":
+		c, ok := guardianRequester(w, r, body.Phone)
+		if !ok {
+			return
+		}
+		key.UserID = c.Sub
+	default:
+		writeErr(w, 400, "نوع درخواست نامعتبر است")
 		return
 	}
 
-	count := otp.DefaultStore.GetRecentCount(body.Phone, time.Now().Add(-1*time.Hour))
-	if os.Getenv("OTP_DISABLE_RATE") != "1" && count >= 3 {
-		writeErr(w, 429, "too many requests")
+	limit := !(stagingEnv() && os.Getenv("OTP_DISABLE_RATE") == "1")
+	if limit && !allowIP(otpRequestIPLimit, r) {
+		writeErr(w, 429, tooManyFA)
+		return
+	}
+	// On staging a fixed code short-circuits live SMS.
+	live := devOTPCode() == ""
+	if live && smsSendLimit().full(smsBudgetKey) {
+		refuseSMS(w)
+		return
+	}
+	code, err := otp.GenerateOTP()
+	if err != nil {
+		writeErr(w, 500, "ساخت کد ناموفق بود")
+		return
+	}
+	id, err := otp.DefaultStore.Issue(r.Context(), key, code, limit)
+	if errors.Is(err, otp.ErrRateLimited) {
+		writeErr(w, 429, err.Error())
+		return
+	}
+	if err != nil {
+		log.Printf("otp issue: %v", err)
+		writeErr(w, 500, "ساخت کد ناموفق بود")
 		return
 	}
 
-	code := otp.GenerateOTP()
-	otp.DefaultStore.Insert(body.Phone, code, body.Purpose, time.Now().Add(2*time.Minute))
-
-	// Dev OTP short-circuits live SMS so a known code (OTP_DEV_CODE) can be used.
-	if os.Getenv("OTP_DEV_CODE") == "" {
-		if smsir.Configured() {
-			if err := smsir.SendOTP(r.Context(), body.Phone, code); err != nil {
-				log.Printf("smsir send failed: %v", err)
-				writeErr(w, http.StatusBadGateway, smsir.UserMessage(err))
-				return
+	if live {
+		// Counted only after the per-phone limit, so one number cannot use up
+		// everyone's budget.
+		if !smsSendLimit().Allow(smsBudgetKey) {
+			if rerr := otp.DefaultStore.Remove(context.WithoutCancel(r.Context()), id); rerr != nil {
+				log.Printf("otp remove: %v", rerr)
 			}
-		} else if err := kavenegar.SendOTP(body.Phone, code); err != nil {
-			log.Printf("kavenegar send failed (dev continues): %v", err)
+			refuseSMS(w)
+			return
+		}
+		if err := sendOTP(r.Context(), body.Phone, code); err != nil {
+			if rerr := otp.DefaultStore.Remove(context.WithoutCancel(r.Context()), id); rerr != nil {
+				log.Printf("otp remove: %v", rerr)
+			}
+			log.Printf("otp send failed for %s: %v", maskPhone(body.Phone), err)
+			writeErr(w, http.StatusBadGateway, smsir.UserMessage(err))
+			return
 		}
 	}
 
 	writeJSON(w, 200, map[string]any{"success": true})
 }
 
+var sendOTP = func(ctx context.Context, phone, code string) error {
+	if smsir.Configured() {
+		return smsir.SendOTP(ctx, phone, code)
+	}
+	return kavenegar.SendOTP(ctx, phone, code)
+}
+
+// guardianRequester checks that a logged-in courier is asking about someone else.
+func guardianRequester(w http.ResponseWriter, r *http.Request, guardianPhone string) (*Claims, bool) {
+	c, ok := requireAuth(w, r)
+	if !ok {
+		return nil, false
+	}
+	if c.Role != "courier" {
+		writeErr(w, 403, "courier role required")
+		return nil, false
+	}
+	own := c.Phone
+	if pool := dbPool(); pool != nil {
+		u, err := db.GetUserByID(r.Context(), pool, c.Sub)
+		if err != nil {
+			writeErr(w, 500, "خواندن حساب ناموفق بود")
+			return nil, false
+		}
+		own = u.Phone
+	}
+	if guardianPhone == own {
+		writeErr(w, 400, "شماره سرپرست باید با شماره خودتان فرق داشته باشد")
+		return nil, false
+	}
+	return c, true
+}
+
 func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeErr(w, 405, "method not allowed")
+		writeErr(w, 405, "این درخواست مجاز نیست")
 		return
 	}
 
 	var body otpVerify
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeErr(w, 400, "invalid request")
+		writeErr(w, 400, "درخواست نامعتبر است")
 		return
 	}
 
@@ -107,18 +195,49 @@ func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 		role = "customer"
 	}
 	if role != "customer" && role != "courier" {
-		writeErr(w, 400, "invalid role")
+		writeErr(w, 400, "نقش نامعتبر است")
+		return
+	}
+	if !phoneRE.MatchString(body.Phone) {
+		writeErr(w, 400, "شماره موبایل معتبر نیست")
+		return
+	}
+	key := otp.Key{Phone: body.Phone, Purpose: body.Purpose}
+	switch body.Purpose {
+	case "registration", "login":
+	case "guardian_consent":
+		c, ok := guardianRequester(w, r, body.Phone)
+		if !ok {
+			return
+		}
+		key.UserID = c.Sub
+	default:
+		writeErr(w, 400, "نوع درخواست نامعتبر است")
+		return
+	}
+	if !allowIP(otpVerifyIPLimit, r) {
+		writeErr(w, 429, tooManyFA)
 		return
 	}
 
-	devOK := false
-	if devCode := os.Getenv("OTP_DEV_CODE"); devCode != "" && devCode == body.Code {
-		devOK = true
+	// The staging code still has to pass through the store so that consent is recorded.
+	devCode := devOTPCode()
+	devOK := devCode != "" && devCode == body.Code
+	if devOK && body.Purpose == "guardian_consent" {
+		if _, err := otp.DefaultStore.Issue(r.Context(), key, body.Code, false); err != nil {
+			writeErr(w, 500, "بررسی کد ناموفق بود")
+			return
+		}
+		devOK = false
 	}
-
 	if !devOK {
-		if _, err := otp.DefaultStore.Verify(body.Phone, body.Code, body.Purpose); err != nil {
-			writeErr(w, 400, err.Error())
+		if err := otp.DefaultStore.Verify(r.Context(), key, body.Code); err != nil {
+			if otp.IsUserError(err) {
+				writeErr(w, 400, err.Error())
+				return
+			}
+			log.Printf("otp verify: %v", err)
+			writeErr(w, 500, "بررسی کد ناموفق بود")
 			return
 		}
 	}
@@ -130,28 +249,42 @@ func VerifyOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userID, err := db.GetOrCreateUserByPhone(context.Background(), db.Pool, body.Phone, role)
+	userID, err := db.GetOrCreateUserByPhone(r.Context(), db.Pool, body.Phone, role)
 	if err != nil {
 		log.Printf("user creation failed: %v", err)
-		writeErr(w, 500, "user creation failed")
+		writeErr(w, 500, "ساخت حساب ناموفق بود. دوباره تلاش کنید")
+		return
+	}
+	u, err := db.GetUserByID(r.Context(), db.Pool, userID)
+	if err != nil {
+		log.Printf("load user: %v", err)
+		writeErr(w, 500, "ورود انجام نشد. دوباره تلاش کنید")
+		return
+	}
+	if !u.IsActive {
+		writeErr(w, 403, "حساب کاربری غیرفعال است")
 		return
 	}
 
-	if role == "courier" {
-		_ = db.EnsureCourierRole(context.Background(), db.Pool, userID)
+	if strings.TrimSpace(body.ReferralCode) != "" {
+		if aerr := tryApplyReferral(r.Context(), userID, role, body.ReferralCode); aerr != nil {
+			log.Printf("referral apply skipped: %v", aerr)
+		}
 	}
 
 	issuedRole := role
-	if user, userErr := db.GetUserByID(context.Background(), db.Pool, userID); userErr == nil && user.Role == "admin" {
+	if u.Role == "admin" {
 		issuedRole = "admin"
 	}
 	issueToken(w, userID, body.Phone, issuedRole)
 }
 
 func issueToken(w http.ResponseWriter, userID, phone, role string) {
-	secret := os.Getenv("JWT_SECRET")
-	if secret == "" {
-		secret = "dev-secret-do-not-use-in-production"
+	secret, err := jwtSecret()
+	if err != nil {
+		log.Printf("auth: cannot issue token: %v", err)
+		writeErr(w, 500, "ورود انجام نشد. دوباره تلاش کنید")
+		return
 	}
 
 	now := time.Now()
@@ -162,9 +295,9 @@ func issueToken(w http.ResponseWriter, userID, phone, role string) {
 		"iat":   now.Unix(),
 		"exp":   now.Add(365 * 24 * time.Hour).Unix(),
 	})
-	tokenString, err := token.SignedString([]byte(secret))
+	tokenString, err := token.SignedString(secret)
 	if err != nil {
-		writeErr(w, 500, "token generation failed")
+		writeErr(w, 500, "ورود انجام نشد. دوباره تلاش کنید")
 		return
 	}
 
@@ -181,6 +314,7 @@ func issueToken(w http.ResponseWriter, userID, phone, role string) {
 				"tier":            profile.Tier,
 				"rejectionReason": profile.RejectionReason,
 				"hasDocuments":    db.CourierDocsComplete(profile),
+				"submitted":       db.Submitted(profile),
 			}
 		} else if errors.Is(err, pgx.ErrNoRows) {
 			payload["courier"] = nil

@@ -1,10 +1,99 @@
-export default function CourierDetail({params}:{params:Promise<{id:string}>}){return(<>
-<div className="sec"><div className="sec-num">۸</div><div className="sec-name">جزئیات پیک</div><div className="sec-desc">محمد رضا کریمی</div></div>
-<div className="grid-2">
-<div className="card"><div className="card-title">اطلاعات پیک</div><table className="kv"><tbody><tr><td>نام</td><td>محمد رضا کریمی</td></tr><tr><td>نوع فعالیت</td><td>گاری</td></tr><tr><td>کد ملی</td><td>۱۲۳۴۵۶۷۸۹۰</td></tr><tr><td>امتیاز</td><td>★ ۴.۸</td></tr><tr><td>سفرها</td><td className="num">۱۵</td></tr><tr><td>درآمد کل</td><td style={{color:'var(--accent-600)',fontWeight:700}}>۴۲۰,۰۰۰ ت</td></tr><tr><td>وضعیت</td><td><span className="badge success">فعال</span></td></tr></tbody></table></div>
-<div className="card"><div className="card-title">مدارک احراز هویت</div>
-<div style={{display:'flex',gap:12,marginBottom:12}}><div style={{width:120,height:80,background:'var(--cream-200)',borderRadius:6,display:'flex',alignItems:'center',justifyContent:'center',fontSize:'.72rem',color:'var(--ink-500)'}}>کارت ملی</div><div style={{width:120,height:80,background:'var(--cream-200)',borderRadius:6,display:'flex',alignItems:'center',justifyContent:'center',fontSize:'.72rem',color:'var(--ink-500)'}}>سلفی</div></div>
-<div style={{fontSize:'.78rem',color:'var(--ink-500)',marginBottom:12}}>تاریخ ارسال: ۲۶ تیر ۱۴۰۴</div>
-<div className="btn-row"><button className="btn btn-sm btn-primary">تأیید احراز</button><button className="btn btn-sm btn-outline danger">رد</button></div></div>
-</div>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:var(--cream-50);border:1px solid var(--cream-300);border-radius:8px;padding:20px}.card-title{font-size:.85rem;font-weight:700;color:var(--ink-900);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--cream-200)}.kv{width:100%;border-collapse:collapse}.kv td{padding:8px 0;font-size:.82rem;color:var(--ink-500)}.kv td:last-child{text-align:left;color:var(--ink-900);font-weight:600}.num{font-weight:800}.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:.68rem;font-weight:700}.badge.success{background:rgba(74,124,89,0.14);color:var(--success)}.btn-row{display:flex;gap:8px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border:none;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer}.btn-sm{padding:6px 12px;font-size:.75rem}.btn-primary{background:var(--accent-600);color:var(--cream-50)}.btn-outline{background:var(--cream-50);color:var(--ink-900);border:1px solid var(--cream-300)}.btn-outline.danger{border-color:var(--danger);color:var(--danger)}`}</style></>);}
+'use client';
+
+import Link from 'next/link';
+import { use } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { toPersianDigits } from '@barrow/types';
+import { formatToman } from '@/lib/admin/format';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+import { KYC_FA, TIER_FA, badgeClass } from '@/lib/admin/labels';
+
+type Detail = {
+  userId: string;
+  fullName: string;
+  phone: string;
+  tier: string;
+  kycStatus: string;
+  isOnline: boolean;
+  rating?: number | null;
+  totalTrips: number;
+  earnings: number;
+  nationalIdNumber?: string | null;
+  selfiePhotoUrl?: string;
+  nationalIdPhotoUrl?: string;
+  vehiclePhotoUrl?: string | null;
+  rejectionReason?: string | null;
+  vehicles?: { id: string; title: string; tier: string; isActive: boolean }[];
+};
+
+function mediaSrc(url?: string | null) {
+  if (!url || url === 'draft') return '';
+  return url.startsWith('http') || url.startsWith('/api/') ? url : `/api/courier/media/${url.replace(/^\/+/, '')}`;
+}
+
+export default function CourierDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const { data: c, isLoading, isError } = useQuery<Detail>({
+    queryKey: ['admin-courier', id],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/couriers/${id}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'یافت نشد');
+      return json;
+    },
+  });
+
+  return (
+    <AdminPage num="۸" title="جزئیات پیک" desc={c?.fullName || '—'}>
+      {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : null}
+      {isError ? <AdminError text="این سفیر پیدا نشد." /> : null}
+      {c ? (
+        <div className="grid-2">
+          <div className="card">
+            <div className="card-title">اطلاعات پیک</div>
+            <table className="kv"><tbody>
+              <tr><td>نام</td><td>{c.fullName}</td></tr>
+              <tr><td>موبایل</td><td>{toPersianDigits(c.phone)}</td></tr>
+              <tr><td>نوع فعالیت</td><td>{TIER_FA[c.tier] || c.tier}</td></tr>
+              <tr><td>کد ملی</td><td>{c.nationalIdNumber ? toPersianDigits(c.nationalIdNumber) : '—'}</td></tr>
+              <tr><td>امتیاز</td><td>{c.rating != null ? `★ ${toPersianDigits(c.rating.toFixed(1))}` : '—'}</td></tr>
+              <tr><td>سفرها</td><td className="num">{toPersianDigits(c.totalTrips)}</td></tr>
+              <tr><td>درآمد کل</td><td style={{ color: 'var(--accent-600)', fontWeight: 700 }}>{formatToman(c.earnings)}</td></tr>
+              <tr><td>وضعیت</td><td><span className={`badge ${c.isOnline ? 'success' : 'muted'}`}>{c.isOnline ? 'آنلاین' : 'آفلاین'}</span></td></tr>
+              <tr><td>احراز</td><td><span className={`badge ${badgeClass(c.kycStatus)}`}>{KYC_FA[c.kycStatus] || c.kycStatus}</span></td></tr>
+            </tbody></table>
+            {c.rejectionReason ? <p style={{ color: 'var(--danger)', fontSize: '.8rem' }}>{c.rejectionReason}</p> : null}
+            <div className="btn-row" style={{ marginTop: 12 }}>
+              <Link className="btn btn-sm btn-primary" href="/admin/kyc">بررسی احراز هویت</Link>
+            </div>
+          </div>
+          <div className="card">
+            <div className="card-title">مدارک و وسیله‌ها</div>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+              <Doc src={mediaSrc(c.nationalIdPhotoUrl)} label="کارت ملی" />
+              <Doc src={mediaSrc(c.selfiePhotoUrl)} label="سلفی" />
+              <Doc src={mediaSrc(c.vehiclePhotoUrl)} label="وسیله" />
+            </div>
+            {(c.vehicles ?? []).length === 0 ? <p style={{ fontSize: '.8rem', color: 'var(--ink-500)' }}>وسیله‌ای ثبت نشده.</p> : (
+              <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+                {c.vehicles!.map((v) => (
+                  <li key={v.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--cream-200)', fontSize: '.82rem' }}>
+                    {v.title} · {TIER_FA[v.tier] || v.tier} {v.isActive ? '· فعال' : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </AdminPage>
+  );
+}
+
+function Doc({ src, label }: { src: string; label: string }) {
+  return (
+    <div style={{ width: 120, height: 80, background: 'var(--cream-200)', borderRadius: 6, overflow: 'hidden', display: 'grid', placeItems: 'center', fontSize: '.72rem', color: 'var(--ink-500)' }}>
+      {src ? <img src={src} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : label}
+    </div>
+  );
+}

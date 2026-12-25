@@ -1,0 +1,10 @@
+/*
+ * CUSTOMER pages (imported by app/(customer)/layout.tsx).
+ * Owned by the customer page agents. Keep rules in @layer components and prefix
+ * them cu-. Old classes still in use are in legacy.css: move or delete them.
+ */
+@layer components {
+  .customer-shell.is-order-flow .bx-page {
+    padding-bottom: calc(28px + var(--safe-bottom));
+  }
+}

@@ -1,11 +1,234 @@
-'use client';import{use}from'react';import{useRouter}from'@/lib/motion/navigation';import{useState}from'react';
-export default function Dispute({params}:{params:Promise<{id:string}>}){const{id}=use(params);const router=useRouter();const[weight,setWeight]=useState('۸');
-return(<><div className="hdr"><button className="back" type="button" onClick={()=>router.back()}>‹</button><span className="hdr-title">اعلام اختلاف وزن</span></div><div className="body">
-<div className="card accent"><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}><span className="pb-id">PB-{id}</span><span className="badge-muted">در جریان</span></div><div className="card-row"><span className="lbl">وزن اعلامی</span><span className="val">۳ کg</span></div><div className="card-row" style={{border:'none'}}><span className="lbl">فرستنده</span><span className="val">علی رضایی</span></div></div>
-<div className="label first">وزن واقعی (کیلوگرم)</div><input className="weight-input-lg" type="text" value={weight} onChange={e=>setWeight(e.target.value)} inputMode="numeric" style={{direction:'ltr'}}/>
-<div className="label">محاسبه مجدد قیمت</div>
-<div className="breakdown"><div className="br-row"><span>قیمت اولیه (۳ کg)</span><span>۵۰٬۰۰۰ ت</span></div><div className="br-row"><span>مازاد وزن (+۵ کg × ۳٬۰۰۰)</span><span>+۱۵٬۰۰۰ ت</span></div><div className="br-row"><span>قیمت جدید (با وزن اصلاحی)</span><span>۶۵٬۰۰۰ ت</span></div></div>
-<div className="alert-card"><p className="text-sm">فرستنده باید قیمت جدید را تأیید کند. در صورت رد، سفارش لغو می‌شود و سفیر به محل اولیه باز می‌گردد.</p></div>
-<button className="btn-primary" onClick={()=>router.push(`/courier/orders/${id}`)}>ارسال درخواست تأیید ←</button>
-<p className="text-xs" style={{textAlign:'center',marginTop:12}}>کارمزد پلتفرم ۳٪ بر مبلغ نهایی محاسبه می‌شود.</p></div>
-<style>{`.hdr{display:flex;align-items:center;padding:8px 20px 12px;border-bottom:1px solid var(--cream-200);gap:8px}.back{font-size:1.8rem;font-weight:600;color:var(--accent-600);cursor:pointer;line-height:1}.hdr-title{font-size:1rem;font-weight:800;color:var(--ink-900);flex:1}.body{padding:20px}.card{background:var(--cream-100);border:1px solid var(--cream-200);border-radius:8px;padding:16px;margin-bottom:14px}.card.accent{border-color:var(--accent-600);background:color-mix(in srgb, var(--accent-600) 4%, transparent)}.card-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:.85rem}.lbl{color:var(--ink-500);font-weight:500}.val{color:var(--ink-900);font-weight:700;font-variant-numeric:tabular-nums}.pb-id{font-size:.95rem;font-weight:900;color:var(--accent-600);letter-spacing:.04em}.badge-muted{display:inline-block;font-size:.65rem;font-weight:700;padding:3px 10px;border-radius:6px;background:var(--cream-200);color:var(--ink-500)}.label{font-size:.72rem;font-weight:700;color:var(--ink-500);letter-spacing:.08em;margin:16px 0 10px}.label.first{margin-top:0}.weight-input-lg{width:100%;padding:18px;font-size:1.8rem;font-weight:900;text-align:center;border:1px solid var(--cream-300);border-radius:12px;background:var(--cream-100);color:var(--ink-900);outline:none;font-family:'Vazirmatn',sans-serif}.breakdown{background:var(--cream-100);border:1px solid var(--cream-200);border-radius:8px;overflow:hidden;margin-bottom:16px}.br-row{display:flex;justify-content:space-between;padding:12px 16px;font-size:.82rem;border-bottom:1px solid var(--cream-200)}.br-row:last-child{border-bottom:none;background:var(--cream-50);padding:16px;font-weight:800;font-size:.95rem}.br-row span:first-child{color:var(--ink-500);font-weight:500}.br-row span:last-child{color:var(--ink-900);font-weight:700;font-variant-numeric:tabular-nums}.br-row:last-child span:first-child{color:var(--ink-900)}.br-row:last-child span:last-child{color:var(--accent-600);font-size:1.05rem}.alert-card{background:var(--cream-100);border:1px solid var(--accent-500);border-inline-start:4px solid var(--accent-500);border-radius:8px;padding:16px;margin-bottom:14px}.text-sm{font-size:.82rem;color:var(--ink-700);line-height:1.5}.text-xs{font-size:.72rem;color:var(--ink-500)}.btn-primary{width:100%;padding:16px;background:var(--accent-600);color:var(--cream-50);font-family:'Vazirmatn',sans-serif;font-size:.95rem;font-weight:700;border:none;border-radius:8px;cursor:pointer}`}</style></>);}
+'use client';
+
+import { use, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fromPersianDigits, quotePriceFromRule, toPersianDigits } from '@barrow/types';
+import {
+  Button,
+  ErrorState,
+  Field,
+  Input,
+  LinkButton,
+  Money,
+  PageHeader,
+  RouteLoader,
+  SkeletonPage,
+  SkyField,
+  StickyAction,
+  SuccessCheck,
+  Surface,
+  VehicleIcon,
+} from '@/components/ui';
+import { weightFa } from '@/components/courier/live/parts';
+import s from '@/components/courier/live/live.module.css';
+import { apiFetch, errorMessage, isApiError } from '@/lib/http/api';
+import { canCourierReportWeight } from '@/lib/courier/active-order';
+import { COURIER_ORDERS_KEY, fareOf, useCourierOrder, type CourierOrder } from '@/lib/courier/orders';
+import { formatOrderNumber } from '@/lib/orders/contact';
+
+export default function DisputePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  // Short poll: the courier is standing next to the sender waiting for an answer.
+  const order = useCourierOrder(id, 5_000);
+
+  return (
+    <div className={s.screen}>
+      {order.data ? (
+        <>
+          <SkyField
+            barTitle="اختلاف وزن"
+            barSubtitle={`سفارش ${formatOrderNumber(order.data.orderNumber)}`}
+            backHref={`/courier/orders/${id}`}
+            height={150}
+            sceneAlign="left"
+            scene={<VehicleIcon tier={order.data.tier} size={72} tone="sky" />}
+          />
+          <Dispute order={order.data} />
+        </>
+      ) : (
+        <>
+          <PageHeader title="اختلاف وزن" backHref={`/courier/orders/${id}`} />
+          {order.error ? (
+            <ErrorState
+              error={order.error}
+              onRetry={() => void order.refetch()}
+              action={<LinkButton href="/courier">خانه</LinkButton>}
+            />
+          ) : (
+            <SkeletonPage />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Dispute({ order }: { order: CourierOrder }) {
+  const { id, dispute } = order;
+  const qc = useQueryClient();
+  const [weight, setWeight] = useState('');
+  const back = (label: string, href = `/courier/orders/${id}`) => (
+    <StickyAction>
+      <LinkButton href={href} size="lg" block>
+        {label}
+      </LinkButton>
+    </StickyAction>
+  );
+
+  const pricing = useQuery({
+    queryKey: ['pricing', order.tier],
+    queryFn: () => apiFetch<Parameters<typeof quotePriceFromRule>[0]>(`/api/orders/pricing?tier=${order.tier}`),
+    enabled: !dispute,
+  });
+  const flagged = Number(weight) || 0;
+  const revised =
+    pricing.data && flagged > 0 ? quotePriceFromRule(pricing.data, order.walkingDistanceM || 0, flagged) : null;
+
+  const submit = useMutation({
+    mutationFn: () => apiFetch(`/api/orders/${id}/dispute`, { json: { flaggedWeightKg: flagged } }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['order', id] });
+      void qc.invalidateQueries({ queryKey: COURIER_ORDERS_KEY });
+    },
+  });
+
+  if (dispute) {
+    const pending = dispute.customerDecision === 'pending' && order.status === 'weight_dispute_pending';
+    const accepted = dispute.customerDecision === 'accepted';
+    return (
+      <>
+        <div className={s.body}>
+          <div className={s.center} role="status" aria-live="polite">
+            {pending ? <RouteLoader label="منتظر تصمیم فرستنده…" /> : accepted ? <SuccessCheck /> : null}
+            <h2>
+              {pending
+                ? 'قیمت تازه فرستاده شد'
+                : accepted
+                  ? 'فرستنده قیمت تازه را پذیرفت'
+                  : order.status === 'cancelled'
+                    ? 'فرستنده نپذیرفت و سفارش لغو شد'
+                    : 'این اختلاف بسته شده است'}
+            </h2>
+            <p className={s.note}>
+              {pending
+                ? 'همین صفحه با پاسخ فرستنده به‌روز می‌شود.'
+                : accepted
+                  ? 'سفر را ادامه دهید.'
+                  : 'بار را به فرستنده برگردانید.'}
+            </p>
+          </div>
+          <Surface padded>
+            <div className={s.kv}>
+              <span>وزن ثبت‌شده</span>
+              <span>{weightFa(dispute.flaggedWeightKg)}</span>
+            </div>
+            <div className={s.kv}>
+              <span>قیمت قبلی</span>
+              <span>
+                <Money amount={dispute.originalPrice} />
+              </span>
+            </div>
+            <div className={s.kv}>
+              <span>قیمت تازه</span>
+              <span>
+                <Money amount={dispute.revisedPrice} />
+              </span>
+            </div>
+          </Surface>
+        </div>
+        {pending
+          ? back('صفحهٔ سفارش')
+          : accepted
+            ? back('ادامهٔ سفر')
+            : back('سفارش بعدی', '/courier/radar')}
+      </>
+    );
+  }
+
+  if (!canCourierReportWeight(order.status)) {
+    return (
+      <>
+        <div className={s.body}>
+          <div className={s.center}>
+            <h2>در این مرحله نمی‌توان اختلاف وزن ثبت کرد</h2>
+          </div>
+        </div>
+        {back('صفحهٔ سفارش')}
+      </>
+    );
+  }
+
+  const same = flagged === order.declaredWeightKg;
+  return (
+    <form
+      className={s.form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (revised !== null && flagged <= 2000 && !same) submit.mutate();
+      }}
+    >
+      <div className={s.body}>
+        <Field
+          label="وزن واقعی (کیلوگرم)"
+          hint={`فرستنده ${weightFa(order.declaredWeightKg)} اعلام کرده است.`}
+          error={flagged > 2000 ? 'وزن بیشتر از ۲۰۰۰ کیلو پذیرفته نیست.' : same && flagged > 0 ? 'با وزن اعلام‌شده یکی است.' : undefined}
+        >
+          <Input
+            className={s.weight}
+            inputMode="decimal"
+            dir="ltr"
+            autoComplete="off"
+            value={toPersianDigits(weight)}
+            onChange={(e) =>
+              setWeight(
+                fromPersianDigits(e.target.value)
+                  .replace(/[٫/]/g, '.')
+                  .replace(/[^\d.]/g, '')
+                  .slice(0, 6),
+              )
+            }
+          />
+        </Field>
+        <Surface padded>
+          <div className={s.kv}>
+            <span>کرایهٔ فعلی</span>
+            <span>
+              <Money amount={fareOf(order)} />
+            </span>
+          </div>
+          <div className={s.kv}>
+            <span>کرایه با وزن تازه</span>
+            <span>
+              <Money amount={revised} size="lg" />
+            </span>
+          </div>
+        </Surface>
+        {pricing.data ? null : pricing.error && !pricing.isFetching ? (
+          <div className={s.stack} role="alert">
+            <p className={s.error}>قیمت تازه بارگذاری نشد. بدون دیدن آن چیزی فرستاده نمی‌شود.</p>
+            <Button type="button" variant="outline" block onClick={() => void pricing.refetch()}>
+              تلاش دوباره
+            </Button>
+          </div>
+        ) : (
+          <p className={s.note} role="status">
+            در حال محاسبهٔ قیمت تازه…
+          </p>
+        )}
+        <p className={s.note}>فرستنده باید قیمت تازه را بپذیرد. اگر رد کند سفارش لغو می‌شود.</p>
+        {submit.isError ? (
+          <p className={s.error} role="alert">
+            {isApiError(submit.error) && submit.error.status === 403
+              ? 'این سفارش دیگر به شما اختصاص ندارد.'
+              : errorMessage(submit.error)}
+          </p>
+        ) : null}
+      </div>
+      <StickyAction>
+        <Button type="submit" size="lg" block loading={submit.isPending} disabled={revised === null || flagged > 2000 || same}>
+          ارسال برای فرستنده
+        </Button>
+      </StickyAction>
+    </form>
+  );
+}

@@ -1,35 +1,60 @@
 'use client';
 
 import { fromPersianDigits, toPersianDigits } from '@barrow/types';
-import { type InputHTMLAttributes, forwardRef } from 'react';
+import { forwardRef, type ChangeEvent, type InputHTMLAttributes } from 'react';
+import { useFieldProps } from '@/components/ui/field';
+import { cn } from '@/lib/utils';
 
-interface PhoneInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
+export interface PhoneInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
+  /** Latin digits, at most 11. */
+  value?: string;
   onChange?: (value: string) => void;
+  /** Show as «۰۹۱۲ ۰۰۰ ۰۰۰۰». The value stays plain digits. */
+  grouped?: boolean;
 }
 
-export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
-  ({ onChange, className, ...props }, ref) => {
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const raw = fromPersianDigits(e.target.value);
-      const cleaned = raw.replace(/[^0-9]/g, '').slice(0, 11);
-      onChange?.(cleaned);
-      e.target.value = toPersianDigits(cleaned);
-    };
+/** Plain digits in groups of 4, 3, 4 for display. */
+export function groupPhone(digits: string): string {
+  return [digits.slice(0, 4), digits.slice(4, 7), digits.slice(7)].filter(Boolean).join(' ');
+}
 
-    return (
-      <input
-        ref={ref}
-        type="tel"
-        inputMode="numeric"
-        dir="ltr"
-        placeholder="۰۹xxxxxxxxx"
-        onChange={handleChange}
-        className={`w-full rounded-lg border border-cream-300 bg-cream-50 px-4 py-3 text-center text-lg text-ink-900 placeholder:text-ink-300 focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-600/30 ${className ?? ''}`}
-        {...props}
-      />
-    );
-  }
-);
+/** Normalises Persian or Arabic digits and a +98 / 0098 prefix to 09xxxxxxxxx. */
+export function normalizePhone(raw: string): string {
+  const latin = fromPersianDigits(raw).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  return latin
+    .replace(/[^0-9+]/g, '')
+    .replace(/^(\+98|0098)/, '0')
+    .replace(/\+/g, '')
+    .slice(0, 11);
+}
 
-PhoneInput.displayName = 'PhoneInput';
+export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function PhoneInput(
+  { onChange, value, className, defaultValue, grouped, ...props },
+  ref,
+) {
+  const show = (digits: string) => toPersianDigits(grouped ? groupPhone(digits) : digits);
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const cleaned = normalizePhone(e.target.value);
+    e.target.value = show(cleaned);
+    onChange?.(cleaned);
+  };
+
+  return (
+    <input
+      ref={ref}
+      type="tel"
+      inputMode="numeric"
+      autoComplete="tel-national"
+      dir="ltr"
+      placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+      onChange={handleChange}
+      {...props}
+      {...useFieldProps(props)}
+      value={value === undefined ? undefined : show(value)}
+      defaultValue={defaultValue}
+      className={cn('ui-input', 'ui-input--phone', className)}
+    />
+  );
+});
+
 export default PhoneInput;

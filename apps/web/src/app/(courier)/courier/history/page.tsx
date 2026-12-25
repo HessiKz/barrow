@@ -1,94 +1,111 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { formatToman, formatJalaliFull } from '@barrow/types';
-import { AppHeader } from '@/components/snapp/AppHeader';
+import Link from 'next/link';
+import { useState } from 'react';
+import {
+  Badge,
+  Chip,
+  ChipRow,
+  EmptyState,
+  ErrorState,
+  LinkButton,
+  PageHeader,
+  Road,
+  SectionHeading,
+  SkeletonList,
+} from '@/components/ui';
+import { OrderRow } from '@/components/courier/live/parts';
+import s from '@/components/courier/live/live.module.css';
+import { isCourierActiveStatus } from '@/lib/courier/active-order';
+import { byNewest, useCourierOrders } from '@/lib/courier/orders';
+import { statusOf } from '@/lib/status';
+import { shortAddress } from '@/lib/format/address';
 
-function tierLabel(t: string) {
-  switch (t) {
-    case 'four_wheel':
-      return 'گاری';
-    case 'hand_cart':
-      return 'چرخ‌دستی';
-    case 'two_wheel':
-      return 'دوچرخه';
-    default:
-      return 'پیاده';
-  }
-}
+type Filter = 'all' | 'done' | 'cancelled';
+
+const PROGRESS: Record<string, number> = { matched: 0.12, picked_up: 0.42, weight_dispute_pending: 0.42, in_transit: 0.75 };
+const DONE = new Set(['delivered', 'paid', 'closed']);
+const FILTERS: { key: Filter; label: string; match: (status: string) => boolean }[] = [
+  { key: 'all', label: 'همه', match: () => true },
+  { key: 'done', label: 'تحویل‌شده', match: (status) => DONE.has(status) },
+  { key: 'cancelled', label: 'لغوشده', match: (status) => status === 'cancelled' },
+];
 
 export default function History() {
-  const { data: orders } = useQuery({
-    queryKey: ['courier-orders'],
-    queryFn: async () => (await fetch('/api/courier/orders')).json(),
-  });
-  const list = Array.isArray(orders) ? orders : [];
-  const now = new Date();
-  const thisMonth = list.filter(
-    (o: { status: string; createdAt: string }) =>
-      o.status === 'delivered' &&
-      new Date(o.createdAt).getMonth() === now.getMonth() &&
-      new Date(o.createdAt).getFullYear() === now.getFullYear(),
-  ).length;
+  const orders = useCourierOrders();
+  const active = orders.active;
+  const [filter, setFilter] = useState<Filter>('all');
+  const all = orders.data ?? [];
+  // The API returns the latest 50 only, so at the cap a count would not be a total.
+  const capped = all.length >= 50;
+  // A live order has its own card on top, so it is not repeated in the list.
+  const past = byNewest(all.filter((o) => !isCourierActiveStatus(o.status)));
+  const match = FILTERS.find((f) => f.key === filter)!.match;
+  const list = past.filter((o) => match(o.status));
 
   return (
-    <>
-      <AppHeader title="سابقه سفرها" brand={false} backHref="/courier" />
-      <div className="bx-page">
-        <div className="bx-panel" style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
-          <div style={{ flex: 1, textAlign: 'center' }}>
-            <div className="bx-price" style={{ fontSize: '1.2rem' }}>{thisMonth}</div>
-            <div className="bx-row-sub">تکمیل‌شده این ماه</div>
-          </div>
-          <div style={{ flex: 1, textAlign: 'center' }}>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800 }}>—</div>
-            <div className="bx-row-sub">میانگین امتیاز</div>
-          </div>
-        </div>
-
-        {list.length === 0 ? (
-          <div className="bx-empty">تاریخچه سفری وجود ندارد</div>
+    <div className={`${s.screen} ${s.screenDock}`}>
+      <PageHeader title="سفارش‌ها" />
+      <div className={s.body}>
+        {orders.error && !orders.data ? (
+          <ErrorState error={orders.error} onRetry={() => void orders.refetch()} />
+        ) : !orders.data ? (
+          <SkeletonList rows={6} />
+        ) : all.length === 0 ? (
+          <EmptyState
+            title="هنوز سفارشی نگرفته‌اید"
+            description="اولین سفارش را از سفارش‌یاب بگیرید."
+            action={<LinkButton href="/courier/radar">رفتن به سفارش‌یاب</LinkButton>}
+          />
         ) : (
-          list.map((o: {
-            id: string;
-            status: string;
-            tier?: string;
-            orderNumber?: string;
-            originAddress?: string;
-            destinationAddress?: string;
-            declaredWeightKg?: number;
-            createdAt: string;
-            quotedPrice?: number;
-            finalPrice?: number;
-          }) => {
-            const done = o.status === 'delivered';
-            return (
-              <div key={o.id} className="bx-panel" style={{ marginBottom: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
-                  <span style={{ fontWeight: 800 }}>{o.orderNumber || `PB-${o.id.slice(0, 6)}`}</span>
-                  <span className={`bx-badge ${done ? 'bx-badge-ok' : o.status === 'cancelled' ? 'bx-badge-bad' : ''}`}>
-                    {done ? 'تکمیل' : o.status === 'cancelled' ? 'لغو' : o.status}
-                  </span>
-                </div>
-                <div className="bx-row-sub" style={{ marginBottom: 6 }}>
-                  {o.originAddress} → {o.destinationAddress}
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span className="bx-row-sub">
-                    {tierLabel(o.tier || '')}
-                    {o.declaredWeightKg != null ? ` · ${o.declaredWeightKg} کg` : ''}
-                    {' · '}
-                    {formatJalaliFull(o.createdAt)}
-                  </span>
-                  <span className="bx-price" style={{ fontSize: '0.88rem' }}>
-                    {formatToman(o.quotedPrice || o.finalPrice || 0)}
-                  </span>
-                </div>
-              </div>
-            );
-          })
+          <>
+            {active ? (
+              <Link href={`/courier/orders/${active.id}`} className={s.activeCard}>
+                <span className={s.between}>
+                  <b>{statusOf('order', active.status).label}</b>
+                  <Badge tone="ink">ادامهٔ سفارش</Badge>
+                </span>
+                <Road
+                  progress={PROGRESS[active.status] ?? 0}
+                  tier={all.find((o) => o.id === active.id)?.tier}
+                  moving={active.status !== 'weight_dispute_pending'}
+                  start={shortAddress(active.originAddress)}
+                  end={shortAddress(active.destinationAddress)}
+                />
+              </Link>
+            ) : null}
+            {past.length > 0 ? (
+              <>
+                {active ? <SectionHeading title="قبلی‌ها" /> : null}
+                <ChipRow label="وضعیت سفارش">
+                  {FILTERS.map((f) => (
+                    <Chip
+                      key={f.key}
+                      selected={filter === f.key}
+                      count={capped ? undefined : past.filter((o) => f.match(o.status)).length}
+                      onClick={() => setFilter(f.key)}
+                    >
+                      {f.label}
+                    </Chip>
+                  ))}
+                </ChipRow>
+                {list.length === 0 ? (
+                  <EmptyState compact title="سفارشی در این دسته نیست" />
+                ) : (
+                  <ul key={filter} className="ui-stagger">
+                    {list.map((o) => (
+                      <li key={o.id}>
+                        <OrderRow order={o} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : null}
+            {capped ? <p className={s.note}>۵۰ سفارش آخر نشان داده می‌شود.</p> : null}
+          </>
         )}
       </div>
-    </>
+    </div>
   );
 }

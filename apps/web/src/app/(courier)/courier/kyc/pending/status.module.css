@@ -1,0 +1,65 @@
+.screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: var(--ink);
+  padding-bottom: calc(var(--safe-bottom, 0px) + 24px);
+}
+
+.body {
+  padding: 8px var(--gutter) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.h {
+  font-size: var(--fs-17);
+  font-weight: 800;
+  margin: 0;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--fs-15);
+  color: var(--ink-2);
+  line-height: 1.75;
+}
+
+.bring {
+  margin: 0;
+  padding-inline-start: 20px;
+  font-size: var(--fs-15);
+  line-height: 1.9;
+}
+
+.meta {
+  margin: 0;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.link {
+  align-self: center;
+  color: var(--blue);
+  font-size: var(--fs-15);
+  font-weight: 700;
+  padding: 8px;
+}

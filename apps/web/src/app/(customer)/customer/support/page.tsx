@@ -1,55 +1,99 @@
 'use client';
 
-import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { AppHeader } from '@/components/snapp/AppHeader';
-import { formatJalaliFull, toPersianDigits } from '@barrow/types';
+import { LinkButton } from '@/components/ui/button';
+import { DateText } from '@/components/ui/date-text';
+import { EmptyState, ErrorState } from '@/components/ui/states';
+import { ListRow, SectionHeading } from '@/components/ui/surface';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { SkeletonList } from '@/components/ui/skeleton';
+import { PageHeader } from '@/components/ui/page-header';
+import { MessagePlusIcon, PhoneIcon, SupportIcon } from '@/components/icons/v2';
+import { apiFetch } from '@/lib/http/api';
+import { fromPersianDigits, toPersianDigits } from '@barrow/types';
+import {
+  SUPPORT_CONTACT_KEY,
+  TICKETS_KEY,
+  type SupportContact,
+  type Ticket,
+} from '@/components/account/support-api';
+import styles from './support.module.css';
 
 export default function SupportPage() {
-  const { data } = useQuery({
-    queryKey: ['tickets'],
-    queryFn: async () => (await fetch('/api/tickets')).json(),
+  const tickets = useQuery({
+    queryKey: TICKETS_KEY,
+    queryFn: () => apiFetch<Ticket[]>('/api/tickets'),
   });
-  const items = Array.isArray(data) ? data : [];
+  // Shown only when an admin has set it. A failed call simply hides the block.
+  const contact = useQuery({
+    queryKey: SUPPORT_CONTACT_KEY,
+    queryFn: () => apiFetch<SupportContact>('/api/support'),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+  const items = tickets.data ?? [];
+  const phone = (contact.data?.phone ?? '').trim();
+  const hours = (contact.data?.hours ?? '').trim();
 
   return (
     <>
-      <AppHeader title="پشتیبانی" backHref="/customer/settings" brand={false} />
-      <div className="bx-page">
-        <div className="bx-panel" style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--ink-500)', fontWeight: 600 }}>تلفن پشتیبانی</div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, gap: 12 }}>
-            <div style={{ fontWeight: 900, fontSize: '1.1rem', direction: 'ltr' }}>{toPersianDigits('021-91005555')}</div>
-            <a href="tel:02191005555" className="bx-btn bx-btn-ghost" style={{ width: 'auto', minHeight: 40, padding: '8px 14px', fontSize: '0.8rem' }}>
-              تماس
-            </a>
-          </div>
-        </div>
+      <PageHeader title="پشتیبانی" backHref="/customer/settings" />
+      <div className={styles.body}>
+        <LinkButton href="/customer/support/new" size="lg" block icon={<MessagePlusIcon size={24} />}>
+          ثبت تیکت جدید
+        </LinkButton>
 
-        <div className="bx-section-title">
-          <span>تیکت‌های من</span>
-        </div>
-        <Link href="/customer/support/new" className="bx-btn bx-btn-ghost" style={{ marginBottom: 12 }}>
-          + تیکت جدید
-        </Link>
+        {phone || hours ? (
+          <section className={styles.group} aria-labelledby="support-contact">
+            <SectionHeading title="تماس با بارو" />
+            <div className={styles.plain}>
+              {phone ? (
+                <ListRow
+                  icon={<PhoneIcon size={23} />}
+                  title="تماس تلفنی"
+                  trailing={<span className={styles.ltr}>{toPersianDigits(phone)}</span>}
+                  href={`tel:${fromPersianDigits(phone)}`}
+                  chevron={false}
+                />
+              ) : null}
+              {hours ? (
+                <p className={styles.hours}>
+                  <span className={styles.hoursLabel}>ساعت پاسخ‌گویی</span>
+                  {hours}
+                </p>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
 
-        {items.length === 0 ? (
-          <div className="bx-empty">تیکتی ندارید</div>
-        ) : (
-          <div className="bx-list">
-            {items.map((t: any) => (
-              <Link key={t.id} href={`/customer/support/${t.id}`} className="bx-row">
-                <div className="bx-row-body">
-                  <div className="bx-row-title">{t.subject}</div>
-                  <div className="bx-row-sub">{t.createdAt ? formatJalaliFull(t.createdAt) : ''}</div>
-                </div>
-                <span className={`bx-badge ${t.status === 'answered' ? 'bx-badge-ok' : t.status === 'closed' ? '' : 'bx-badge-live'}`}>
-                  {t.status === 'answered' ? 'پاسخ داده‌شد' : t.status === 'closed' ? 'بسته‌شده' : 'باز'}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
+        <section className={styles.group} aria-labelledby="tickets-title">
+          <SectionHeading title="تیکت‌های شما" />
+          {tickets.isPending ? <SkeletonList rows={3} /> : null}
+          {tickets.isError && !tickets.data ? (
+            <ErrorState error={tickets.error} onRetry={() => void tickets.refetch()} />
+          ) : null}
+          {tickets.data && items.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<SupportIcon size={28} />}
+              title="هنوز تیکتی ندارید"
+              description="اگر مشکلی در سفارش یا حسابتان دارید، تیکت بسازید. تیم پشتیبانی در همین صفحه پاسخ می‌دهد."
+            />
+          ) : null}
+          {items.length > 0 ? (
+            <div className={`${styles.plain} ui-stagger`}>
+              {items.map((t) => (
+                <ListRow
+                  key={t.id}
+                  title={toPersianDigits(t.subject)}
+                  subtitle={<DateText value={t.createdAt} mode="datetime" />}
+                  trailing={<StatusBadge kind="ticket" status={t.status} />}
+                  href={`/customer/support/${t.id}`}
+                />
+              ))}
+            </div>
+          ) : null}
+        </section>
       </div>
     </>
   );

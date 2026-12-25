@@ -74,7 +74,7 @@ export async function uploadGuardianLetter(
   return { url: data.url as string };
 }
 
-function postForm(
+export function postForm(
   url: string,
   form: FormData,
   onProgress?: (pct: number) => void,

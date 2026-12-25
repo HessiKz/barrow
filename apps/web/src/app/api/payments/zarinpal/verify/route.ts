@@ -1,7 +1,6 @@
-import { proxyToApi } from '@/lib/server/proxy';
+import { clientHeaders, forward } from '@/app/api/_lib/forward';
+
 export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const query = url.search;
-  const res = await proxyToApi('/api/payments/zarinpal/verify' + query);
-  return Response.json(await res.json(), { status: res.status });
+  const qs = new URL(request.url).search;
+  return forward('/api/payments/zarinpal/verify' + qs, { headers: clientHeaders(request) });
 }

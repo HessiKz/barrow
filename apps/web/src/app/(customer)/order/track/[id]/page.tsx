@@ -2,148 +2,338 @@
 
 import { use, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { orderFareAmount, toPersianDigits } from '@barrow/types';
+import {
+  Avatar,
+  Badge,
+  ErrorState,
+  IconButton,
+  LinkButton,
+  Money,
+  PageHeader,
+  RouteLine,
+  RouteLoader,
+  SkeletonPage,
+  Surface,
+} from '@/components/ui';
+import { ArrowRightIcon, ChevronRightIcon, MessageIcon, PhoneIcon } from '@/components/icons/v2';
 import Map from '@/components/shared/MapView';
-import { AppHeader } from '@/components/snapp/AppHeader';
+import { BottomSheet } from '@/components/order/BottomSheet';
+import { OrderCancelButton } from '@/components/order/OrderCancelButton';
+import { OrderChatPopup } from '@/components/order/OrderChat';
 import { OrderProgress } from '@/components/order/OrderProgress';
+import { PackageCard, PartyCard } from '@/components/order/PartyCard';
+import { SenderPayment } from '@/components/order/SenderPayment';
+import { apiFetch, isApiError } from '@/lib/http/api';
+import { faAddress, shortAddress } from '@/lib/format/address';
+import { telHref } from '@/lib/orders/contact';
+import { paymentLine } from '@/lib/orders/payer';
+import { useLiveLocation, type LiveState } from '@/lib/orders/use-live-location';
+import { isActiveOrder, isChatClosed, isFinishedOrder, pickedUpLine, statusHint } from '@/lib/orders/status';
+import type { OrderView } from '@/lib/orders/types';
+import { dispatchFirstLine } from '@/lib/orders/dispatch-text';
+import { useOrderRoute } from '@/lib/orders/use-order-route';
+import { statusOf } from '@/lib/status';
+import { useRouter } from '@/lib/motion/navigation';
+import styles from './track.module.css';
 
-function statusBadgeText(s: string) {
-  const map: Record<string, string> = {
-    placed: 'در انتظار سفیر',
-    matched: 'سفیر یافت شد',
-    picked_up: 'دریافت بار',
-    weight_dispute_pending: 'اختلاف وزن',
-    in_transit: 'در مسیر',
-    delivered: 'تحویل شد',
-  };
-  return map[s] || s;
+const TOP_BAR_PX = 72;
+
+/** The courier as the sender sees them: «سفیر دوچرخه، ۲۱۴ سفر». Trips only when there are some; no rating. */
+function courierSub(tier?: string | null, trips?: number | null): string {
+  const label = tier ? TIER_LABEL[tier] : undefined;
+  const who = label ? `سفیر ${label}` : 'سفیر';
+  return trips && trips > 0 ? `${who}، ${toPersianDigits(trips)} سفر` : who;
 }
 
-function statusHint(s: string) {
-  if (s === 'placed') return 'در حال پیدا کردن نزدیک‌ترین سفیر…';
-  if (s === 'matched') return 'سفیر به سمت مبدأ حرکت می‌کند';
-  if (s === 'picked_up' || s === 'weight_dispute_pending') return 'بار دریافت شد — آماده حرکت به مقصد';
-  if (s === 'in_transit') return 'سفیر در مسیر مقصد است';
-  if (s === 'delivered') return 'مرسوله تحویل داده شد';
-  return 'وضعیت سفارش را لحظه‌ای دنبال کنید';
+/** The courier's row: photo and name, then call and chat as two 44px icon buttons. */
+function CourierRow({ orderId, courier, closed }: { orderId: string; courier: NonNullable<OrderView['courier']>; closed: boolean }) {
+  const [chat, setChat] = useState(false);
+  const name = courier.name || 'سفیر';
+  const href = telHref(courier.phone);
+  // Home's «گفتگو» link goes to the tracking page with ?chat=1: open the chat there.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('chat') === '1') setChat(true);
+  }, []);
+  const trips = typeof courier.completedTrips === 'number' ? courier.completedTrips : null;
+  return (
+    <>
+      <div className={styles.courier}>
+        <Avatar name={name} src={courier.photo} size={44} />
+        <div className={styles.courierCopy}>
+          <b>{name}</b>
+          <span>{courierSub(courier.tier, trips)}</span>
+        </div>
+        <div className={styles.courierActions}>
+          {href ? (
+            <a href={href} className="ui-iconbtn ui-iconbtn--tint" aria-label="تماس با سفیر" title="تماس با سفیر">
+              <PhoneIcon size={22} />
+            </a>
+          ) : (
+            <button type="button" className="ui-iconbtn ui-iconbtn--tint" disabled aria-label="شماره‌ای برای تماس نیست" title="شماره‌ای برای تماس نیست">
+              <PhoneIcon size={22} />
+            </button>
+          )}
+          <IconButton label="گفتگو" variant="tint" onClick={() => setChat(true)}>
+            <MessageIcon size={22} />
+          </IconButton>
+        </div>
+      </div>
+      <OrderChatPopup
+        orderId={orderId}
+        open={chat}
+        onClose={() => setChat(false)}
+        title="گفتگو با سفیر"
+        peer={name}
+        photo={courier.photo}
+        phone={courier.phone}
+        closed={closed}
+      />
+    </>
+  );
 }
+
+const TIER_LABEL: Record<string, string> = {
+  four_wheel: 'گاری',
+  hand_cart: 'چرخ‌دستی',
+  two_wheel: 'دوچرخه',
+  on_foot: 'پیاده',
+};
+
+/** Height of the order sheet in px, rounded so the map does not refit on every pixel of a drag. */
+function useSheetHeight(ready: boolean): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const el = ready ? document.querySelector<HTMLElement>('.order-sheet') : null;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setHeight(Math.round(el.offsetHeight / 16) * 16));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ready]);
+  return height;
+}
+
+const LIVE_TEXT: Record<LiveState, string> = {
+  idle: '',
+  connecting: 'در حال اتصال به موقعیت سفیر…',
+  waiting: 'منتظر اولین موقعیت سفیر…',
+  live: 'موقعیت سفیر روی نقشه زنده است',
+  retrying: 'اتصال قطع شد. دوباره وصل می‌شویم…',
+  limited: 'درخواست‌ها زیاد شده. کمی بعد دوباره وصل می‌شویم.',
+  ended: '',
+  forbidden: 'دسترسی به موقعیت سفیر ندارید.',
+  unauthorized: 'برای دیدن موقعیت زنده دوباره وارد شوید.',
+  unavailable: 'موقعیت سفیر در دسترس نیست.',
+};
 
 export default function TrackPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const [courierLocation, setCourierLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const router = useRouter();
 
-  const { data: order } = useQuery({
+  const query = useQuery({
     queryKey: ['order', id],
-    queryFn: async () => (await fetch(`/api/orders/${id}`)).json(),
-    refetchInterval: 12_000,
+    queryFn: () => apiFetch<OrderView>(`/api/orders/${id}`),
+    refetchInterval: (q) => (isActiveOrder(q.state.data?.status) ? 12_000 : false),
   });
+  const order = query.data;
+  const active = isActiveOrder(order?.status);
+  const finished = isFinishedOrder(order?.status);
 
-  const { data: route } = useQuery({
-    queryKey: ['route', id],
-    enabled: !!order?.originLat,
-    queryFn: async () =>
-      (
-        await fetch(
-          `/api/maps/direction?originLat=${order.originLat}&originLng=${order.originLng}&destLat=${order.destLat}&destLng=${order.destLng}`,
-        )
-      ).json(),
-  });
-
+  // Finished orders have a summary page: send the person there.
   useEffect(() => {
-    const stream = new EventSource(`/api/sse/orders/${id}/location`);
-    stream.onmessage = (event) => {
-      try {
-        const location = JSON.parse(event.data);
-        if (typeof location.lat === 'number' && typeof location.lng === 'number') {
-          setCourierLocation({ lat: location.lat, lng: location.lng });
-        }
-      } catch {
-        /* Ignore the initial connection event and malformed messages. */
-      }
-    };
-    return () => stream.close();
-  }, [id]);
+    if (order && finished) router.replace(`/customer/orders/${id}`);
+  }, [order, finished, id, router]);
+
+  // Given back («placed» again): the pin is cleared and the next courier starts from nothing.
+  const live = useLiveLocation(id, active && order?.status !== 'placed');
+
+  // The stream knows the trip is over before the next poll does.
+  const { refetch } = query;
+  useEffect(() => {
+    if (live.state === 'ended') void refetch();
+  }, [live.state, refetch]);
+
+  const route = useOrderRoute(id, order, active);
 
   const markers = useMemo(() => {
     if (!order) return [];
     return [
       { lat: order.originLat, lng: order.originLng, label: 'مبدأ', icon: 'start' as const },
       { lat: order.destLat, lng: order.destLng, label: 'مقصد', icon: 'end' as const },
-      ...(courierLocation
-        ? [{ lat: courierLocation.lat, lng: courierLocation.lng, label: 'سفیر', icon: 'courier' as const }]
+      // The courier marker is the order's own vehicle, on the sky circle; it moves to each new position.
+      ...(live.location
+        ? [{ lat: live.location.lat, lng: live.location.lng, label: 'سفیر', icon: 'courier' as const, tier: order.tier }]
         : []),
     ];
-  }, [
-    order?.originLat,
-    order?.originLng,
-    order?.destLat,
-    order?.destLng,
-    courierLocation?.lat,
-    courierLocation?.lng,
-  ]);
+  }, [order, live.location]);
 
-  const polyline = useMemo((): [number, number][] => {
-    const coords = route?.coords as [number, number][] | undefined;
-    return coords && coords.length >= 2 ? coords : [];
-  }, [route?.coords]);
-
-  const mapCenter = useMemo((): [number, number] | undefined => {
-    if (courierLocation) return [courierLocation.lat, courierLocation.lng];
+  const center = useMemo((): [number, number] | undefined => {
+    if (live.location) return [live.location.lat, live.location.lng];
     if (!order) return undefined;
     return [order.originLat, order.originLng];
-  }, [courierLocation?.lat, courierLocation?.lng, order?.originLat, order?.originLng]);
+  }, [order, live.location]);
 
-  if (!order) {
-    return <div className="bx-page" style={{ textAlign: 'center', color: 'var(--ink-500)' }}>در حال بارگذاری…</div>;
-  }
+  const sheetHeight = useSheetHeight(Boolean(order) && !finished);
+  const insets = useMemo(() => ({ top: TOP_BAR_PX, bottom: sheetHeight, left: 0, right: 0 }), [sheetHeight]);
 
-  return (
-    <div className="bx-track-shell">
-      <div className="bx-track-map">
-        <Map
-          center={mapCenter}
-          markers={markers}
-          polyline={polyline}
-          distanceMeters={route?.distanceMeters ?? order.walkingDistanceM}
-          durationSec={route?.durationSec}
-          fitPaddingBottom={360}
-          followCourier={Boolean(courierLocation)}
-        />
-      </div>
+  const back = () => {
+    if (window.history.length > 1) router.back();
+    else router.replace('/customer/orders');
+  };
 
-      <div style={{ position: 'absolute', top: 0, insetInline: 0, zIndex: 25 }}>
-        <AppHeader
-          title={order.orderNumber}
-          onBack={() => window.history.back()}
-          brand={false}
-          right={<span className="bx-badge bx-badge-live">{statusBadgeText(order.status)}</span>}
-        />
-      </div>
-
-      <div className="bx-track-sheet">
-        <div className="order-sheet-handle" />
-        <div style={{ padding: '4px 16px 16px', overflow: 'auto' }}>
-          <div className="bx-row-title" style={{ marginBottom: 4 }}>
-            {order.originAddress} → {order.destinationAddress}
-          </div>
-          <div className="bx-row-sub" style={{ marginBottom: 16 }}>
-            {statusHint(order.status)}
-            {courierLocation ? ' · موقعیت سفیر روی نقشه زنده است' : ''}
-          </div>
-
-          <OrderProgress status={order.status} />
-
-          {order.status !== 'placed' && order.status !== 'delivered' ? (
-            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-              <button type="button" className="bx-btn" style={{ flex: 1, minHeight: 46, fontSize: '0.88rem' }}>
-                تماس با سفیر
-              </button>
-              <button type="button" className="bx-btn bx-btn-ghost" style={{ flex: 1, minHeight: 46, fontSize: '0.88rem' }}>
-                پیام
-              </button>
-            </div>
-          ) : null}
+  if (query.error && !order) {
+    const forbidden = isApiError(query.error) && query.error.status === 403;
+    const missing = isApiError(query.error) && query.error.status === 404;
+    return (
+      <div className={styles.stage}>
+        <PageHeader title="پیگیری سفارش" onBack={back} />
+        <div style={{ padding: 16 }}>
+          <ErrorState
+            error={query.error}
+            title={forbidden ? 'این سفارش مال شما نیست' : missing ? 'این سفارش پیدا نشد' : undefined}
+            onRetry={() => void query.refetch()}
+            action={<LinkButton href="/customer/orders" variant="ghost">سفارش‌های من</LinkButton>}
+          />
         </div>
       </div>
+    );
+  }
+
+  if (!order || finished) {
+    return (
+      <div className={styles.stage}>
+        <PageHeader title="پیگیری سفارش" onBack={back} />
+        {finished ? <RouteLoader label="در حال باز کردن خلاصهٔ سفارش…" /> : <SkeletonPage />}
+      </div>
+    );
+  }
+
+  // While `placed` (also after a courier gave it back) there is no courier to wait for.
+  const liveText = active && order.status !== 'placed' ? LIVE_TEXT[live.state] : '';
+  const showLiveDot = live.state === 'live';
+  const chatClosed = isChatClosed(order.status);
+  const fare = orderFareAmount(order);
+  const picked = order.status === 'picked_up' || order.status === 'in_transit';
+  // Paid: the fare box is neutral; amber stays while payment is still owed.
+  const paid = order.paymentStatus === 'paid' || order.paymentStatus === 'verified';
+
+  return (
+    <div className={styles.stage}>
+      <div className={styles.map}>
+        <Map
+          center={center}
+          markers={markers}
+          polyline={route.polyline}
+          distanceMeters={route.distanceMeters ?? order.walkingDistanceM ?? undefined}
+          durationSec={route.durationSec}
+          insets={insets}
+          followCourier={Boolean(live.location)}
+          showTraffic
+          // Live times are not shown: the route chip would show a time that is not an arrival.
+          showRouteChip={false}
+        />
+      </div>
+
+      <div className={styles.top}>
+        <IconButton label="بازگشت" variant="float" onClick={back}>
+          <ArrowRightIcon size={24} />
+        </IconButton>
+      </div>
+
+      <BottomSheet size="tall">
+        <div className={styles.sheetBody}>
+          <div className={styles.head}>
+            <div className={styles.headCopy}>
+              <h2 className={styles.title}>{order.status === 'delivered' ? 'بار رسید' : statusOf('order', order.status).label}</h2>
+              <p className={styles.sub}>
+                {order.pickedUpAt
+                  ? pickedUpLine(order.pickedUpAt)
+                  : ((order.status === 'placed' ? dispatchFirstLine(order.dispatch) : null) ?? statusHint(order.status))}
+              </p>
+            </div>
+            {picked ? <Badge tone="amber">بار دست سفیر است</Badge> : null}
+          </div>
+
+          <OrderProgress
+            status={order.status}
+            tier={order.tier}
+            onWhite
+            size={52}
+            start={shortAddress(order.originAddress)}
+            end={shortAddress(order.destinationAddress)}
+          />
+
+          {liveText ? (
+            <p className={styles.live} aria-live="polite">
+              <span className={`${styles.dot}${showLiveDot ? ` ${styles.isLive}` : ''}`} aria-hidden="true" />
+              {liveText}
+            </p>
+          ) : null}
+
+          {order.status === 'weight_dispute_pending' ? (
+            <Surface tone="amber" className={styles.notice} role="status">
+              <p>وزن بسته با اعلام شما فرق دارد. قبل از ادامه باید قیمت جدید را تأیید یا رد کنید.</p>
+              <LinkButton href={`/order/dispute/${id}`} block>
+                بررسی اختلاف وزن
+              </LinkButton>
+            </Surface>
+          ) : null}
+
+          {order.courier ? (
+            <section className={styles.section} aria-label="سفیر">
+              <CourierRow orderId={id} courier={order.courier} closed={chatClosed} />
+            </section>
+          ) : null}
+
+          <Surface tone={paid ? 'default' : 'amber'} padded className={styles.fare}>
+            <span>
+              <b>کرایه</b>
+              <span className={styles.fareWho}>{paymentLine(order)}</span>
+            </span>
+            {fare != null ? <Money amount={fare} size="lg" /> : <span>—</span>}
+          </Surface>
+
+          <SenderPayment order={order} />
+
+          <section className={styles.section} aria-label="مبدأ و مقصد">
+            <RouteLine
+              origin={{ label: faAddress(order.originAddress) }}
+              destination={{ label: faAddress(order.destinationAddress) }}
+            />
+          </section>
+
+          <section className={styles.section} aria-label="بسته و گیرنده">
+            <PackageCard description={order.parcelDescription} weightKg={order.declaredWeightKg} />
+            {order.recipient || order.recipientName ? (
+              <PartyCard
+                title="گیرنده"
+                party={{
+                  name: order.recipient?.name || order.recipientName || '',
+                  phone: order.recipient?.phone || order.recipientPhone || undefined,
+                }}
+              />
+            ) : null}
+          </section>
+
+          <div className={styles.links}>
+            <LinkButton href={`/customer/orders/${id}`} variant="ghost">
+              جزئیات سفارش
+              <ChevronRightIcon size={18} />
+            </LinkButton>
+          </div>
+
+          <OrderCancelButton
+            orderId={id}
+            status={order.status}
+            hint={
+              order.status === 'placed'
+                ? 'سفارش لغو شود؟ دیگر سفیری برای آن پیدا نمی‌شود.'
+                : 'سفارش لغو شود؟ سفیر از این سفر خارج می‌شود.'
+            }
+            onCancelled={() => router.replace(`/customer/orders/${id}`)}
+          />
+        </div>
+      </BottomSheet>
     </div>
   );
 }

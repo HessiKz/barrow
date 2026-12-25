@@ -1,0 +1,55 @@
+/* Support list and new ticket. Tokens only. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px var(--gutter) 32px;
+}
+
+/* Rows stand on the white page with dividers, no card (kit rule for lists). */
+.plain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hours {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: var(--fs-15);
+  line-height: 1.8;
+  color: var(--ink);
+}
+
+.hoursLabel {
+  display: block;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.formError {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: var(--fs-15);
+  line-height: 1.6;
+}

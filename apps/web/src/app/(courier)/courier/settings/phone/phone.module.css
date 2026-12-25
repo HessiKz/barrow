@@ -1,0 +1,29 @@
+.body {
+  padding: 8px var(--gutter) 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.surface {
+  overflow: hidden;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form > :global(.ui-field) {
+  margin-top: 0;
+}
+
+.inline {
+  color: var(--blue-deep);
+  font-weight: var(--fw-label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

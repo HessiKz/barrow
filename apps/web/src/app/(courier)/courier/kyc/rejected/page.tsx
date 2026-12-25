@@ -1,87 +1,78 @@
 'use client';
 
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
-import { useEffect, useState } from 'react';
-import { courierRegShellCss } from '@/components/courier/CourierRegisterShell';
+import { ListRow } from '@/components/ui/surface';
+import { Button, LinkButton } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/states';
+import { SkeletonPage } from '@/components/ui/skeleton';
+import { KycResultHero } from '@/components/courier/KycResultHero';
+import { AlertIcon, FileIcon, SupportIcon} from '@/components/icons/v2';
+import { COURIER_PROFILE_KEY, getCourierProfile, type CourierProfile } from '@/lib/courier/register-api';
+import styles from './rejected.module.css';
 
-export default function KycRejected() {
+/** Rejected (mockup 23 on night): the reviewer's reason as a row, and the ways back into registration. */
+export default function CourierKycRejected() {
   const router = useRouter();
-  const [reason, setReason] = useState('مدارک ارسالی قابل تأیید نبود. لطفاً با کیفیت بالاتر مجدداً بارگذاری کنید.');
+  const profileQ = useQuery({ queryKey: COURIER_PROFILE_KEY, queryFn: getCourierProfile });
+  const p = profileQ.data as CourierProfile | null | undefined;
 
   useEffect(() => {
-    void (async () => {
-      try {
-        const res = await fetch('/api/courier/profile');
-        if (!res.ok) return;
-        const p = await res.json();
-        if (p.kycStatus === 'approved') {
-          router.replace('/courier');
-          return;
-        }
-        if (p.kycStatus === 'pending' && p.registrationComplete) {
-          router.replace('/courier/kyc/pending');
-          return;
-        }
-        if (p.rejectionReason) setReason(p.rejectionReason);
-      } catch {
-        /* ignore */
-      }
-    })();
-  }, [router]);
+    if (!p) return;
+    if (p.kycStatus === 'approved') router.replace('/courier');
+    if (p.kycStatus === 'pending' && p.submitted) router.replace('/courier/kyc/pending');
+    if (p.kycStatus === 'needs_in_person_review') router.replace('/courier/kyc/pending');
+  }, [p, router]);
+
+  if (profileQ.isPending) return <SkeletonPage />;
+  if (profileQ.error) return <ErrorState error={profileQ.error} onRetry={() => void profileQ.refetch()} />;
+
+  const reason = p?.rejectionReason?.trim();
 
   return (
-    <main className="bx-creg" dir="rtl">
-      <header className="bx-creg-top">
-        <button type="button" className="bx-creg-back" onClick={() => router.push('/courier-login')} aria-label="بازگشت">
-          ‹
-        </button>
-        <span>وضعیت احراز هویت</span>
-        <span style={{ width: 36 }} />
-      </header>
+    <main className={styles.screen}>
+      <KycResultHero
+        tone="night"
+        progress={0.55}
+        title="درخواست شما تأیید نشد"
+        lead="می‌توانید مدارک یا اطلاعات را اصلاح کنید و دوباره بفرستید."
+      />
 
-      <div className="bx-creg-body" style={{ textAlign: 'center', paddingTop: 28 }}>
-        <div className="bx-kyc-circle danger">
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#f8fcff">
-            <circle cx="12" cy="12" r="9" strokeWidth="1.6" />
-            <line x1="6" y1="6" x2="18" y2="18" strokeWidth="2.4" strokeLinecap="round" />
-          </svg>
+      <div className={styles.body}>
+        <section className={styles.section}>
+          <h2 className={styles.h}>دلیل بررسی‌کننده</h2>
+          <ul>
+            <li>
+              <ListRow
+                icon={<AlertIcon size={23} />}
+                iconTone="red"
+                title={reason || 'دلیلی برای رد ثبت نشده است'}
+                subtitle={reason ? undefined : 'برای پیگیری با پشتیبانی بارو تماس بگیرید.'}
+                wrap
+              />
+            </li>
+          </ul>
+        </section>
+
+        <div className={styles.actions}>
+          <Button size="lg" block onClick={() => router.push('/courier/register/kyc')}>
+            اصلاح اطلاعات و ثبت دوباره
+          </Button>
+          <ul>
+            <li>
+              <ListRow
+                href="/courier/register/documents"
+                icon={<FileIcon size={23} />}
+                title="فقط مدارک را دوباره بفرستم"
+              />
+            </li>
+            <li>
+              <ListRow href="/courier/support/new" icon={<SupportIcon size={23} />} title="پرسش درباره این رد" />
+            </li>
+          </ul>
         </div>
-        <span className="bx-pill">رد شد</span>
-        <h1 className="bx-creg-title">مدارک شما رد شد</h1>
-        <p className="bx-creg-lead">به دلیل زیر درخواست شما لغو شد:</p>
-
-        <div className="bx-reject-card">
-          <div className="bx-reject-label">علت رد شدن</div>
-          <p>{reason}</p>
-        </div>
-
-        <button type="button" className="bx-auth-cta" onClick={() => router.push('/courier/register/kyc')}>
-          شروع مجدد ثبت‌نام ←
-        </button>
-        <p className="bx-creg-hint">پس از بارگذاری مجدد، درخواست شما دوباره بررسی می‌شود.</p>
       </div>
-
-      <style>{`
-        ${courierRegShellCss}
-        .bx-kyc-circle {
-          width: 88px; height: 88px; border-radius: 50%; background: var(--accent-600);
-          display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;
-        }
-        .bx-kyc-circle.danger { background: var(--danger); }
-        .bx-pill {
-          display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 0.7rem;
-          font-weight: 700; background: rgba(160,69,69,0.15); color: var(--danger); margin-bottom: 10px;
-        }
-        .bx-reject-card {
-          background: var(--cream-100); border: 1px solid var(--danger);
-          border-inline-start: 4px solid var(--danger); border-radius: 12px;
-          padding: 16px; margin: 0 0 18px; text-align: right;
-        }
-        .bx-reject-label {
-          font-weight: 800; color: var(--danger); margin-bottom: 6px; font-size: 0.78rem; letter-spacing: 0.04em;
-        }
-        .bx-reject-card p { margin: 0; font-size: 0.84rem; color: var(--ink-700); line-height: 1.6; }
-      `}</style>
     </main>
   );
 }

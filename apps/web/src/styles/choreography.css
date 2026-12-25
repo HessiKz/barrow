@@ -1,0 +1,212 @@
+/*
+ * Choreography: what moves when a screen arrives, and the quiet beat afterwards.
+ * Only transform, opacity and clip-path. Customer and courier only: the admin panel
+ * uses none of these classes. Reduced motion is handled in motion.css.
+ *
+ * One beat, 4.2s: a parcel dot leaves the ring, the pin catches it, the main button's
+ * arrow answers. The cart shifts its load on every second beat.
+ */
+:root {
+  --beat: 4.2s;
+  --beat-from: 1.6s;
+  --ease-land: cubic-bezier(.34, 1.45, .64, 1);
+}
+
+/* The logo is a hand truck: it arrives tipped back, then is set down on its wheel. */
+@keyframes ui-truck-set {
+  0% { opacity: 0; transform: translateX(46px) rotate(-30deg); }
+  45% { opacity: 1; transform: translateX(0) rotate(-30deg); }
+  72% { transform: rotate(6deg); }
+  88% { transform: rotate(-2deg); }
+}
+@keyframes ui-name-reveal {
+  from { opacity: 0; transform: translateX(16px); }
+}
+@keyframes ui-mark-settle {
+  from { opacity: 0; transform: rotate(-9deg) scale(1.08); }
+}
+
+/* The cart brakes, its nose dips and the boxes hop. */
+@keyframes ui-cart-brake {
+  30% { transform: rotate(-4.5deg); }
+  65% { transform: rotate(1.4deg); }
+}
+@keyframes ui-load-hop {
+  35% { transform: translateY(-9px) rotate(-4deg); }
+  70% { transform: translateY(0) rotate(1deg); }
+  84% { transform: translateY(-2px); }
+}
+@keyframes ui-cart-shift {
+  0%, 84%, 100% { transform: translateX(0); }
+  90% { transform: translateX(7px); }
+  95% { transform: translateX(-3px); }
+}
+@keyframes ui-wheel-shift {
+  0%, 84%, 100% { transform: rotate(0); }
+  90% { transform: rotate(26deg); }
+  95% { transform: rotate(-11deg); }
+}
+@keyframes ui-load-shift {
+  0%, 90%, 100% { transform: translateY(0); }
+  94% { transform: translateY(-5px) rotate(-2deg); }
+}
+
+/* From ring to pin. */
+@keyframes ui-ring-set {
+  from { opacity: 0; transform: rotate(-200deg) scale(.3); }
+}
+@keyframes ui-line-grow {
+  from { transform: scaleY(0); }
+}
+@keyframes ui-pin-drop {
+  0% { opacity: 0; transform: translateY(-20px); }
+  60% { opacity: 1; transform: translateY(0) scale(1.12, .86); }
+  80% { transform: translateY(-3px) scale(.97, 1.04); }
+}
+@keyframes ui-slide-start {
+  from { opacity: 0; transform: translateX(14px); }
+}
+@keyframes ui-parcel-travel {
+  0% { opacity: 0; transform: translateY(0) scale(.4); }
+  5% { opacity: 1; transform: translateY(0) scale(1); }
+  24% { opacity: 1; transform: translateY(32px) scale(1); }
+  28%, 100% { opacity: 0; transform: translateY(35px) scale(.4); }
+}
+@keyframes ui-pin-catch {
+  0%, 24%, 44%, 100% { transform: none; }
+  28% { transform: scale(1.16, .86); }
+  35% { transform: translateY(-5px); }
+}
+
+/* The slab slides in, its arrow follows, then nods on the beat. */
+@keyframes ui-slab-in {
+  from { transform: translateX(-100%); }
+}
+@keyframes ui-arrow-in {
+  from { opacity: 0; transform: translateX(26px); }
+}
+@keyframes ui-arrow-nod {
+  0%, 38%, 58%, 100% { transform: translateX(0); }
+  45% { transform: translateX(-9px); }
+  52% { transform: translateX(2px); }
+}
+
+@keyframes ui-pop {
+  from { transform: scale(.8); }
+}
+@keyframes ui-shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+@keyframes ui-vehicle-arrive {
+  from { opacity: 0; transform: translateX(34px); }
+}
+@keyframes ui-road-drive {
+  from { transform: translateX(0); }
+}
+@keyframes ui-road-paint {
+  from { transform: scaleX(0); }
+}
+
+@layer components {
+  /* ---- Sky ---- */
+  .ui-brand svg { transform-box: fill-box; transform-origin: 64% 57%; animation: ui-truck-set 760ms var(--ease-out) backwards; }
+  .ui-brand-name { animation: ui-name-reveal 360ms 260ms var(--ease-out) backwards; }
+  .ui-field-mark svg { transform-origin: 64% 57%; animation: ui-mark-settle 900ms var(--ease-out) backwards; }
+  .ui-field-top > h1 { animation: ui-rise 340ms 60ms var(--ease-out) backwards; }
+  .ui-field-top > .lead { animation: ui-rise 340ms 120ms var(--ease-out) backwards; }
+
+  /* ---- Hero vehicle: rolls in (components.css), brakes, then shifts its load now and then ---- */
+  .ui-vehicle.is-rolling-in .veh-ill {
+    transform-origin: 40% 100%;
+    animation:
+      ui-cart-brake 460ms calc(var(--dur-roll) * .72) var(--ease-out),
+      ui-cart-shift calc(var(--beat) * 2) var(--beat-from) ease-in-out infinite;
+  }
+  .ui-vehicle.is-rolling-in .veh-load {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation:
+      ui-load-hop 480ms calc(var(--dur-roll) * .74) var(--ease-out),
+      ui-load-shift calc(var(--beat) * 2) var(--beat-from) ease-in-out infinite;
+  }
+  .ui-vehicle.is-rolling-in .veh-load + .veh-load { animation-delay: calc(var(--dur-roll) * .74 + 70ms), calc(var(--beat-from) + 60ms); }
+  .ui-vehicle.is-rolling-in[data-state='idle'] .veh-wheel {
+    animation:
+      ui-wheel-roll var(--dur-roll) var(--ease-out) 1 backwards,
+      ui-wheel-shift calc(var(--beat) * 2) var(--beat-from) ease-in-out infinite;
+  }
+
+  /* ---- Route: ring, line, pin ---- */
+  .ui-route-hit > i svg { transform-box: fill-box; transform-origin: center; transition: transform 260ms var(--ease-land); }
+  .ui-route-stop:first-child .ui-route-hit > i svg { animation: ui-ring-set 460ms 80ms var(--ease-out) backwards; }
+  .ui-route-stop:first-child::after { transform-origin: top; animation: ui-line-grow 300ms 300ms var(--ease-out) backwards; }
+  .ui-route-stop + .ui-route-stop .ui-route-hit > i svg { transform-origin: 50% 100%; animation: ui-pin-drop 460ms 480ms var(--ease-out) backwards; }
+  .ui-route-hit > .grow { animation: ui-slide-start 320ms 140ms var(--ease-out) backwards; }
+  .ui-route-stop + .ui-route-stop .ui-route-hit > .grow { animation-delay: 320ms; }
+  .ui-route-trailing { transition: transform var(--dur-small) var(--ease-out); }
+
+  /* Home "from / to": a parcel dot runs down the line and the pin catches it. */
+  .ui-route.is-divided .ui-route-stop:first-child::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset-inline-start: 7px;
+    top: calc(50% + 10px);
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: #E8883A;
+    opacity: 0;
+    pointer-events: none;
+    animation: ui-parcel-travel var(--beat) var(--beat-from) linear infinite;
+  }
+  .ui-route.is-divided .ui-route-stop + .ui-route-stop .ui-route-hit > i svg {
+    animation:
+      ui-pin-drop 460ms 480ms var(--ease-out) backwards,
+      ui-pin-catch var(--beat) var(--beat-from) var(--ease-out) infinite;
+  }
+  a.ui-route-hit:active .ui-ring-mark, button.ui-route-hit:active .ui-ring-mark { transform: rotate(-120deg); }
+  a.ui-route-hit:active .ui-route-trailing, button.ui-route-hit:active .ui-route-trailing { transform: translateX(-6px); }
+
+  /* ---- Main button ---- */
+  .ui-btn--lg.ui-btn--primary .ui-btn-slab { animation: ui-slab-in 420ms 120ms var(--ease-out) backwards; }
+  .ui-btn--lg.ui-btn--primary .ui-btn-slab > .ui-icon {
+    transition: transform var(--dur-small) var(--ease-out);
+    animation: ui-arrow-in 320ms 320ms var(--ease-out) backwards;
+  }
+  .ui-btn--lg.ui-btn--primary:not(:disabled) .ui-btn-slab > .ui-icon {
+    animation:
+      ui-arrow-in 320ms 320ms var(--ease-out) backwards,
+      ui-arrow-nod var(--beat) var(--beat-from) var(--ease-out) infinite;
+  }
+  .ui-btn--lg.ui-btn--primary:active:not(:disabled) .ui-btn-slab { transform: scaleX(1.3); }
+
+  /* ---- Small controls ---- */
+  .ui-dock a.is-active:not(.ui-dock-fab) svg { animation: ui-pop 320ms var(--ease-land); }
+  .ui-dock-fab svg { transition: transform 260ms var(--ease-land); }
+  .ui-dock a.ui-dock-fab:active svg { transform: rotate(90deg); }
+  .ui-chip.is-on { animation: ui-chip-on 240ms var(--ease-land); }
+  .ui-row.is-action .ui-row-chevron { transition: transform var(--dur-small) var(--ease-out); }
+  .ui-row.is-action:active .ui-row-chevron { transform: translateX(-5px); }
+  .ui-row-icon svg { transition: transform var(--dur-small) var(--ease-land); }
+  .ui-row.is-action:active .ui-row-icon svg { transform: scale(1.14); }
+  .ui-otp-cell.is-filled { animation: ui-pop 220ms var(--ease-land); }
+  .ui-otp.is-invalid { animation: ui-shake 360ms var(--ease-out); }
+
+  /* ---- Live order: the vehicle drives to where the order stands ---- */
+  .ui-road-fill { animation: ui-road-paint var(--dur-road) 120ms var(--ease-move) backwards; }
+  .ui-road-mover { animation: ui-road-drive var(--dur-road) 120ms var(--ease-move) backwards; }
+
+  /* ---- Empty and error states ---- */
+  .ui-state > * { animation: ui-rise 320ms 80ms var(--ease-out) backwards; }
+  .ui-state > .ui-state-art { animation: ui-zoom-in 360ms var(--ease-land) backwards; }
+}
+@keyframes ui-chip-on {
+  from { transform: scale(.94); }
+}
+
+/* Sign-in succeeded: its sky fills the screen, then folds into the next page's sky. */
+[data-login-success='page'] { view-transition-name: sky; }
+body:has([data-login-success='page']) .ui-field-top.is-shared,
+body:has([data-login-success='page']) .ui-header--bar { view-transition-name: none; }

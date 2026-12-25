@@ -1,0 +1,64 @@
+.body {
+  padding: 8px var(--gutter) 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.why p {
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.8;
+}
+
+.small {
+  font-size: var(--fs-13) !important;
+  color: var(--ink-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form > :global(.ui-field) {
+  margin-top: 0;
+}
+
+.error {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-surface);
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: var(--fs-15);
+  line-height: 1.7;
+}
+
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--green);
+  font-weight: var(--fw-label);
+}
+
+.back {
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--blue);
+  font: inherit;
+  font-weight: var(--fw-label);
+  cursor: pointer;
+  align-self: center;
+}

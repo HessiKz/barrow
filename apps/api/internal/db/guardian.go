@@ -8,13 +8,13 @@ import (
 )
 
 type GuardianConsent struct {
-	ID                 int64   `json:"id"`
-	UserID             string  `json:"userId"`
-	GuardianFullName   string  `json:"guardianFullName"`
-	GuardianNationalID *string `json:"guardianNationalId"`
-	GuardianMobile     string  `json:"guardianMobile"`
-	OtpVerified        bool    `json:"otpVerified"`
-	LetterURL          *string `json:"letterUrl"`
+	ID                 int64     `json:"id"`
+	UserID             string    `json:"userId"`
+	GuardianFullName   string    `json:"guardianFullName"`
+	GuardianNationalID *string   `json:"guardianNationalId"`
+	GuardianMobile     string    `json:"guardianMobile"`
+	OtpVerified        bool      `json:"otpVerified"`
+	LetterURL          *string   `json:"letterUrl"`
 	CreatedAt          time.Time `json:"createdAt"`
 }
 

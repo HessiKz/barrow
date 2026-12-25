@@ -1,13 +1,10 @@
-import { proxyToApi } from '@/lib/server/proxy';
+import { forward, forwardBody, seg } from '@/app/api/_lib/forward';
 
 export async function GET(request: Request) {
   const role = new URL(request.url).searchParams.get('role') ?? 'customer';
-  const res = await proxyToApi(`/api/terms?role=${role}`);
-  return Response.json(await res.json(), { status: res.status });
+  return forward(`/api/terms?role=${seg(role)}`);
 }
 
 export async function POST(request: Request) {
-  const body = await request.json();
-  const res = await proxyToApi('/api/terms/accept', { method: 'POST', body: JSON.stringify(body) });
-  return Response.json(await res.json(), { status: res.status });
+  return forwardBody('/api/terms/accept', request);
 }

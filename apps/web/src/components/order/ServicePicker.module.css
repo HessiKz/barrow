@@ -1,0 +1,79 @@
+.pick {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 4px;
+}
+/* One shared sky slab: column i from the right. */
+.thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: calc((100% - 12px) / 4);
+  border-radius: 18px;
+  background: var(--sky);
+  transform: translateX(calc(var(--i) * (-100% - 4px)));
+  transition: transform var(--dur-small) var(--ease-out);
+}
+.item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 12px 0 10px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.item:active {
+  transform: scale(0.97);
+}
+/* The drawing is wider than a narrow column; let it shrink. */
+.item :global(.veh-ill) {
+  max-width: 100%;
+}
+.label {
+  margin-top: 8px;
+  font-size: var(--fs-15);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sub {
+  display: flex;
+  justify-content: center;
+  min-height: 24px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.on .sub {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+/* The four vehicles pull up one after another. */
+.item :global(.ui-vehicle) {
+  animation: vehicle-arrive 420ms var(--ease-out) backwards;
+}
+.item :global(.ui-vehicle[data-state='idle'] .veh-wheel) {
+  animation: wheel-roll 420ms var(--ease-out) backwards;
+}
+.item:nth-of-type(2) :global(.ui-vehicle) { animation-delay: 70ms; }
+.item:nth-of-type(3) :global(.ui-vehicle) { animation-delay: 140ms; }
+.item:nth-of-type(4) :global(.ui-vehicle) { animation-delay: 210ms; }
+
+/* Animation names are local to a module, so the shared ones are repeated here. */
+@keyframes vehicle-arrive {
+  from { opacity: 0; transform: translateX(34px); }
+}
+@keyframes wheel-roll {
+  from { transform: rotate(300deg); }
+}

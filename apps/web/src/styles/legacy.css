@@ -1,0 +1,71 @@
+/*
+ * LEGACY. Styles of pages that have not been redesigned yet. Unlayered on
+ * purpose, so they keep behaving as before. Page agents: when you move a page to
+ * the ui- components, delete its rules here. Do not add new rules.
+ */
+
+/* Old variable names, pointing at the new tokens. */
+:root {
+  --cream-50: var(--surface);
+  --cream-100: var(--bg);
+  --cream-200: var(--surface-2);
+  --cream-300: var(--line);
+  --cream-400: #b4c4d1;
+  --ink-300: #5a7081;
+  --ink-500: var(--ink-2);
+  --ink-700: #24455c;
+  --ink-900: var(--ink);
+  --accent-400: #2b7fbd;
+  --accent-500: var(--blue);
+  --accent-600: var(--blue);
+  --success: var(--green);
+  --danger: var(--red);
+  --info: var(--blue);
+}
+
+/* Old Tailwind colour names. */
+@theme inline {
+  --color-cream-50: var(--cream-50);
+  --color-cream-100: var(--cream-100);
+  --color-cream-200: var(--cream-200);
+  --color-cream-300: var(--cream-300);
+  --color-ink-300: var(--ink-300);
+  --color-ink-500: var(--ink-500);
+  --color-ink-700: var(--ink-700);
+  --color-ink-900: var(--ink-900);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+}
+
+/* —— Old admin tables on phones —— */
+@media (max-width: 780px) {
+  .admin-main .table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  .admin-main .table th,
+  .admin-main .table td {
+    padding: 11px 12px;
+  }
+}
+/* ========== Barrow × Snapp chrome ========== */
+.bx-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.bx-logo-tile {
+  border-radius: 32%;
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+[data-page-transition-stage] {
+    transform: none !important;
+    filter: none !important;
+  }
+}

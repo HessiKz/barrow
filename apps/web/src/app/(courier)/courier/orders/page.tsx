@@ -1,162 +1,131 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AppHeader } from '@/components/snapp/AppHeader';
-import { formatToman } from '@barrow/types';
 import {
-  courierStatusLabel,
-  findCourierActiveOrder,
-} from '@/lib/courier/active-order';
+  Button,
+  Chip,
+  ChipRow,
+  EmptyState,
+  ErrorState,
+  LinkButton,
+  PageHeader,
+  SkeletonList,
+  Surface,
+} from '@/components/ui';
+import { CheckIcon } from '@/components/icons/v2';
+import { OfferDetails } from '@/components/courier/live/parts';
+import s from '@/components/courier/live/live.module.css';
+import { apiFetch, errorMessage } from '@/lib/http/api';
+import {
+  asOrderList,
+  fareOf,
+  useAcceptOrder,
+  useCourierOrders,
+  type CourierOrder,
+} from '@/lib/courier/orders';
+import { useCourierPresence } from '@/lib/courier/presence';
 
-function tierLabel(t: string) {
-  if (t === 'four_wheel') return 'گاری';
-  if (t === 'hand_cart') return 'چرخ‌دستی';
-  if (t === 'two_wheel') return 'دوچرخه';
-  return 'پیاده';
-}
+type SortKey = 'nearest' | 'newest' | 'price';
+
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: 'nearest', label: 'نزدیک‌ترین' },
+  { key: 'newest', label: 'جدیدترین' },
+  { key: 'price', label: 'بیشترین کرایه' },
+];
+
+const COMPARE: Record<SortKey, (a: CourierOrder, b: CourierOrder) => number> = {
+  nearest: (a, b) => (a.pickupDistanceM ?? Number.MAX_SAFE_INTEGER) - (b.pickupDistanceM ?? Number.MAX_SAFE_INTEGER),
+  newest: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  price: (a, b) => (fareOf(b) ?? 0) - (fareOf(a) ?? 0),
+};
 
 export default function AvailableOrders() {
   const router = useRouter();
-  const qc = useQueryClient();
-  const { data: orders, isLoading } = useQuery({
-    queryKey: ['orders-available'],
-    queryFn: async () => (await fetch('/api/orders/available')).json(),
-    staleTime: 0,
-    refetchInterval: 10_000,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
-  });
-  const { data: courierOrders } = useQuery({
-    queryKey: ['courier-orders'],
-    queryFn: async () => (await fetch('/api/courier/orders')).json(),
+  const { me, canGoOnline } = useCourierPresence();
+  const orders = useCourierOrders();
+  const active = orders.active;
+  const [sort, setSort] = useState<SortKey>('nearest');
+
+  const available = useQuery({
+    queryKey: ['orders-available', 'list'],
+    queryFn: async () => asOrderList(await apiFetch('/api/orders/available')),
+    enabled: canGoOnline && orders.data !== undefined && !active,
     refetchInterval: 15_000,
   });
-
-  const activeOrder = findCourierActiveOrder(courierOrders);
-  const hadActiveOrder = useRef(false);
-
-  useEffect(() => {
-    if (activeOrder) {
-      hadActiveOrder.current = true;
-      return;
-    }
-    if (hadActiveOrder.current) {
-      hadActiveOrder.current = false;
-      void qc.invalidateQueries({ queryKey: ['orders-available'] });
-    }
-  }, [activeOrder, qc]);
-
-  const accept = useMutation({
-    mutationFn: async (id: string) => {
-      const r = await fetch(`/api/orders/${id}/accept`, { method: 'POST' });
-      const body = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        const msg =
-          body?.error === 'courier has active order'
-            ? 'سفارش فعال داری؛ اول همان را تمام کن'
-            : body?.error === 'kyc_not_approved'
-              ? 'احراز هویت شما تایید نشده؛ ابتدا مدارک را تکمیل کنید'
-              : 'پذیرش سفارش ناموفق بود';
-        throw new Error(msg);
-      }
-      return { id, ...body };
-    },
-    onSuccess: (data) => {
-      void qc.invalidateQueries({ queryKey: ['orders-available'] });
-      void qc.invalidateQueries({ queryKey: ['courier-orders'] });
-      router.push(`/courier/orders/${data.id}`);
-    },
-  });
-
-  const list = Array.isArray(orders) ? orders : [];
+  const accept = useAcceptOrder((id) => router.push(`/courier/orders/${id}`));
+  const list = (available.data ?? []).slice().sort(COMPARE[sort]);
+  const error = orders.error && !orders.data ? orders : available.error && !available.data ? available : null;
 
   return (
-    <>
-      <AppHeader title="سفارش‌های در دسترس" brand={false} backHref="/courier" />
-      <div className="bx-page">
-        {activeOrder ? (
-          <Link
-            href={`/courier/orders/${activeOrder.id}`}
-            className="bx-row"
-            style={{
-              borderColor: 'color-mix(in srgb, var(--accent-600) 30%, var(--cream-200))',
-              marginBottom: 14,
-            }}
-          >
-            <div className="bx-row-body">
-              <div className="bx-row-title">سفارش فعال داری</div>
-              <div className="bx-row-sub">
-                {activeOrder.originAddress} → {activeOrder.destinationAddress}
-              </div>
-            </div>
-            <span className="bx-badge bx-badge-live">{courierStatusLabel(activeOrder.status)}</span>
-          </Link>
-        ) : null}
-
-        {activeOrder ? (
-          <div className="bx-empty" style={{ marginBottom: 14 }}>
-            تا پایان سفارش فعال نمی‌توانی سفارش جدید بگیری. روی کارت بالا بزن تا آدرس و نقشه را ببینی.
-          </div>
+    <div className={`${s.screen} ${s.screenDock}`}>
+      <PageHeader title="سفارش‌های نزدیک" backHref="/courier" />
+      <div className={s.body}>
+        {me && !canGoOnline ? (
+          <EmptyState
+            title="هنوز نمی‌توانید سفارش بگیرید"
+            description="بعد از تأیید احراز هویت، سفارش‌ها اینجا می‌آیند."
+            action={<LinkButton href="/courier">وضعیت حساب</LinkButton>}
+          />
+        ) : error ? (
+          <ErrorState error={error.error} onRetry={() => void error.refetch()} />
+        ) : active ? (
+          <EmptyState
+            title="یک سفارش فعال دارید"
+            description="تا تحویل آن، سفارش تازه‌ای نمی‌توانید بگیرید."
+            action={<LinkButton href={`/courier/orders/${active.id}`}>ادامهٔ سفارش</LinkButton>}
+          />
+        ) : !available.data ? (
+          <SkeletonList rows={4} />
+        ) : list.length === 0 ? (
+          <EmptyState
+            title="فعلاً سفارشی در محدوده نیست"
+            description="محدودهٔ جستجو را در سفارش‌یاب بزرگ‌تر کنید."
+            action={<LinkButton href="/courier/radar">رفتن به سفارش‌یاب</LinkButton>}
+          />
         ) : (
-          <div className="bx-chip-row" style={{ marginBottom: 14 }}>
-            <button type="button" className="bx-chip is-active">نزدیک‌ترین</button>
-            <button type="button" className="bx-chip">جدیدترین</button>
-            <button type="button" className="bx-chip">بیشترین درآمد</button>
-          </div>
+          <>
+            <ChipRow label="ترتیب سفارش‌ها">
+              {SORTS.map((item) => (
+                <Chip key={item.key} selected={sort === item.key} onClick={() => setSort(item.key)}>
+                  {item.label}
+                </Chip>
+              ))}
+            </ChipRow>
+            <div className={`${s.stack} ui-stagger`}>
+              {list.map((o) => {
+                const failed = accept.isError && accept.variables === o.id;
+                return (
+                  <Surface key={o.id} padded className={s.offer}>
+                    <OfferDetails order={o} inCard />
+                    <Button
+                      block
+                      icon={<CheckIcon size={20} />}
+                      loading={accept.isPending && accept.variables === o.id}
+                      disabled={accept.isPending}
+                      onClick={() => accept.mutate(o.id)}
+                    >
+                      قبول سفارش
+                    </Button>
+                    {failed ? (
+                      <p className={s.error} role="alert">
+                        {errorMessage(accept.error)}
+                      </p>
+                    ) : null}
+                  </Surface>
+                );
+              })}
+            </div>
+          </>
         )}
-
-        {accept.isError ? (
-          <div className="bx-row-sub" style={{ color: 'var(--danger)', marginBottom: 12 }}>
-            {(accept.error as Error).message}
-          </div>
-        ) : null}
-
-        {isLoading && <div className="bx-empty">در حال بارگذاری…</div>}
-        {!isLoading && !activeOrder && list.length === 0 && (
-          <div className="bx-empty">سفارشی در دسترس نیست</div>
-        )}
-
-        {!activeOrder ? (
-          <div className="bx-list">
-            {list.map((o: {
-              id: string;
-              orderNumber?: string;
-              tierCategory?: string;
-              tier: string;
-              originAddress: string;
-              destinationAddress: string;
-              walkingDistanceM?: number;
-              declaredWeightKg: number;
-              quotedPrice?: number;
-            }) => (
-              <div key={o.id} className="bx-panel">
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <span className="bx-price">{o.orderNumber || o.id}</span>
-                  <span className="bx-badge">{tierLabel(o.tierCategory || o.tier)}</span>
-                </div>
-                <div className="bx-row-title" style={{ marginBottom: 4 }}>
-                  {o.originAddress} → {o.destinationAddress}
-                </div>
-                <div className="bx-row-sub" style={{ marginBottom: 12 }}>
-                  {o.walkingDistanceM ? `${Math.round(o.walkingDistanceM / 100) / 10} ک.م · ` : ''}
-                  {o.declaredWeightKg} کیلو · {o.quotedPrice ? formatToman(o.quotedPrice) : '—'}
-                </div>
-                <button
-                  type="button"
-                  className="bx-btn"
-                  disabled={accept.isPending}
-                  onClick={() => accept.mutate(o.id)}
-                >
-                  پذیرفتن سفارش
-                </button>
-              </div>
-            ))}
-          </div>
+        {/* A refused offer usually leaves the list, so the reason is repeated here. */}
+        {accept.isError && !list.some((o) => o.id === accept.variables) ? (
+          <p className={s.error} role="alert">
+            {errorMessage(accept.error)}
+          </p>
         ) : null}
       </div>
-    </>
+    </div>
   );
 }

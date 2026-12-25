@@ -1,16 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSession } from '@/lib/auth/session';
-import { decideAuthRedirect } from '@/lib/auth/session-guard';
-
-const roleRoutes: Record<string, string> = {
-  '/dashboard': 'customer',
-  '/customer': 'customer',
-  '/register': 'customer',
-  '/order': 'customer',
-  '/courier': 'courier',
-  '/admin': 'admin',
-};
+import { decideAuthRedirect, loginReturnQuery, requiredRoleForPath } from '@/lib/auth/session-guard';
+import { isBogusServerAction } from '@/lib/http/bogus-action';
 
 /**
  * Hosts this app is allowed to redirect to. Anything else in X-Forwarded-Host
@@ -47,15 +39,22 @@ function absoluteUrl(request: NextRequest, pathname: string) {
 }
 
 export async function middleware(request: NextRequest) {
+  if (isBogusServerAction(request.method, request.headers.get('next-action'))) {
+    return new NextResponse(null, { status: 400 });
+  }
+
   const path = request.nextUrl.pathname;
-  const requiredRole = Object.entries(roleRoutes).find(([prefix]) =>
-    path.startsWith(prefix)
-  )?.[1];
+  const requiredRole = requiredRoleForPath(path);
 
   const session = await getSession(request);
   const dest = decideAuthRedirect(path, session?.role ?? null, requiredRole);
   if (!dest) return NextResponse.next();
-  return NextResponse.redirect(absoluteUrl(request, dest));
+  const url = absoluteUrl(request, dest);
+  url.search = loginReturnQuery(dest, path, request.nextUrl.search);
+  const response = NextResponse.redirect(url);
+  // Redirect target depends on the session cookie; never cache across role switches.
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 }
 
 export const config = {
@@ -63,10 +62,14 @@ export const config = {
     '/',
     '/login',
     '/courier-login',
+    '/dashboard',
     '/dashboard/:path*',
     '/customer/:path*',
+    '/order',
     '/order/:path*',
+    '/register',
     '/register/:path*',
+    '/courier',
     '/courier/:path*',
     '/admin/:path*',
   ],

@@ -14,11 +14,23 @@ describe('order state machine', () => {
   it('allows picked_up -> in_transit', () => {
     expect(canTransition('picked_up', 'in_transit')).toBe(true);
   });
+  it('allows matched -> weight_dispute_pending', () => {
+    expect(canTransition('matched', 'weight_dispute_pending')).toBe(true);
+  });
   it('allows picked_up -> weight_dispute_pending', () => {
     expect(canTransition('picked_up', 'weight_dispute_pending')).toBe(true);
   });
+  it('allows in_transit -> weight_dispute_pending', () => {
+    expect(canTransition('in_transit', 'weight_dispute_pending')).toBe(true);
+  });
   it('allows weight_dispute_pending -> in_transit', () => {
     expect(canTransition('weight_dispute_pending', 'in_transit')).toBe(true);
+  });
+  it('allows picked_up -> cancelled', () => {
+    expect(canTransition('picked_up', 'cancelled')).toBe(true);
+  });
+  it('allows in_transit -> cancelled', () => {
+    expect(canTransition('in_transit', 'cancelled')).toBe(true);
   });
   it('allows in_transit -> delivered', () => {
     expect(canTransition('in_transit', 'delivered')).toBe(true);

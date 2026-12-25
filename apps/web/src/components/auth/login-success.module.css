@@ -1,0 +1,80 @@
+.cover {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--sky);
+  color: var(--ink);
+  animation: wipe 520ms var(--ease-out) backwards;
+}
+.cover[data-login-success='modal'] {
+  position: absolute;
+  z-index: 2;
+}
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 72px;
+  text-align: center;
+}
+.center :global(.ui-check .ring) {
+  animation-delay: 160ms;
+}
+.center :global(.ui-check .tick) {
+  animation-delay: 480ms;
+}
+.title,
+.sub {
+  margin: 0;
+  animation: rise 340ms 380ms var(--ease-out) backwards;
+}
+.title {
+  margin-top: 18px;
+  font: 800 32px/1.5 var(--font-head);
+}
+.sub {
+  font-size: var(--fs-15);
+  animation-delay: 460ms;
+}
+.road {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 90px;
+  border-bottom: 5px solid var(--ink);
+}
+/* RTL: ahead is left. */
+.vehicle {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  margin-left: -52px;
+  line-height: 0;
+  animation: drive 1150ms 120ms cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+@keyframes drive {
+  from { transform: translateX(calc(50vw + 80px)); }
+  to { transform: translateX(-16vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover,
+  .title,
+  .sub,
+  .vehicle {
+    animation-name: none;
+  }
+}
+
+/* Animation names are local to a module, so the shared ones are repeated here. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes wipe {
+  from { clip-path: circle(0% at 50% 100%); }
+  to { clip-path: circle(150% at 50% 100%); }
+}

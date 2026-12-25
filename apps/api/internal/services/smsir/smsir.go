@@ -146,11 +146,27 @@ func (c *Client) SendOTP(ctx context.Context, phone, code string) error {
 		if c.liveSandbox(templateID) {
 			return ErrSandbox
 		}
-		if err := c.sendVerify(ctx, phone, code, templateID, param); err == nil {
-			return nil
-		} else {
-			log.Printf("smsir verify failed, trying bulk: %v", err)
+		// A transient provider rejection (e.g. status 104) used to strand the
+		// visitor with no SMS at all. Retry once before falling back to bulk.
+		var verifyErr error
+		for attempt := 1; attempt <= 2; attempt++ {
+			verifyErr = c.sendVerify(ctx, phone, code, templateID, param)
+			if verifyErr == nil {
+				return nil
+			}
+			log.Printf("smsir verify attempt %d failed: %v", attempt, verifyErr)
+			if errors.Is(verifyErr, ErrBlacklist) || errors.Is(verifyErr, ErrLineInactive) {
+				break
+			}
+			if attempt < 2 {
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				case <-time.After(1500 * time.Millisecond):
+				}
+			}
 		}
+		log.Printf("smsir verify failed, trying bulk: %v", verifyErr)
 	}
 	return c.sendBulkOTP(ctx, phone, code)
 }
@@ -168,7 +184,7 @@ func (c *Client) sendVerify(ctx context.Context, phone, code string, templateID 
 	if status != 1 {
 		return fmt.Errorf("sms.ir verify status %d", status)
 	}
-	log.Printf("smsir otp sent to %s", phone)
+	log.Printf("smsir otp sent to %s", mask(phone))
 	return nil
 }
 
@@ -564,5 +580,17 @@ func (c *Client) do(req *http.Request) (int, json.RawMessage, error) {
 	if resp.StatusCode >= 400 && env.Status == 0 {
 		return 0, env.Data, fmt.Errorf("sms.ir http %d", resp.StatusCode)
 	}
+	if env.Status != 0 && env.Status != 1 {
+		// Keep the provider's own Persian reason in the journal so a failed
+		// login can be diagnosed without guessing what the numeric code means.
+		log.Printf("sms.ir %s status %d: %s", req.URL.Path, env.Status, env.Message)
+	}
 	return env.Status, env.Data, nil
+}
+
+func mask(phone string) string {
+	if len(phone) < 7 {
+		return "***"
+	}
+	return phone[:4] + "***" + phone[len(phone)-2:]
 }

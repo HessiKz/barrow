@@ -1,7 +1,60 @@
-export default function Support(){return(<>
-<div className="sec"><div className="sec-num">۱۴</div><div className="sec-name">تیکت‌ها</div><div className="sec-desc">مدیریت تیکت‌های پشتیبانی</div></div>
-<div className="chips"><div className="chip active">همه</div><div className="chip">باز</div><div className="chip">پاسخ داده شده</div></div>
-<table className="table"><thead><tr><th>موضوع</th><th>کاربر</th><th>تاریخ</th><th>پیام‌ها</th><th>وضعیت</th></tr></thead><tbody>
-{[['سفارش من دیر تحویل داده شد','علی رضایی','۲۶ تیر','۳','پاسخ داده شد'],['درخواست بازگشت وجه','سارا احمدی','۲۵ تیر','۱','باز'],['مشکل در احراز هویت','حسین محمدی','۲۴ تیر','۲','باز']].map((r,i)=>(<tr key={i}>{r.map((c,j)=><td key={j}>{j===4?<span className={`badge ${c==='پاسخ داده شد'?'success':'mustard light'}`}>{c}</span>:c}</td>)}</tr>))}
-</tbody></table>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.chips{display:flex;gap:8px;margin-bottom:16px}.chip{padding:6px 14px;background:var(--cream-50);border:1px solid var(--cream-300);border-radius:999px;font-size:.78rem;font-weight:600;color:var(--ink-500);cursor:pointer}.chip.active{background:var(--accent-600);color:var(--cream-50);border-color:var(--accent-600)}.table{width:100%;border-collapse:collapse}.table th{text-align:right;padding:12px 16px;font-size:.72rem;font-weight:700;color:var(--ink-500);border-bottom:2px solid var(--cream-300)}.table td{padding:14px 16px;font-size:.82rem;color:var(--ink-900);border-bottom:1px solid var(--cream-200)}.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:.68rem;font-weight:700}.badge.success{background:rgba(74,124,89,0.14);color:var(--success)}.badge.mustard{background:var(--accent-600);color:var(--cream-50)}.badge.light{background:color-mix(in srgb, var(--accent-600) 15%, transparent);color:var(--accent-600)}`}</style></>);}
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { formatJalaliPretty, toPersianDigits } from '@barrow/types';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+import { TICKET_FA, badgeClass } from '@/lib/admin/labels';
+
+const KIND_FA: Record<string, string> = {
+  support: 'پشتیبانی',
+  phone_change: 'تغییر شماره',
+  payout: 'تسویه سفیر',
+  refund: 'بازگشت وجه',
+  payment_check: 'بررسی پرداخت',
+};
+
+type Row = { id: string; subject: string; userName: string; createdAt: string; messageCount: number; status: string; kind?: string };
+
+export default function Support() {
+  const [status, setStatus] = useState('all');
+  const { data, isLoading, isError } = useQuery<{ items: Row[] }>({
+    queryKey: ['admin-tickets', status],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/tickets?status=${encodeURIComponent(status)}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const items = data?.items ?? [];
+
+  return (
+    <AdminPage num="۱۴" title="تیکت‌ها" desc="گفتگوهای پشتیبانی واقعی کاربران">
+      <div className="chips">
+        {[['all', 'همه'], ['open', 'باز'], ['answered', 'پاسخ داده شده'], ['closed', 'بسته']].map(([k, l]) => (
+          <button key={k} type="button" className={`chip${status === k ? ' active' : ''}`} onClick={() => setStatus(k)}>{l}</button>
+        ))}
+      </div>
+      {isError ? <AdminError text="دریافت تیکت‌ها ناموفق بود." /> : null}
+      {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : items.length === 0 ? <AdminEmpty text="تیکتی نیست." /> : (
+        <table className="table">
+          <thead><tr><th>موضوع</th><th>نوع</th><th>کاربر</th><th>تاریخ</th><th>پیام‌ها</th><th>وضعیت</th></tr></thead>
+          <tbody>
+            {items.map((t) => (
+              <tr key={t.id}>
+                <td><Link href={`/admin/support/${t.id}`}>{t.subject}</Link></td>
+                <td>{KIND_FA[t.kind || 'support'] || t.kind}</td>
+                <td>{t.userName}</td>
+                <td>{formatJalaliPretty(t.createdAt)}</td>
+                <td>{toPersianDigits(t.messageCount)}</td>
+                <td><span className={`badge ${badgeClass(t.status)}`}>{TICKET_FA[t.status] || t.status}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </AdminPage>
+  );
+}

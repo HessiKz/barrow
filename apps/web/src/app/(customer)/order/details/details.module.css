@@ -1,0 +1,122 @@
+.page {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  background: var(--bg);
+}
+.road {
+  width: 100%;
+  margin-top: 6px;
+}
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 16px;
+}
+.body > * {
+  margin-inline: var(--gutter);
+}
+.inset {
+  padding: 4px 16px;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.edit {
+  color: var(--blue);
+  font-size: var(--fs-15);
+  font-weight: 700;
+}
+.hint {
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+.fields {
+  display: grid;
+  gap: 12px;
+}
+.body > .action {
+  margin-inline: 0;
+}
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.total > span {
+  font-size: var(--fs-15);
+  color: var(--ink-2);
+}
+.warn,
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--r-control);
+  font-size: var(--fs-13);
+}
+.warn {
+  background: var(--peach-tint);
+  color: var(--load-ink);
+}
+.error {
+  background: var(--red-tint);
+  color: var(--red);
+}
+/* Scrolling a field into view must not leave it behind the sticky footer. */
+.body input,
+.body textarea {
+  scroll-margin-block: 80px 190px;
+}
+
+.mine {
+  border: 0;
+  background: none;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--blue);
+  font: inherit;
+  font-size: var(--fs-15);
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: stretch;
+  height: 54px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-control);
+  overflow: hidden;
+}
+.step {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: var(--wash);
+  color: var(--ink);
+  touch-action: manipulation;
+}
+.step:disabled {
+  color: var(--ink-2);
+  opacity: 0.5;
+}
+.stepInput {
+  border: 0 !important;
+  border-radius: 0 !important;
+  text-align: center;
+  font-size: var(--fs-20);
+  font-weight: 700;
+}
+.fare {
+  font-size: var(--fs-17);
+  font-weight: 700;
+  color: var(--ink);
+}

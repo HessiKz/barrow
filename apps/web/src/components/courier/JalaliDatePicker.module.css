@@ -1,0 +1,243 @@
+.trigger {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-17);
+  font-weight: var(--fw-body);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--dur-small) var(--ease-enter), box-shadow var(--dur-small) var(--ease-enter);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.trigger:hover {
+  border-color: var(--blue);
+}
+
+.trigger svg {
+  color: var(--blue);
+  flex-shrink: 0;
+}
+
+.invalid {
+  border-color: var(--red);
+  background: var(--red-tint);
+}
+
+.triggerValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--ink-2);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.typedRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.typedLabel {
+  font-size: var(--fs-13);
+  font-weight: var(--fw-label);
+  color: var(--ink-2);
+}
+
+.typed {
+  direction: ltr;
+  text-align: start;
+}
+
+.error {
+  margin: 0;
+  font-size: var(--fs-13);
+  color: var(--red);
+  font-weight: var(--fw-label);
+}
+
+.picked {
+  margin: 0;
+  font-size: var(--fs-20);
+  font-weight: var(--fw-key);
+  color: var(--blue-deep);
+  text-align: center;
+  min-height: 1.6em;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.yearBtn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font: inherit;
+  font-weight: var(--fw-label);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.yearBtn:focus-visible,
+.navBtn:focus-visible,
+.day:focus-visible,
+.year:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.monthNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.navBtn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-full);
+  border: none;
+  background: var(--surface-2);
+  color: var(--blue-deep);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.monthName {
+  min-width: 78px;
+  text-align: center;
+  font-weight: var(--fw-title);
+}
+
+.grid {
+  outline: none;
+}
+
+.weekRow,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.weekday {
+  text-align: center;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-label);
+  color: var(--ink-2);
+  padding: 4px 0;
+}
+
+.blank {
+  display: block;
+  min-height: 44px;
+}
+
+.day {
+  min-height: 44px;
+  border-radius: var(--r-control);
+  border: 1px solid transparent;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-15);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background var(--dur-small) var(--ease-enter), transform var(--dur-press) var(--ease-enter);
+}
+
+.day:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.day:hover:not(:disabled) {
+  background: var(--blue-tint);
+}
+
+.day:disabled {
+  color: var(--line-strong);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.today {
+  border-color: var(--blue);
+  font-weight: var(--fw-label);
+}
+
+.dayOn,
+.dayOn:hover {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+
+.years {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  overscroll-behavior: contain;
+}
+
+.year {
+  min-height: 44px;
+  border-radius: var(--r-control);
+  border: none;
+  background: var(--surface);
+  font: inherit;
+  font-weight: var(--fw-label);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.yearOn {
+  background: var(--blue);
+  color: #fff;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day { transition: none; }
+}

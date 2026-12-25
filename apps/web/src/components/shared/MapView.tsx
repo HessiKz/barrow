@@ -1,7 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import type { ComponentProps } from 'react';
+import { memo, type ComponentProps, type CSSProperties } from 'react';
+import { insetVars } from '@/lib/maps/insets';
 import { MapSkeleton } from '@/components/shared/MapSkeleton';
 
 const MapImpl = dynamic(() => import('@/components/shared/Map'), {
@@ -9,11 +10,18 @@ const MapImpl = dynamic(() => import('@/components/shared/Map'), {
   loading: () => <MapSkeleton />,
 });
 
-export default function MapView(props: ComponentProps<typeof MapImpl>) {
+export type { MapMarker, MapInsets, MapCameraCommand, MapController } from '@/components/shared/Map';
+
+const HOST_STYLES = '.map-view-host{position:relative;height:100%;width:100%;min-height:inherit}';
+
+const MapView = memo(function MapView(props: ComponentProps<typeof MapImpl>) {
   return (
-    <div className="map-view-host">
+    // The variables are set here too so the chunk-loading state respects them.
+    <div className="map-view-host" style={insetVars(props.insets) as CSSProperties}>
       <MapImpl {...props} />
-      <style>{`.map-view-host{position:relative;height:100%;width:100%;min-height:inherit}`}</style>
+      <style>{HOST_STYLES}</style>
     </div>
   );
-}
+});
+
+export default MapView;

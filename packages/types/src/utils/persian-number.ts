@@ -12,3 +12,17 @@ export function fromPersianDigits(input: string): string {
   for (const [k, v] of Object.entries(persianDigits)) reverse[v] = k;
   return String(input).replace(/[۰-۹]/g, (d: string) => reverse[d] ?? d);
 }
+
+/** Persian thousands separator (U+066C), used in money and counts. */
+export const PERSIAN_THOUSANDS_SEPARATOR = '٬';
+
+/**
+ * Rounds to a whole number, writes it with Persian digits and groups thousands with ٬.
+ * Does not depend on the runtime's ICU data, so every surface prints the same string.
+ */
+export function formatPersianNumber(value: number): string {
+  const n = Math.round(value);
+  const digits = toPersianDigits(Math.abs(n).toFixed(0));
+  const grouped = digits.replace(/(?<=[۰-۹])(?=(?:[۰-۹]{3})+$)/g, PERSIAN_THOUSANDS_SEPARATOR);
+  return (n < 0 ? '-' : '') + grouped;
+}

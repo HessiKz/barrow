@@ -24,7 +24,16 @@ func Init() {
 
 	var lastErr error
 	for attempt := 1; attempt <= 15; attempt++ {
-		pool, err := pgxpool.New(context.Background(), dsn)
+		cfg, err := pgxpool.ParseConfig(dsn)
+		if err != nil {
+			log.Fatalf("db: bad DATABASE_URL: %v", err)
+		}
+		// Gateway verification holds a row lock across a network call, so the
+		// pgx default of four connections is too few.
+		if cfg.MaxConns < 16 {
+			cfg.MaxConns = 16
+		}
+		pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
 		if err != nil {
 			lastErr = err
 			log.Printf("db: create pool attempt %d/15 failed: %v", attempt, err)

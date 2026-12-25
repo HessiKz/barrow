@@ -25,11 +25,38 @@ type ActiveCourierLocation struct {
 	Lat         float64   `json:"lat"`
 	Lng         float64   `json:"lng"`
 	RecordedAt  time.Time `json:"recordedAt"`
+
+	Name       string     `json:"name"`
+	Tier       string     `json:"tier"`
+	IsOnline   bool       `json:"isOnline"`
+	LastSeenAt *time.Time `json:"lastSeenAt"`
 }
 
+// PresenceWindow is how long a courier stays online without a heartbeat.
+const PresenceWindow = "2 minutes"
+
 func SetCourierOnline(ctx context.Context, pool *pgxpool.Pool, courierID string, online bool) error {
-	_, err := pool.Exec(ctx, `UPDATE courier_profiles SET is_online=$1, updated_at=now() WHERE user_id=$2`, online, courierID)
-	return err
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := lockCourierTx(ctx, tx, courierID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE courier_profiles SET is_online=$1, last_seen_at=CASE WHEN $1 THEN now() ELSE last_seen_at END,
+		   online_since=CASE WHEN $1 AND (NOT is_online OR online_since IS NULL OR last_seen_at < now() - interval '`+PresenceWindow+`') THEN now() ELSE online_since END,
+		   updated_at=now()
+		 WHERE user_id=$2`, online, courierID); err != nil {
+		return err
+	}
+	if !online {
+		if err := cancelCourierOffersTx(ctx, tx, courierID, ""); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 func SaveCourierLocation(ctx context.Context, pool *pgxpool.Pool, location LocationInput) error {
@@ -47,7 +74,7 @@ func SaveCourierLocation(ctx context.Context, pool *pgxpool.Pool, location Locat
 	}
 	if _, err := tx.Exec(ctx,
 		`UPDATE courier_profiles
-		 SET current_location=ST_SetSRID(ST_MakePoint($1,$2),4326)::geography, updated_at=now()
+		 SET current_location=ST_SetSRID(ST_MakePoint($1,$2),4326)::geography, location_at=now(), last_seen_at=now(), updated_at=now()
 		 WHERE user_id=$3`,
 		location.Lng, location.Lat, location.CourierID); err != nil {
 		return err
@@ -57,13 +84,29 @@ func SaveCourierLocation(ctx context.Context, pool *pgxpool.Pool, location Locat
 
 func ListActiveCourierLocations(ctx context.Context, pool *pgxpool.Pool) ([]ActiveCourierLocation, error) {
 	rows, err := pool.Query(ctx, `
-		SELECT DISTINCT ON (cl.courier_id)
-			cl.courier_id, o.order_number, cl.lat, cl.lng, cl.recorded_at
-		FROM courier_locations cl
-		JOIN orders o ON o.id = cl.order_id
-		WHERE o.status IN ('matched', 'picked_up', 'in_transit')
-			AND cl.recorded_at >= now() - interval '30 minutes'
-		ORDER BY cl.courier_id, cl.recorded_at DESC`)
+		SELECT
+			cp.user_id,
+			COALESCE(o.order_number, 'آزاد'),
+			ST_Y(cp.current_location::geometry),
+			ST_X(cp.current_location::geometry),
+			cp.updated_at,
+			COALESCE(NULLIF(u.full_name, ''), u.phone),
+			cp.tier::text,
+			COALESCE(cp.is_online AND cp.last_seen_at > now() - interval '`+PresenceWindow+`', false),
+			cp.last_seen_at
+		FROM courier_profiles cp
+		JOIN users u ON u.id = cp.user_id
+		LEFT JOIN LATERAL (
+			SELECT order_number
+			FROM orders
+			WHERE courier_id = cp.user_id
+			  AND status IN ('matched', 'picked_up', 'weight_dispute_pending', 'in_transit')
+			ORDER BY matched_at DESC NULLS LAST
+			LIMIT 1
+		) o ON true
+		WHERE cp.current_location IS NOT NULL
+		  AND cp.updated_at >= now() - interval '30 minutes'
+		ORDER BY cp.updated_at DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +115,8 @@ func ListActiveCourierLocations(ctx context.Context, pool *pgxpool.Pool) ([]Acti
 	locations := []ActiveCourierLocation{}
 	for rows.Next() {
 		var location ActiveCourierLocation
-		if err := rows.Scan(&location.CourierID, &location.OrderNumber, &location.Lat, &location.Lng, &location.RecordedAt); err != nil {
+		if err := rows.Scan(&location.CourierID, &location.OrderNumber, &location.Lat, &location.Lng, &location.RecordedAt,
+			&location.Name, &location.Tier, &location.IsOnline, &location.LastSeenAt); err != nil {
 			return nil, err
 		}
 		locations = append(locations, location)
@@ -80,43 +124,27 @@ func ListActiveCourierLocations(ctx context.Context, pool *pgxpool.Pool) ([]Acti
 	return locations, rows.Err()
 }
 
-func InsertLocation(ctx context.Context, pool *pgxpool.Pool, l LocationInput) error {
-	_, err := pool.Exec(ctx,
-		`INSERT INTO courier_locations (courier_id, order_id, lat, lng, heading, speed, accuracy, battery_level)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-		l.CourierID, l.OrderID, l.Lat, l.Lng, l.Heading, l.Speed, l.Accuracy, l.Battery)
-	return err
-}
-
-func GetLocationHistory(ctx context.Context, pool *pgxpool.Pool, orderID string, since time.Time) ([]LocationInput, error) {
-	rows, err := pool.Query(ctx,
-		`SELECT courier_id, order_id, lat, lng, heading, speed, accuracy, battery_level
-		 FROM courier_locations WHERE order_id=$1 AND recorded_at>=$2 ORDER BY recorded_at ASC`,
-		orderID, since)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var res []LocationInput
-	for rows.Next() {
-		var l LocationInput
-		if err := rows.Scan(&l.CourierID, &l.OrderID, &l.Lat, &l.Lng, &l.Heading, &l.Speed, &l.Accuracy, &l.Battery); err != nil {
-			return nil, err
-		}
-		res = append(res, l)
-	}
-	return res, nil
-}
-
 func GetLatestLocationForOrder(ctx context.Context, pool *pgxpool.Pool, orderID string) (string, error) {
 	var cid string
 	var lat, lng float64
 	var recordedAt time.Time
 	err := pool.QueryRow(ctx,
-		`SELECT courier_id, lat, lng, recorded_at FROM courier_locations WHERE order_id=$1 ORDER BY recorded_at DESC LIMIT 1`,
+		`SELECT courier_id, lat, lng, recorded_at FROM courier_locations
+		 WHERE order_id=$1 AND courier_id=(SELECT courier_id FROM orders WHERE id=$1) ORDER BY recorded_at DESC LIMIT 1`,
 		orderID).Scan(&cid, &lat, &lng, &recordedAt)
 	if err != nil {
-		return "", err
+		err = pool.QueryRow(ctx, `
+			SELECT o.courier_id,
+			       ST_Y(cp.current_location::geometry),
+			       ST_X(cp.current_location::geometry),
+			       cp.updated_at
+			FROM orders o
+			JOIN courier_profiles cp ON cp.user_id = o.courier_id
+			WHERE o.id=$1 AND o.courier_id IS NOT NULL AND cp.current_location IS NOT NULL`,
+			orderID).Scan(&cid, &lat, &lng, &recordedAt)
+		if err != nil {
+			return "", err
+		}
 	}
 	return fmt.Sprintf(`{"courierId":"%s","lat":%f,"lng":%f,"time":"%s"}`, cid, lat, lng, recordedAt.Format(time.RFC3339)), nil
 }

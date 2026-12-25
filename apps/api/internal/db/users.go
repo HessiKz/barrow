@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 
 	"github.com/barrow/api/internal/types"
 	"github.com/jackc/pgx/v5"
@@ -46,10 +47,11 @@ func UserHasPassword(ctx context.Context, pool *pgxpool.Pool, userID string) (bo
 	return has, err
 }
 
-func GetUser(ctx context.Context, pool *pgxpool.Pool, phone string) (*types.User, error) {
-	row := pool.QueryRow(ctx, `SELECT id, phone, role, full_name, is_active, phone_verified, created_at FROM users WHERE phone = $1`, phone)
+const userSelect = `SELECT id, phone, role, full_name, is_active, phone_verified, created_at, COALESCE(avatar_url, '') FROM users`
+
+func scanUser(row pgx.Row) (*types.User, error) {
 	u := &types.User{}
-	err := row.Scan(&u.ID, &u.Phone, &u.Role, &u.FullName, &u.IsActive, &u.PhoneVerified, &u.CreatedAt)
+	err := row.Scan(&u.ID, &u.Phone, &u.Role, &u.FullName, &u.IsActive, &u.PhoneVerified, &u.CreatedAt, &u.AvatarURL)
 	if err != nil {
 		return nil, err
 	}
@@ -57,19 +59,11 @@ func GetUser(ctx context.Context, pool *pgxpool.Pool, phone string) (*types.User
 }
 
 func GetUserByID(ctx context.Context, pool *pgxpool.Pool, id string) (*types.User, error) {
-	row := pool.QueryRow(ctx, `SELECT id, phone, role, full_name, is_active, phone_verified, created_at FROM users WHERE id = $1`, id)
-	u := &types.User{}
-	err := row.Scan(&u.ID, &u.Phone, &u.Role, &u.FullName, &u.IsActive, &u.PhoneVerified, &u.CreatedAt)
-	if err != nil {
-		return nil, err
-	}
-	return u, nil
+	return scanUser(pool.QueryRow(ctx, userSelect+` WHERE id = $1`, id))
 }
 
-func CreateUser(ctx context.Context, pool *pgxpool.Pool, u *types.User) error {
-	_, err := pool.Exec(ctx,
-		`INSERT INTO users (id, phone, role, full_name, is_active, phone_verified) VALUES ($1,$2,$3,$4,$5,$6)`,
-		u.ID, u.Phone, u.Role, u.FullName, u.IsActive, u.PhoneVerified)
+func SetUserAvatar(ctx context.Context, pool *pgxpool.Pool, userID, url string) error {
+	_, err := pool.Exec(ctx, `UPDATE users SET avatar_url=$1 WHERE id=$2`, strings.TrimSpace(url), userID)
 	return err
 }
 
@@ -77,40 +71,35 @@ func CreateUser(ctx context.Context, pool *pgxpool.Pool, u *types.User) error {
 // When role is "courier" and the user already exists as customer, the role is upgraded
 // so courier-panel login works for phones that first registered as senders.
 func GetOrCreateUserByPhone(ctx context.Context, pool *pgxpool.Pool, phone, role string) (string, error) {
-	if role == "" {
+	if role != "courier" {
 		role = "customer"
 	}
-	if role != "customer" && role != "courier" && role != "admin" {
-		role = "customer"
-	}
-
 	var id string
-	var existingRole string
-	err := pool.QueryRow(ctx, `SELECT id, role FROM users WHERE phone=$1`, phone).Scan(&id, &existingRole)
+	err := pool.QueryRow(ctx, `UPDATE users SET phone_verified=true,
+		role = CASE WHEN $2 = 'courier' AND role = 'customer' THEN 'courier'::user_role ELSE role END
+		WHERE phone=$1 RETURNING id`, phone, role).Scan(&id)
 	if err == nil {
-		if role == "courier" && existingRole == "customer" {
-			if _, uerr := pool.Exec(ctx, `UPDATE users SET role='courier', phone_verified=true WHERE id=$1`, id); uerr != nil {
-				return "", uerr
-			}
-		} else if role == "customer" && existingRole == "courier" {
-			// Keep courier role — one phone maps to one account; courier can still send parcels later if needed.
-		} else if existingRole != role && role != "admin" && existingRole != "admin" {
-			// leave role as-is for other cases
-		}
-		_, _ = pool.Exec(ctx, `UPDATE users SET phone_verified=true WHERE id=$1`, id)
 		return id, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}
 
+	// Two first logins for one phone at once must both get the same account.
 	err = pool.QueryRow(ctx,
-		`INSERT INTO users (id, phone, role, is_active, phone_verified) VALUES (gen_random_uuid(),$1,$2::user_role,true,true) RETURNING id`,
+		`INSERT INTO users (id, phone, role, is_active, phone_verified) VALUES (gen_random_uuid(),$1,$2::user_role,true,true)
+		 ON CONFLICT (phone) DO UPDATE SET phone_verified=true RETURNING id`,
 		phone, role).Scan(&id)
 	if err != nil {
 		return "", err
 	}
 	return id, nil
+}
+
+// UserState is what a session token cannot be trusted for.
+func UserState(ctx context.Context, pool *pgxpool.Pool, id string) (role string, active bool, err error) {
+	err = pool.QueryRow(ctx, `SELECT role::text, COALESCE(is_active, true) FROM users WHERE id=$1`, id).Scan(&role, &active)
+	return
 }
 
 func UpdateUser(ctx context.Context, pool *pgxpool.Pool, u *types.User) error {
@@ -134,8 +123,8 @@ func EnsureCourierRole(ctx context.Context, pool *pgxpool.Pool, userID string) e
 
 const courierProfileSelect = `SELECT id, user_id, tier, national_id_photo_url, selfie_photo_url, liveness_video_url,
 		national_id_number, foreign_national_code, kyc_status, in_person_verified, approved_by, approved_at,
-		rejection_reason, is_online, ST_AsText(current_location), total_trips, rating, created_at, updated_at,
-		national_id_back_url, birth_cert_photo_url, vehicle_photo_url, vehicle_notes
+		rejection_reason, (is_online AND last_seen_at > now() - interval '` + PresenceWindow + `'), ST_AsText(current_location), total_trips, rating, created_at, updated_at,
+		national_id_back_url, birth_cert_photo_url, vehicle_photo_url, vehicle_notes, submitted_at
 		FROM courier_profiles`
 
 func scanCourierProfile(row pgx.Row) (*types.CourierProfile, error) {
@@ -143,7 +132,7 @@ func scanCourierProfile(row pgx.Row) (*types.CourierProfile, error) {
 	err := row.Scan(&p.ID, &p.UserID, &p.Tier, &p.NationalIDPhotoURL, &p.SelfiePhotoURL, &p.LivenessVideoURL,
 		&p.NationalIDNumber, &p.ForeignNationalCode, &p.KycStatus, &p.InPersonVerified, &p.ApprovedBy, &p.ApprovedAt,
 		&p.RejectionReason, &p.IsOnline, &p.CurrentLocation, &p.TotalTrips, &p.Rating, &p.CreatedAt, &p.UpdatedAt,
-		&p.NationalIDBackURL, &p.BirthCertPhotoURL, &p.VehiclePhotoURL, &p.VehicleNotes)
+		&p.NationalIDBackURL, &p.BirthCertPhotoURL, &p.VehiclePhotoURL, &p.VehicleNotes, &p.SubmittedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -186,10 +175,10 @@ func CreateCourierProfile(ctx context.Context, pool *pgxpool.Pool, p *types.Cour
 	}
 	_, err := pool.Exec(ctx, `INSERT INTO courier_profiles
 		(user_id, tier, national_id_photo_url, selfie_photo_url, liveness_video_url,
-		 national_id_number, foreign_national_code, kyc_status, is_online, current_location)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE(ST_GeomFromText($10,4326),NULL))`,
+		 national_id_number, foreign_national_code, kyc_status, is_online, current_location, submitted_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE(ST_GeomFromText($10,4326),NULL),$11)`,
 		p.UserID, p.Tier, p.NationalIDPhotoURL, p.SelfiePhotoURL, p.LivenessVideoURL,
-		p.NationalIDNumber, p.ForeignNationalCode, p.KycStatus, p.IsOnline, loc)
+		p.NationalIDNumber, p.ForeignNationalCode, p.KycStatus, p.IsOnline, loc, p.SubmittedAt)
 	return err
 }
 
@@ -198,7 +187,7 @@ const draftPhotoPlaceholder = "draft"
 // UpsertCourierIdentity creates or updates identity fields for a courier registration draft.
 // Photo columns stay as placeholders until documents are uploaded.
 func UpsertCourierIdentity(ctx context.Context, pool *pgxpool.Pool, userID, tier string, nationalID, foreignCode *string) (*types.CourierProfile, error) {
-	existing, err := GetCourierProfile(ctx, pool, userID)
+	_, err := GetCourierProfile(ctx, pool, userID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
@@ -219,10 +208,6 @@ func UpsertCourierIdentity(ctx context.Context, pool *pgxpool.Pool, userID, tier
 		return GetCourierProfile(ctx, pool, userID)
 	}
 
-	status := existing.KycStatus
-	if status == "rejected" || status == "approved" {
-		// Re-registration / correction keeps status until final submit resets to pending.
-	}
 	_, err = pool.Exec(ctx, `
 		UPDATE courier_profiles
 		SET tier=$2,
@@ -245,14 +230,6 @@ type CourierDocPatch struct {
 	Liveness        *string
 	Vehicle         *string
 	VehicleNotes    *string
-}
-
-func UpdateCourierDocuments(ctx context.Context, pool *pgxpool.Pool, userID string, nationalIDPhoto, selfiePhoto *string, livenessVideo *string) (*types.CourierProfile, error) {
-	return PatchCourierDocuments(ctx, pool, userID, CourierDocPatch{
-		NationalIDPhoto: nationalIDPhoto,
-		Selfie:          selfiePhoto,
-		Liveness:        livenessVideo,
-	})
 }
 
 func PatchCourierDocuments(ctx context.Context, pool *pgxpool.Pool, userID string, patch CourierDocPatch) (*types.CourierProfile, error) {
@@ -300,9 +277,10 @@ func SubmitCourierKYC(ctx context.Context, pool *pgxpool.Pool, userID string) (*
 		return nil, errors.New("national id or foreign code required")
 	}
 
-	_, err = pool.Exec(ctx, `
+	err = withCourierOffersCancelled(ctx, pool, userID, `
 		UPDATE courier_profiles
 		SET kyc_status='pending',
+		    submitted_at=now(),
 		    rejection_reason=NULL,
 		    approved_by=NULL,
 		    approved_at=NULL,
@@ -314,12 +292,50 @@ func SubmitCourierKYC(ctx context.Context, pool *pgxpool.Pool, userID string) (*
 	return GetCourierProfile(ctx, pool, userID)
 }
 
+// withCourierOffersCancelled runs an update that ends the courier's approval and
+// their pending offer together.
+func withCourierOffersCancelled(ctx context.Context, pool *pgxpool.Pool, courierID, sql string, args ...any) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := lockCourierTx(ctx, tx, courierID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, sql, args...); err != nil {
+		return err
+	}
+	if err := cancelCourierOffersTx(ctx, tx, courierID, ""); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 func UpdateKYCStatus(ctx context.Context, pool *pgxpool.Pool, userID string, status string, reason *string, adminID string) error {
-	_, err := pool.Exec(ctx,
-		`UPDATE courier_profiles SET kyc_status=$1, rejection_reason=$2, approved_by=$3, approved_at=now(), updated_at=now() WHERE user_id=$4`,
-		status, reason, adminID, userID)
+	const update = `UPDATE courier_profiles SET kyc_status=$1::kyc_status, rejection_reason=$2, approved_by=$3, approved_at=now(), updated_at=now(),
+		    kyc_rejections = kyc_rejections + CASE WHEN $1 = 'rejected' THEN 1 ELSE 0 END,
+		    is_online = is_online AND $1 = 'approved'
+		 WHERE user_id=$4`
+	if status != "approved" {
+		return withCourierOffersCancelled(ctx, pool, userID, update, status, reason, adminID, userID)
+	}
+	_, err := pool.Exec(ctx, update, status, reason, adminID, userID)
 	return err
+}
+
+// Submitted is true once the documents were sent for review. A decided profile
+// was sent too.
+func Submitted(p *types.CourierProfile) bool {
+	return p.SubmittedAt != nil || p.KycStatus != "pending"
 }
 
 // DraftPhotoPlaceholder is the sentinel stored until real KYC media is uploaded.
 const DraftPhotoPlaceholder = draftPhotoPlaceholder
+
+// KYCRejections counts how often the courier's documents were turned down.
+func KYCRejections(ctx context.Context, pool *pgxpool.Pool, userID string) (int, error) {
+	var n int
+	err := pool.QueryRow(ctx, `SELECT kyc_rejections FROM courier_profiles WHERE user_id=$1`, userID).Scan(&n)
+	return n, err
+}

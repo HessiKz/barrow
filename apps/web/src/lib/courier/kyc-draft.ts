@@ -11,6 +11,8 @@ export type CourierKycDraft = {
     guardianNationalId?: string;
     guardianMobile: string;
     otpVerified: boolean;
+    /** When the guardian code was checked. The server accepts it for 30 minutes. */
+    otpVerifiedAt?: number;
     letterUrl?: string;
   };
   nationalIdPhotoUrl?: string;
@@ -49,7 +51,12 @@ export function saveCourierKycDraft(partial: Partial<CourierKycDraft>) {
 }
 
 export function clearCourierKycDraft() {
-  sessionStorage.removeItem(DRAFT_KEY);
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* storage blocked */
+  }
 }
 
 /** Iranian national ID checksum (کد ملی). */
@@ -63,13 +70,40 @@ export function isValidIranianNationalId(code: string): boolean {
   return r < 2 ? check === r : check === 11 - r;
 }
 
-export function courierPostLoginPath(courier: { kycStatus?: string; hasDocuments?: boolean } | null | undefined): string {
+export function courierPostLoginPath(
+  courier: { kycStatus?: string; hasDocuments?: boolean; submitted?: boolean } | null | undefined,
+): string {
   if (!courier) return '/courier/register/kyc';
   if (courier.kycStatus === 'approved') return '/courier';
   if (courier.kycStatus === 'rejected') return '/courier/kyc/rejected';
+  // Never sent: back into registration, which opens at the step that is missing.
+  if (courier.kycStatus === 'pending' && courier.submitted === false) return '/courier/register/kyc';
   if (courier.kycStatus === 'pending' || courier.kycStatus === 'needs_in_person_review') {
     // Temporary launch policy: pending couriers may use the dashboard.
     return '/courier';
   }
   return '/courier/register/kyc';
+}
+
+/**
+ * The guardian step also survives a new sign-in: it is kept on the device under the
+ * courier's own number until the registration is sent. The server stores it only then.
+ */
+const guardianKey = (ownPhone: string) => `barrow.courier.guardian.${ownPhone}`;
+
+export function loadGuardianDraft(ownPhone?: string | null): CourierKycDraft['guardian'] {
+  if (typeof window === 'undefined' || !ownPhone) return undefined;
+  try {
+    return JSON.parse(localStorage.getItem(guardianKey(ownPhone)) ?? 'null') ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveGuardianDraft(ownPhone: string, guardian: CourierKycDraft['guardian']) {
+  localStorage.setItem(guardianKey(ownPhone), JSON.stringify(guardian));
+}
+
+export function clearGuardianDraft(ownPhone?: string | null) {
+  if (ownPhone) localStorage.removeItem(guardianKey(ownPhone));
 }

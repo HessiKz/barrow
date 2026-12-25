@@ -1,0 +1,87 @@
+/* Support thread: chat layout of mockup 12. Tokens only. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* Bar 68 px: title and second line centred in it (mockup 12). */
+.bar {
+  justify-content: center;
+  min-height: 68px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-full);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--fs-20);
+  font-weight: 800;
+}
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px var(--gutter) 16px;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.centered {
+  justify-content: center;
+}
+
+.day {
+  margin: 16px 0 4px;
+  text-align: center;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.closed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px var(--gutter);
+  background: var(--wash);
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+  line-height: 1.7;
+}
+
+.composer {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-header);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px var(--gutter) calc(12px + var(--safe-bottom));
+  background: #fff;
+  box-shadow: 0 -1.5px 0 var(--line);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  max-height: 140px;
+  resize: none;
+}
+
+.supportSide {
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}

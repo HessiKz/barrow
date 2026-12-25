@@ -1,0 +1,110 @@
+.page {
+  padding: 16px var(--gutter) 32px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.lead {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+}
+
+/* The peach block: load or cash due, nothing else. */
+.peach {
+  display: grid;
+  gap: 14px;
+}
+
+.peachLead {
+  margin: 0;
+  font-size: var(--fs-15);
+  color: var(--load-ink);
+}
+
+/* One grid for both columns: every row starts on the same line, and the two prices share a baseline. */
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: start;
+}
+
+.compare th,
+.compare td {
+  padding: 10px 0;
+  vertical-align: baseline;
+  text-align: start;
+  font-weight: 400;
+  min-width: 0;
+}
+
+.compare thead th {
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+  font-weight: 650;
+  padding-top: 0;
+  vertical-align: bottom;
+}
+
+.compare thead th:first-child,
+.compare tbody th {
+  width: 22%;
+}
+
+.compare tbody th {
+  font-size: var(--fs-15);
+  font-weight: 650;
+  padding-inline-end: 12px;
+}
+
+.compare tbody tr + tr td,
+.compare tbody tr + tr th {
+  border-top: 1px solid var(--line);
+}
+
+.priceRow td {
+  padding-block: 12px;
+}
+
+.diff {
+  font-size: var(--fs-13);
+  color: var(--load-ink);
+  font-weight: 700;
+}
+
+.choices {
+  display: grid;
+  gap: 14px;
+  padding: 4px 0;
+}
+
+.choice {
+  display: grid;
+  gap: 4px;
+  padding-block: 12px;
+  border-top: 1.5px solid var(--line);
+}
+
+.choice b {
+  font-size: var(--fs-15);
+}
+
+.choice p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+  line-height: 1.7;
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+.error {
+  margin: 0;
+  color: var(--red);
+  font-size: var(--fs-15);
+}

@@ -1,71 +1,87 @@
 'use client';
 
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { AppHeader } from '@/components/snapp/AppHeader';
-import { AdBanner } from '@/components/ads/AdBanner';
-import { formatToman, formatJalaliFull } from '@barrow/types';
+import { CardIcon, CashIcon, InfoIcon } from '@/components/icons/v2';
+import { VehicleIcon } from '@/components/ui/vehicle-icon';
+import { Money } from '@/components/ui/money';
+import { DateText } from '@/components/ui/date-text';
+import { ListRow, Surface, SectionHeading } from '@/components/ui/surface';
+import { SkyField } from '@/components/ui/sky-field';
+import { SkeletonStats, SkeletonList } from '@/components/ui/skeleton';
+import { ErrorState } from '@/components/ui/states';
+import { apiFetch } from '@/lib/http/api';
+import { toPersianDigits } from '@barrow/types';
+import styles from './wallet.module.css';
 
+type Wallet = { walletId?: string; balance: number };
+type Txn = { id: string; amount: number; type?: string; kind?: string; description?: string; createdAt: string };
+
+/**
+ * The sender wallet is switched off: no payment from it and no top-up. The page
+ * says so and shows the balance and history only when there is something to show.
+ */
 export default function WalletPage() {
-  const { data: wallet } = useQuery({
-    queryKey: ['wallet'],
-    queryFn: async () => (await fetch('/api/wallet')).json(),
-  });
-  const { data: transactions } = useQuery({
-    queryKey: ['transactions'],
-    queryFn: async () => (await fetch('/api/transactions')).json(),
-  });
-  const txList = Array.isArray(transactions) ? transactions : [];
+  const wallet = useQuery({ queryKey: ['wallet'], queryFn: () => apiFetch<Wallet>('/api/wallet'), staleTime: 60_000 });
+  const txns = useQuery({ queryKey: ['transactions'], queryFn: () => apiFetch<Txn[] | null>('/api/transactions'), staleTime: 60_000 });
+  const list = txns.data ?? [];
+  const hasBalance = (wallet.data?.balance ?? 0) !== 0;
+  const hasHistory = list.length > 0;
 
   return (
     <>
-      <AppHeader title="کیف پول" backHref="/dashboard" brand={false} />
-      <div className="bx-page">
-        <div className="bx-hero-cta" style={{ textAlign: 'center' }}>
-          <p style={{ marginBottom: 8 }}>موجودی قابل استفاده</p>
-          <h2 style={{ fontSize: '1.8rem', color: 'var(--accent-600)' }}>
-            {wallet ? formatToman(wallet.balance) : '—'}
-          </h2>
-          <button type="button" className="bx-btn" style={{ marginTop: 16 }}>
-            افزایش موجودی
-          </button>
-        </div>
+      <SkyField
+        tone="night"
+        height={330}
+        barTitle="کیف پول"
+        title="کیف پول هنوز فعال نیست"
+        titleSize={28}
+        lead="فعلاً کرایه را نقدی یا آنلاین می‌پردازید."
+        scene={<VehicleIcon tier="four_wheel" tone="night" size={110} load={false} />}
+        sceneAlign="left"
+      />
 
-        <AdBanner slot="wallet" />
-
-        <div className="bx-section-title">تراکنش‌ها</div>
-        {txList.length === 0 ? (
-          <div className="bx-empty">هنوز تراکنشی ندارید</div>
-        ) : (
-          <div className="bx-list">
-            {txList.map((tx: any) => (
-              <div key={tx.id} className="bx-row">
-                <div
-                  className="bx-row-icon"
-                  style={{
-                    background:
-                      tx.type === 'credit'
-                        ? 'color-mix(in srgb, var(--success) 14%, var(--cream-100))'
-                        : 'var(--cream-100)',
-                    color: tx.type === 'credit' ? 'var(--success)' : 'var(--ink-700)',
-                  }}
-                >
-                  {tx.type === 'credit' ? '↓' : '↑'}
-                </div>
-                <div className="bx-row-body">
-                  <div className="bx-row-title">{tx.description || 'تراکنش'}</div>
-                  <div className="bx-row-sub">{tx.createdAt ? formatJalaliFull(tx.createdAt) : ''}</div>
-                </div>
-                <div
-                  className="bx-price"
-                  style={{ color: tx.type === 'credit' ? 'var(--success)' : 'var(--ink-900)' }}
-                >
-                  {tx.type === 'credit' ? '+' : '−'}
-                  {formatToman(tx.amount)}
-                </div>
-              </div>
-            ))}
+      <div className={styles.body}>
+        <section className={styles.group} aria-labelledby="pay-ways">
+          <SectionHeading title="راه‌های پرداخت" />
+          <div className={styles.plain}>
+            <ListRow icon={<CashIcon size={23} />} title="نقدی" subtitle="هنگام برداشت یا تحویل بار" />
+            <ListRow icon={<CardIcon size={23} />} title="آنلاین" subtitle="بعد از پذیرش سفیر، با همهٔ کارت‌ها" />
           </div>
-        )}
+        </section>
+
+        {wallet.isPending && !wallet.data ? <SkeletonStats count={1} /> : null}
+        {wallet.isError && !wallet.data ? <ErrorState error={wallet.error} onRetry={() => void wallet.refetch()} /> : null}
+        {wallet.data && (hasBalance || hasHistory) ? (
+          <Surface padded>
+            <p className={styles.label}>موجودی</p>
+            <p className={styles.balance}>
+              <Money amount={wallet.data.balance} size="xl" />
+            </p>
+          </Surface>
+        ) : null}
+
+        {txns.isPending ? <SkeletonList rows={2} /> : null}
+        {hasHistory ? (
+          <section className={styles.group} aria-labelledby="txn-title">
+            <SectionHeading title="تراکنش‌ها" />
+            <div className={`${styles.plain} ui-stagger`}>
+              {list.map((t) => (
+                <ListRow
+                  key={t.id}
+                  title={t.description ? toPersianDigits(t.description) : 'تراکنش'}
+                  subtitle={<DateText value={t.createdAt} mode="datetime" />}
+                  trailing={<Money amount={t.amount} size="sm" signed />}
+                />
+              ))}
+            </div>
+          </section>
+        ) : null}
+        {!hasHistory && !hasBalance && wallet.data ? (
+          <p className={styles.note}>
+            <InfoIcon size={18} /> <span>تراکنشی ثبت نشده است. <Link href="/customer/support/new">سؤالی دارید؟ تیکت بسازید</Link></span>
+          </p>
+        ) : null}
       </div>
     </>
   );

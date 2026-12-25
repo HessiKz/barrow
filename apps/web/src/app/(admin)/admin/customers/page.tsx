@@ -1,6 +1,48 @@
-export default function Customers(){return(<>
-<div className="sec"><div className="sec-num">۹</div><div className="sec-name">مشتری‌ها</div><div className="sec-desc">لیست تمام مشتریان</div></div>
-<table className="table"><thead><tr><th>نام</th><th>شماره</th><th>سفارش‌ها</th><th>مجموع پرداختی</th><th>تاریخ عضویت</th></tr></thead><tbody>
-{[['علی رضایی','۰۹۱۲۳۴۵۶۷۸۹','۱۲','۲۵۰,۰۰۰','۲۵ تیر ۱۴۰۴'],['سارا احمدی','۰۹۳۵۶۷۸۹۰۱۲','۸','۱۸۰,۰۰۰','۲۰ تیر ۱۴۰۴'],['رضا قاسمی','۰۹۱۸۹۰۱۲۳۴۵','۵','۹۵,۰۰۰','۱۸ تیر ۱۴۰۴']].map((r,i)=>(<tr key={i}>{r.map((c,j)=><td key={j} className={j===2||j===3?'num':''}>{c}</td>)}</tr>))}
-</tbody></table>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.table{width:100%;border-collapse:collapse}.table th{text-align:right;padding:12px 16px;font-size:.72rem;font-weight:700;color:var(--ink-500);border-bottom:2px solid var(--cream-300)}.table td{padding:14px 16px;font-size:.82rem;color:var(--ink-900);border-bottom:1px solid var(--cream-200)}.num{font-weight:800}`}</style></>);}
+'use client';
+
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { formatJalaliPretty, toPersianDigits } from '@barrow/types';
+import { formatToman } from '@/lib/admin/format';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+
+type Row = { id: string; fullName: string; phone: string; orderCount: number; spent: number; createdAt: string };
+
+export default function Customers() {
+  const [q, setQ] = useState('');
+  const { data, isLoading, isError } = useQuery<{ items: Row[] }>({
+    queryKey: ['admin-customers', q],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/customers?q=${encodeURIComponent(q)}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const items = data?.items ?? [];
+
+  return (
+    <AdminPage num="۹" title="فرستندگان" desc="کاربرانی که سفارش ثبت کرده‌اند یا با نقش فرستنده وارد شده‌اند">
+      <div className="filter-bar">
+        <input className="input" placeholder="جستجوی نام یا موبایل..." style={{ maxWidth: 280 }} value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      {isError ? <AdminError text="دریافت فرستندگان ناموفق بود." /> : null}
+      {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : items.length === 0 ? <AdminEmpty text="فرستنده‌ای پیدا نشد." /> : (
+        <table className="table">
+          <thead><tr><th>نام</th><th>شماره</th><th>سفارش‌ها</th><th>مجموع پرداختی</th><th>تاریخ عضویت</th></tr></thead>
+          <tbody>
+            {items.map((c) => (
+              <tr key={c.id}>
+                <td>{c.fullName}</td>
+                <td>{toPersianDigits(c.phone)}</td>
+                <td className="num">{toPersianDigits(c.orderCount)}</td>
+                <td className="num">{formatToman(c.spent)}</td>
+                <td>{formatJalaliPretty(c.createdAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </AdminPage>
+  );
+}

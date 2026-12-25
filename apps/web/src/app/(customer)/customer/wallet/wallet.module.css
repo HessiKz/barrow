@@ -1,0 +1,46 @@
+/* Wallet (disabled). Tokens only. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 8px var(--gutter) 32px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.balance {
+  margin: 0;
+}
+
+.label {
+  margin: 0 0 4px;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.note a {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+
+/* Rows stand on the white page with dividers, no card (kit rule for lists). */
+.plain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}

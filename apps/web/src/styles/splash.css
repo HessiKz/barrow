@@ -1,0 +1,313 @@
+/*
+ * The opening (components/brand/Splash.tsx), 1.4s from the first paint:
+ *   0      the wheel drops on a blue field and ripples
+ *   120    parcels fly in on arcs; each lands as the ring reaches it
+ *   230    slab and ring are drawn out of the wheel, the truck still tipped back
+ *   620    it is set down: sparks, the road, the name, a glint
+ *   980    the app shows through the ring, and the ring flies past
+ * Only transform and opacity move, so it stays smooth while the app starts.
+ * Base styles are the resting logo; every keyframe only says where it comes from or goes.
+ */
+.bx-splash { display: none; }
+
+html[data-splash] .bx-splash {
+  --k: .53;                                 /* size of the logo: 318 units wide */
+  --fly: 15;                                /* how far the ring grows */
+  --out: 980ms;
+  --glow: rgb(255 255 255 / .36) 0, rgb(255 255 255 / .1) 23%, transparent 48%;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: block;
+  overflow: hidden;
+  direction: ltr;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: bx-splash-out 420ms var(--out) both;
+}
+.bx-splash i { display: block; }
+html[data-splash='open'] .bx-splash { pointer-events: none; }
+
+/* The page underneath holds its own entrance until the ring opens. */
+html[data-splash='on'] body > :not(.bx-splash),
+html[data-splash='on'] body > :not(.bx-splash) *,
+html[data-splash='on'] body > :not(.bx-splash) *::before,
+html[data-splash='on'] body > :not(.bx-splash) *::after { animation-play-state: paused !important; }
+
+/* Its start and end tell the script in <head> where the opening is. */
+@keyframes bx-splash-out {
+  0%, 99% { visibility: visible; }
+  100% { visibility: hidden; }
+}
+@keyframes bx-splash-fade {
+  0%, 72% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The stage: the logo's own drawing units, its middle in the middle of the screen. */
+.bx-splash-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 512px;
+  height: 512px;
+  margin: -255px 0 0 -256px;
+  transform: scale(var(--k));
+  transform-origin: 256px 255px;
+}
+.bx-splash-stage :is(i, span, div, svg) { position: absolute; }
+.bx-splash-fly,
+.bx-splash-tilt,
+.bx-splash-logo { inset: 0; }
+
+/* The camera goes through the ring: a short breath in, then forward. */
+.bx-splash-fly {
+  transform-origin: 294px 277.5px;
+  animation: bx-splash-fly 420ms var(--out) forwards;
+}
+@keyframes bx-splash-fly {
+  0% { transform: none; animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  30% { transform: scale(.9); animation-timing-function: cubic-bezier(.6, .02, .85, .45); }
+  100% { transform: scale(var(--fly)); }
+}
+
+/* The sky has a hole the size of the ring; the plug closes it until the camera moves. */
+.bx-splash-sky {
+  left: calc(256px - 63vw / var(--k));
+  top: calc(255px - 63vh / var(--k));
+  width: calc(126vw / var(--k));
+  height: calc(126vh / var(--k));
+  background: radial-gradient(circle 150vmax at center, var(--glow)), #66BDEA;
+  -webkit-mask-image: radial-gradient(circle at calc(50% + 38px) calc(50% + 22.5px), transparent 72px, #000 73px);
+  mask-image: radial-gradient(circle at calc(50% + 38px) calc(50% + 22.5px), transparent 72px, #000 73px);
+}
+.bx-splash-plug {
+  left: 217px;
+  top: 200.5px;
+  width: 154px;
+  height: 154px;
+  border-radius: 50%;
+  background: radial-gradient(circle 150vmax at calc(50% - 38px) calc(50% - 22.5px), var(--glow)), #66BDEA;
+  animation: bx-splash-plug 150ms calc(var(--out) + 20ms) cubic-bezier(.4, 0, .3, 1) forwards;
+}
+@keyframes bx-splash-plug { to { transform: scale(0); } }
+
+/* The landing lights up the field. */
+.bx-splash-flash {
+  left: -207.5px;
+  top: -106px;
+  width: 1000px;
+  height: 1000px;
+  background: radial-gradient(circle closest-side, rgb(255 255 255 / .5), rgb(255 255 255 / .16) 40%, transparent);
+  opacity: 0;
+  animation: bx-splash-flash 520ms 195ms cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes bx-splash-flash {
+  from { opacity: 1; transform: scale(.15); }
+  to { opacity: 0; transform: none; }
+}
+
+/* Two bands of light at the slab's 60 degrees; gone before the ring opens. */
+.bx-splash-beams {
+  position: absolute;
+  inset: -30vmax;
+  background: linear-gradient(60deg, transparent 38%, rgb(255 255 255 / .13) 38% 45%, transparent 45% 50%, rgb(255 255 255 / .09) 50% 64%, transparent 64%);
+  opacity: 0;
+  animation: bx-splash-beams 1010ms linear;
+}
+@keyframes bx-splash-beams {
+  0% { opacity: 0; transform: translate3d(-55vmax, 32vmax, 0); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  72% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translate3d(9vmax, -5vmax, 0); }
+}
+
+/* The wheel. */
+.bx-splash-wheel,
+.bx-splash-ripple {
+  left: 263.5px;
+  top: 365px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  opacity: 0;
+}
+.bx-splash-wheel {
+  background: #fff;
+  transform-origin: 50% 100%;
+  animation: bx-splash-wheel 500ms both;
+}
+@keyframes bx-splash-wheel {
+  0% { opacity: 1; transform: translateY(-760px) scale(.82, 1.35); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  40% { opacity: 1; transform: translateY(0) scale(.86, 1.25); animation-timing-function: ease-out; }
+  52% { opacity: 1; transform: translateY(0) scale(1.5, .58); animation-timing-function: ease-in-out; }
+  70% { opacity: 1; transform: translateY(0) scale(.94, 1.1); }
+  99% { opacity: 1; transform: translateY(0) scale(0); }
+  100% { opacity: 0; transform: translateY(0) scale(0); }
+}
+.bx-splash-ripple {
+  border: 3px solid #fff;
+  animation: bx-splash-ripple 620ms 200ms cubic-bezier(.16, 1, .3, 1);
+}
+.bx-splash-ripple.is-second { animation-delay: 300ms; }
+@keyframes bx-splash-ripple {
+  from { opacity: .8; transform: scale(.6); }
+  to { opacity: 0; transform: scale(8); }
+}
+
+/* Parcels: turning while closing in makes the arc. */
+.bx-splash-parcel { left: 294px; top: 277.5px; width: 0; height: 0; }
+.bx-splash-parcel span { width: 0; height: 0; animation: bx-splash-orbit 340ms cubic-bezier(.3, 0, .3, 1) backwards; }
+.bx-splash-parcel i {
+  left: 87px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: #fff;
+  opacity: 0;
+  animation: bx-splash-parcel 340ms cubic-bezier(.45, 0, .7, .7);
+}
+@keyframes bx-splash-orbit { from { transform: rotate(64deg); } }
+@keyframes bx-splash-parcel {
+  0% { opacity: 0; transform: translateX(330px); }
+  25% { opacity: .95; }
+  99% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+
+/* A hand truck: tipped back on its wheel, then set down. */
+.bx-splash-tilt {
+  transform-origin: 292.5px 394px;
+  animation: bx-splash-tilt 700ms 230ms backwards;
+}
+@keyframes bx-splash-tilt {
+  0% { transform: rotate(-34deg); animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+  42% { transform: rotate(-26deg); animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
+  64% { transform: rotate(6deg); animation-timing-function: ease-out; }
+  82% { transform: rotate(-2.5deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+
+/*
+ * The logo, cut to its exact outline and filled from the wheel outwards: a block slides
+ * up the slab, two sectors turn round the ring (the first stops halfway).
+ */
+.bx-splash-logo { animation: bx-splash-full 1ms 230ms backwards; }
+.bx-splash-slab { inset: 0; clip-path: polygon(296px 277.5px, 296px 420px, 80px 420px, 80px 100px, 170px 100px, 191.6px 197.5px); }
+.bx-splash-ring { inset: 0; clip-path: polygon(294px 277.5px, 294px 420px, 430px 420px, 430px 100px, 170px 100px, 191.6px 197.5px); }
+.bx-splash-slab i {
+  left: 45px;
+  top: 75px;
+  width: 260px;
+  height: 360px;
+  background: #fff;
+  transform: rotate(-30deg);
+  animation: bx-splash-slab 330ms 230ms cubic-bezier(.3, .1, .1, 1) backwards;
+}
+@keyframes bx-splash-slab { from { transform: rotate(-30deg) translateY(340px); } }
+.bx-splash-ring i {
+  left: 164px;
+  top: 147.5px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: conic-gradient(from 58deg, #fff 125deg, transparent 0);
+  animation: bx-splash-ring-1 430ms 230ms cubic-bezier(.45, .05, .15, 1) backwards;
+}
+.bx-splash-ring i + i { background: conic-gradient(from -48deg, #fff 108deg, transparent 0); animation-name: bx-splash-ring-2; }
+@keyframes bx-splash-ring-1 { from { transform: rotate(125deg); } }
+@keyframes bx-splash-ring-2 { from { transform: rotate(231deg); } }
+.bx-splash-full { inset: 0; background: #fff; animation: bx-splash-full 1ms 660ms backwards; }
+@keyframes bx-splash-full { from { opacity: 0; } }
+.bx-splash-glint {
+  left: 0;
+  top: 80px;
+  width: 120px;
+  height: 350px;
+  background: linear-gradient(90deg, transparent, rgb(102 189 234 / .6), transparent);
+  opacity: 0;
+  animation: bx-splash-glint 330ms 720ms cubic-bezier(.4, 0, .4, 1);
+}
+@keyframes bx-splash-glint {
+  from { opacity: 1; transform: translateX(0) skewX(-30deg); }
+  to { opacity: 1; transform: translateX(520px) skewX(-30deg); }
+}
+
+/* Set down. */
+.bx-splash-spark { left: 292.5px; top: 412px; width: 0; height: 0; }
+.bx-splash-spark i {
+  left: 56px;
+  top: -4.5px;
+  width: 46px;
+  height: 9px;
+  border-radius: 9px;
+  background: #fff;
+  opacity: 0;
+  animation: bx-splash-spark 300ms 670ms cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes bx-splash-spark {
+  from { opacity: 1; transform: translateX(-26px) scaleX(.2); }
+  to { opacity: 0; transform: translateX(46px); }
+}
+.bx-splash-road {
+  position: absolute;
+  left: calc(50% + 36.5px * var(--k));
+  top: calc(50% + 158px * var(--k));
+  width: 220px;
+  height: 3px;
+  margin-left: -110px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, #fff 25% 75%, transparent);
+  opacity: 0;
+  animation: bx-splash-road 380ms 660ms cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes bx-splash-road {
+  from { opacity: .95; transform: scaleX(0); }
+  60% { opacity: .8; }
+  to { opacity: 0; transform: scaleX(1.25); }
+}
+.bx-splash-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 172px * var(--k));
+  overflow: hidden;
+  text-align: center;
+  animation: bx-splash-name-out 130ms var(--out) ease-in forwards;
+}
+.bx-splash-name b {
+  display: block;
+  padding: 2px 0 12px;
+  font: 800 40px/1.5 var(--font-display, Kufam, sans-serif);
+  animation: bx-splash-name 340ms 670ms cubic-bezier(.2, 1.25, .4, 1) backwards;
+}
+@keyframes bx-splash-name { from { opacity: 0; transform: translateY(85%); } }
+@keyframes bx-splash-name-out { to { opacity: 0; transform: translateY(22px); } }
+
+/* Through the ring: light rushes past. */
+.bx-splash-streaks {
+  left: 38px;
+  top: 21.5px;
+  width: 512px;
+  height: 512px;
+  overflow: visible;
+  opacity: 0;
+  animation: bx-splash-streaks 290ms calc(var(--out) + 110ms) cubic-bezier(.5, 0, .9, .5);
+}
+.bx-splash-streaks line { stroke: #fff; stroke-width: 5; stroke-linecap: round; }
+@keyframes bx-splash-streaks {
+  0% { opacity: 0; transform: scale(.7); }
+  35% { opacity: .8; }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+
+@media (min-width: 700px) {
+  html[data-splash] .bx-splash { --k: .66; --fly: 32; }
+}
+
+/* A still logo that fades away. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-splash] .bx-splash { animation: bx-splash-fade 800ms both !important; }
+  html[data-splash] .bx-splash * { animation: none !important; }
+}

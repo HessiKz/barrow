@@ -9,6 +9,7 @@ type User struct {
 	FullName      *string   `json:"fullName,omitempty"`
 	IsActive      bool      `json:"isActive"`
 	PhoneVerified bool      `json:"phoneVerified"`
+	AvatarURL     string    `json:"avatarUrl,omitempty"`
 	CreatedAt     time.Time `json:"createdAt"`
 }
 
@@ -36,6 +37,8 @@ type CourierProfile struct {
 	Rating              *float64   `json:"rating,omitempty"`
 	CreatedAt           time.Time  `json:"createdAt"`
 	UpdatedAt           time.Time  `json:"updatedAt"`
+	// SubmittedAt is when the documents were sent for review; nil while registering.
+	SubmittedAt *time.Time `json:"submittedAt,omitempty"`
 }
 
 type PricingRule struct {
@@ -74,37 +77,90 @@ type Transaction struct {
 }
 
 type Order struct {
-	ID                 string     `json:"id"`
-	OrderNumber        string     `json:"orderNumber"`
-	CustomerID         string     `json:"customerId"`
-	CourierID          *string    `json:"courierId,omitempty"`
-	Tier               string     `json:"tier"`
-	OriginAddress      string     `json:"originAddress"`
-	OriginLat          float64    `json:"originLat"`
-	OriginLng          float64    `json:"originLng"`
-	DestAddress        string     `json:"destinationAddress"`
-	DestLat            float64    `json:"destLat"`
-	DestLng            float64    `json:"destLng"`
-	WalkingDistanceM   *int       `json:"walkingDistanceM,omitempty"`
-	ParcelDescription  string     `json:"parcelDescription"`
-	DeclaredWeightKg   float64    `json:"declaredWeightKg"`
-	QuotedPrice        int        `json:"quotedPrice"`
-	FinalPrice         *int       `json:"finalPrice,omitempty"`
-	Status             string     `json:"status"`
-	PaymentMethod      *string    `json:"paymentMethod,omitempty"`
-	PaymentStatus      string     `json:"paymentStatus"`
-	PaymentRefID       *string    `json:"paymentRefId,omitempty"`
-	PricingRuleID      string     `json:"pricingRuleId"`
-	CommissionRuleID   *string    `json:"commissionRuleId,omitempty"`
-	CommissionAmount   *int       `json:"commissionAmount,omitempty"`
-	CourierPayout      *int       `json:"courierPayout,omitempty"`
-	MatchedAt          *time.Time `json:"matchedAt,omitempty"`
-	PickedUpAt         *time.Time `json:"pickedUpAt,omitempty"`
-	DeliveredAt        *time.Time `json:"deliveredAt,omitempty"`
-	CancelledAt        *time.Time `json:"cancelledAt,omitempty"`
-	CancellationReason *string    `json:"cancellationReason,omitempty"`
-	CreatedAt          time.Time  `json:"createdAt"`
-	UpdatedAt          time.Time  `json:"updatedAt"`
+	ID               string  `json:"id"`
+	OrderNumber      string  `json:"orderNumber"`
+	CustomerID       string  `json:"customerId"`
+	CourierID        *string `json:"courierId,omitempty"`
+	Tier             string  `json:"tier"`
+	OriginAddress    string  `json:"originAddress"`
+	OriginLat        float64 `json:"originLat"`
+	OriginLng        float64 `json:"originLng"`
+	DestAddress      string  `json:"destinationAddress"`
+	DestLat          float64 `json:"destLat"`
+	DestLng          float64 `json:"destLng"`
+	WalkingDistanceM *int    `json:"walkingDistanceM,omitempty"`
+	// WalkingDurationSec is the routing provider's time on foot for that route.
+	WalkingDurationSec *int    `json:"walkingDurationSec,omitempty"`
+	ParcelDescription  string  `json:"parcelDescription"`
+	DeclaredWeightKg   float64 `json:"declaredWeightKg"`
+	QuotedPrice        int     `json:"quotedPrice"`
+	FinalPrice         *int    `json:"finalPrice,omitempty"`
+	Status             string  `json:"status"`
+	PaymentMethod      *string `json:"paymentMethod,omitempty"`
+	PaymentStatus      string  `json:"paymentStatus"`
+	PaymentRefID       *string `json:"paymentRefId,omitempty"`
+	PaidAmount         *int    `json:"paidAmount,omitempty"`
+	CashCollected      *int    `json:"cashCollected,omitempty"`
+	// AmountDue is what still has to be collected before the order is settled.
+	AmountDue          int            `json:"amountDue"`
+	PaidBy             string         `json:"paidBy,omitempty"`
+	PricingRuleID      string         `json:"pricingRuleId"`
+	CommissionRuleID   *string        `json:"commissionRuleId,omitempty"`
+	CommissionAmount   *int           `json:"commissionAmount,omitempty"`
+	CourierPayout      *int           `json:"courierPayout,omitempty"`
+	MatchedAt          *time.Time     `json:"matchedAt,omitempty"`
+	PickedUpAt         *time.Time     `json:"pickedUpAt,omitempty"`
+	DeliveredAt        *time.Time     `json:"deliveredAt,omitempty"`
+	CancelledAt        *time.Time     `json:"cancelledAt,omitempty"`
+	CancellationReason *string        `json:"cancellationReason,omitempty"`
+	RecipientName      *string        `json:"recipientName,omitempty"`
+	RecipientPhone     *string        `json:"recipientPhone,omitempty"`
+	Sender             *OrderParty    `json:"sender,omitempty"`
+	Recipient          *OrderParty    `json:"recipient,omitempty"`
+	Courier            *OrderCourier  `json:"courier,omitempty"`
+	Dispute            *WeightDispute `json:"dispute,omitempty"`
+	CreatedAt          time.Time      `json:"createdAt"`
+	UpdatedAt          time.Time      `json:"updatedAt"`
+	// Shown to the sender while an unmatched order will be cancelled.
+	SearchWaitMinutes *int       `json:"searchWaitMinutes,omitempty"`
+	SearchExpiresAt   *time.Time `json:"searchExpiresAt,omitempty"`
+	// RequestID names the client's attempt, so that resending it is harmless.
+	RequestID string `json:"-"`
+	// Dispatch is shown to the sender while the order is placed and the dispatch mode is on.
+	Dispatch *OrderDispatch `json:"dispatch,omitempty"`
+}
+
+type OrderParty struct {
+	Name  string `json:"name"`
+	Phone string `json:"phone,omitempty"`
+	Photo string `json:"photo,omitempty"`
+}
+
+type OrderCourier struct {
+	Name   string   `json:"name"`
+	Phone  string   `json:"phone,omitempty"`
+	Photo  string   `json:"photo,omitempty"`
+	Tier   string   `json:"tier,omitempty"`
+	Rating *float64 `json:"rating,omitempty"`
+	// CompletedTrips counts the courier's delivered orders.
+	CompletedTrips int `json:"completedTrips"`
+	// Vehicle is the courier's active vehicle, while the order is under way.
+	Vehicle *OrderVehicle `json:"vehicle,omitempty"`
+}
+
+type OrderVehicle struct {
+	Title string `json:"title"`
+	Color string `json:"color,omitempty"`
+}
+
+type OrderMessage struct {
+	ID         string    `json:"id"`
+	OrderID    string    `json:"orderId"`
+	SenderID   string    `json:"senderId"`
+	SenderRole string    `json:"senderRole"`
+	Message    string    `json:"message"`
+	CreatedAt  time.Time `json:"createdAt"`
+	Mine       bool      `json:"mine,omitempty"`
 }
 
 type WeightDispute struct {
@@ -179,7 +235,7 @@ type TermsVersion struct {
 	Content     string     `json:"content"`
 	IsPublished bool       `json:"isPublished"`
 	PublishedAt *time.Time `json:"publishedAt,omitempty"`
-	CreatedBy   string     `json:"createdBy"`
+	CreatedBy   string     `json:"createdBy,omitempty"`
 	CreatedAt   time.Time  `json:"createdAt"`
 }
 
@@ -218,4 +274,11 @@ type WalletTransaction struct {
 	OrderID     *string   `json:"orderId,omitempty"`
 	ReferenceID *string   `json:"referenceId,omitempty"`
 	CreatedAt   time.Time `json:"createdAt"`
+}
+
+// OrderDispatch is how the search for a courier is going. It never names who
+// was asked.
+type OrderDispatch struct {
+	Phase   string `json:"phase"`
+	Offered bool   `json:"offered"`
 }

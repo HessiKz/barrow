@@ -1,0 +1,295 @@
+/*
+ * ADMIN PANEL (imported by app/(admin)/layout.tsx).
+ * The panel keeps the look it had before the redesign. Everything here is scoped
+ * to .admin-root (the admin layout, and admin overlays rendered in <body>), so it
+ * cannot reach customer or courier pages, and it restates the old base values so
+ * the new global styles and tokens do not change the panel.
+ * Stylesheets stay loaded after client navigation: never add an unscoped rule.
+ */
+
+/* The panel's font, declared here too so it does not depend on the shared sheets. */
+@font-face {
+  font-family: 'Vazirmatn';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/Vazirmatn-var.woff2') format('woff2');
+}
+
+/* Old tokens. */
+.admin-root {
+  --cream-50: #f8fcff;
+  --cream-100: #eff8ff;
+  --cream-200: #dff0ff;
+  --cream-300: #c5e4fa;
+  --cream-400: #8fc5ed;
+  --ink-300: #7ba5c0;
+  --ink-500: #46718e;
+  --ink-700: #254c67;
+  --ink-900: #12354d;
+  --accent-400: #72c6f4;
+  --accent-500: #359fe0;
+  --accent-600: #1677bb;
+  --success: #4a7c59;
+  --danger: #a04545;
+  --info: #1677bb;
+  --border: var(--cream-300);
+  --ring: var(--accent-600);
+  --font-sans: 'Vazirmatn', sans-serif;
+}
+
+/*
+ * Old base layer. :where() keeps these at zero specificity, so any admin rule
+ * beats them; being unlayered they still beat the new base layer.
+ */
+:where(html, body):has(.admin-root) {
+  height: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+:where(body):has(.admin-root) {
+  min-height: 100%;
+  background: #f8fcff;
+  color: #12354d;
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 400;
+}
+:where(.admin-root) {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--ink-900);
+}
+:where(.admin-root, .admin-root *) {
+  border-color: var(--border);
+  outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+}
+:where(.admin-root *) {
+  letter-spacing: inherit;
+}
+:where(.admin-root) :where(button, [role='button']) {
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+:where(.admin-root) :where(h1, h2, h3) {
+  font-family: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-wrap: wrap;
+}
+:where(.admin-root) :focus-visible {
+  outline: auto;
+  outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  outline-offset: 0;
+}
+:where(.admin-root) ::selection {
+  background: highlight;
+  color: highlighttext;
+}
+
+/* Shell. Phones get a drawer. */
+.admin-root .admin-menu-toggle,
+.admin-root .admin-menu-scrim {
+  display: none;
+}
+
+@media (max-width: 780px) {
+  .admin-root .admin-content {
+    margin-right: 0 !important;
+  }
+  .admin-root .admin-topbar {
+    min-height: 60px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px !important;
+  }
+  .admin-root .admin-topbar > div:last-child {
+    gap: 4px !important;
+  }
+  .admin-root .admin-search {
+    max-width: none !important;
+    min-width: 0;
+  }
+  .admin-root .admin-search input {
+    min-width: 0;
+    font-size: 0.78rem !important;
+  }
+  .admin-root .admin-main {
+    padding: 18px 14px calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .admin-root .admin-menu-toggle {
+    position: fixed;
+    z-index: 120;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-content: center;
+    gap: 4px;
+    padding: 0;
+    border: 1px solid var(--cream-300);
+    border-radius: 12px;
+    background: var(--cream-50);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--ink-900) 12%, transparent);
+    cursor: pointer;
+  }
+  .admin-root .admin-menu-toggle span {
+    display: block;
+    width: 17px;
+    height: 2px;
+    border-radius: 99px;
+    background: var(--ink-900);
+  }
+  .admin-root .admin-topbar > span:first-child {
+    margin-right: 42px;
+  }
+  .admin-root .admin-sidebar {
+    width: min(82vw, 310px) !important;
+    max-width: 310px;
+    padding-top: calc(16px + env(safe-area-inset-top, 0px)) !important;
+    transform: translateX(110%);
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: -16px 0 44px color-mix(in srgb, var(--ink-900) 38%, transparent);
+  }
+  .admin-root .admin-sidebar.is-open {
+    transform: translateX(0);
+  }
+  .admin-root .admin-menu-scrim {
+    position: fixed;
+    z-index: 90;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: color-mix(in srgb, var(--ink-900) 44%, transparent);
+  }
+  .admin-root .admin-main .table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  .admin-root .admin-main .table th,
+  .admin-root .admin-main .table td {
+    padding: 11px 12px;
+  }
+}
+
+/* Logo (components/admin/legacy/Logo). */
+.admin-root .adl-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.admin-root .adl-logo-tile {
+  border-radius: 32%;
+  background: #fff;
+}
+
+/* Password card on the profile page. */
+.admin-root .adl-panel {
+  border-radius: 18px;
+  background: var(--cream-50);
+  border: 1px solid var(--cream-200);
+  padding: 16px;
+}
+.admin-root .adl-auth-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-500);
+  text-align: right;
+}
+.admin-root .adl-auth-input {
+  width: 100%;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--cream-300);
+  background: var(--cream-100);
+  color: var(--ink-900);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.admin-root .adl-auth-input:focus {
+  border-color: var(--accent-600);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-600) 18%, transparent);
+  background: var(--cream-50);
+}
+.admin-root .adl-auth-cta {
+  width: 100%;
+  margin-top: 16px;
+  padding: 15px 16px;
+  border: none;
+  border-radius: 14px;
+  background: var(--accent-600);
+  color: var(--cream-50);
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+}
+.admin-root .adl-auth-cta:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-600) 92%, #000);
+}
+.admin-root .adl-auth-cta:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.admin-root .adl-auth-cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.admin-root .adl-auth-error,
+.admin-root .adl-auth-ok {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+.admin-root .adl-auth-error {
+  background: color-mix(in srgb, var(--danger) 10%, var(--cream-50));
+  color: var(--danger);
+}
+.admin-root .adl-auth-ok {
+  background: color-mix(in srgb, var(--success) 12%, var(--cream-50));
+  color: var(--success);
+  line-height: 1.6;
+}
+
+/*
+ * The app-wide view transition animates the whole document. The panel only ever
+ * moved its page area, so it is off while an admin page is the destination.
+ */
+html:has(.admin-root)::view-transition-old(root),
+html:has(.admin-root)::view-transition-new(root) {
+  animation: none;
+}
+
+/* Page change (components/admin/legacy/PageTransition). RTL: deeper comes from the right. */
+.admin-root .adl-slide-start {
+  animation: adl-slide-start 0.44s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+.admin-root .adl-slide-end {
+  animation: adl-slide-end 0.44s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+@keyframes adl-slide-start {
+  from { opacity: 0; transform: translateX(44px); }
+}
+@keyframes adl-slide-end {
+  from { opacity: 0; transform: translateX(-44px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-root .adl-slide-start,
+  .admin-root .adl-slide-end {
+    animation: none;
+  }
+}

@@ -1,0 +1,70 @@
+/* Account home (mockup 13). Tokens only. */
+/* Account header (mockup 13): white avatar, name and phone centred in the sky. */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: auto 0;
+  padding-top: 8px;
+}
+
+.hero .photo {
+  width: 76px;
+  height: 76px;
+  background: #fff;
+  color: var(--ink);
+  font-size: var(--fs-32);
+}
+
+.heroText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.heroName {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-26);
+  font-weight: 800;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heroPhone {
+  direction: ltr;
+  text-align: start;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+
+.section {
+  margin-top: 24px;
+}
+
+.plain {
+  min-width: 0;
+}
+
+.logout {
+  margin-top: 24px;
+}
+
+.logout .ui-row {
+  padding-inline: 0;
+}
+
+.body {
+  padding: 0 var(--gutter) 32px;
+}

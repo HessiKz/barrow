@@ -1,0 +1,342 @@
+{
+ "offerNone": {
+  "status": 200,
+  "body": {
+   "mode": "on",
+   "offer": null
+  }
+ },
+ "offer": {
+  "status": 200,
+  "body": {
+   "mode": "on",
+   "offer": {
+    "id": "b423a653-e692-42f5-89f2-1e11d68ccb00",
+    "order": {
+     "id": "2bd63fe0-6216-4cf1-8d07-03323942c7dd",
+     "orderNumber": "89189812",
+     "customerId": "10000000-0000-4000-8000-000000000011",
+     "tier": "two_wheel",
+     "originAddress": "میدان انقلاب، پلاک ۱۰",
+     "originLat": 35.7008,
+     "originLng": 51.3911,
+     "destinationAddress": "بلوار کشاورز، پلاک ۲۵",
+     "destLat": 35.7058,
+     "destLng": 51.3961,
+     "walkingDistanceM": 1356,
+     "walkingDurationSec": 994,
+     "parcelDescription": "",
+     "declaredWeightKg": 2,
+     "quotedPrice": 54000,
+     "status": "placed",
+     "paymentStatus": "pending",
+     "amountDue": 54000,
+     "paidBy": "sender",
+     "pricingRuleId": "24ad616e-d347-4dd6-a6e0-245ae00b5ed6",
+     "recipientName": "علی",
+     "createdAt": "2026-12-24T20:29:31.372543Z",
+     "updatedAt": "2026-12-24T20:29:31.372543Z",
+     "pickupDistanceM": 134,
+     "destMatchM": null
+    },
+    "etaSec": 33,
+    "etaSource": "road",
+    "distanceM": 134,
+    "onMyWay": false,
+    "offeredAt": "2026-12-24T20:29:31.848105Z",
+    "expiresAt": "2026-12-24T20:30:01.848105Z",
+    "remainingMs": 29771,
+    "totalMs": 30000
+   }
+  }
+ },
+ "senderOffered": {
+  "status": 200,
+  "body": {
+   "id": "2bd63fe0-6216-4cf1-8d07-03323942c7dd",
+   "orderNumber": "89189812",
+   "customerId": "10000000-0000-4000-8000-000000000011",
+   "tier": "two_wheel",
+   "originAddress": "میدان انقلاب، پلاک ۱۰",
+   "originLat": 35.7008,
+   "originLng": 51.3911,
+   "destinationAddress": "بلوار کشاورز، پلاک ۲۵",
+   "destLat": 35.7058,
+   "destLng": 51.3961,
+   "walkingDistanceM": 1356,
+   "walkingDurationSec": 994,
+   "parcelDescription": "",
+   "declaredWeightKg": 2,
+   "quotedPrice": 54000,
+   "status": "placed",
+   "paymentStatus": "pending",
+   "amountDue": 54000,
+   "paidBy": "sender",
+   "pricingRuleId": "24ad616e-d347-4dd6-a6e0-245ae00b5ed6",
+   "recipientName": "علی",
+   "recipientPhone": "09120000001",
+   "sender": {
+    "name": "سارا نمونه",
+    "phone": "09000000011"
+   },
+   "recipient": {
+    "name": "علی",
+    "phone": "09120000001"
+   },
+   "createdAt": "2026-12-24T20:29:31.372543Z",
+   "updatedAt": "2026-12-24T20:29:31.372543Z",
+   "searchWaitMinutes": 30,
+   "searchExpiresAt": "2026-12-24T20:59:31.372543Z",
+   "dispatch": {
+    "phase": "searching",
+    "offered": true
+   }
+  }
+ },
+ "senderList": {
+  "status": 200,
+  "body": [
+   {
+    "id": "2bd63fe0-6216-4cf1-8d07-03323942c7dd",
+    "orderNumber": "89189812",
+    "customerId": "10000000-0000-4000-8000-000000000011",
+    "tier": "two_wheel",
+    "originAddress": "میدان انقلاب، پلاک ۱۰",
+    "originLat": 35.7008,
+    "originLng": 51.3911,
+    "destinationAddress": "بلوار کشاورز، پلاک ۲۵",
+    "destLat": 35.7058,
+    "destLng": 51.3961,
+    "walkingDistanceM": 1356,
+    "walkingDurationSec": 994,
+    "parcelDescription": "",
+    "declaredWeightKg": 2,
+    "quotedPrice": 54000,
+    "status": "placed",
+    "paymentStatus": "pending",
+    "amountDue": 54000,
+    "paidBy": "sender",
+    "pricingRuleId": "24ad616e-d347-4dd6-a6e0-245ae00b5ed6",
+    "recipientName": "علی",
+    "recipientPhone": "09120000001",
+    "createdAt": "2026-12-24T20:29:31.372543Z",
+    "updatedAt": "2026-12-24T20:29:31.372543Z",
+    "searchWaitMinutes": 30,
+    "searchExpiresAt": "2026-12-24T20:59:31.372543Z",
+    "dispatch": {
+     "phase": "searching",
+     "offered": true
+    }
+   },
+   {
+    "id": "b926cdef-839e-4563-b0b4-c0db6465201c",
+    "orderNumber": "43069472",
+    "customerId": "10000000-0000-4000-8000-000000000011",
+    "tier": "on_foot",
+    "originAddress": "میدان انقلاب، پلاک ۱۰",
+    "originLat": 35.7008,
+    "originLng": 51.3911,
+    "destinationAddress": "بلوار کشاورز، پلاک ۲۵",
+    "destLat": 35.7058,
+    "destLng": 51.3961,
+    "walkingDistanceM": 1356,
+    "walkingDurationSec": 994,
+    "parcelDescription": "",
+    "declaredWeightKg": 2,
+    "quotedPrice": 46000,
+    "status": "cancelled",
+    "paymentStatus": "pending",
+    "amountDue": 0,
+    "paidBy": "sender",
+    "pricingRuleId": "68d06dbb-0f0a-465b-93a8-bd3d6d9169f0",
+    "recipientName": "علی",
+    "recipientPhone": "09120000001",
+    "createdAt": "2026-12-24T20:29:11.073077Z",
+    "updatedAt": "2026-12-24T20:29:11.073077Z"
+   }
+  ]
+ },
+ "accept": {
+  "status": 200,
+  "body": {
+   "orderId": "2bd63fe0-6216-4cf1-8d07-03323942c7dd",
+   "status": "matched"
+  }
+ },
+ "declineAccepted": {
+  "status": 409,
+  "body": {
+   "code": "offer_accepted",
+   "error": "این پیشنهاد را قبلاً پذیرفته‌اید"
+  }
+ },
+ "release": {
+  "status": 200,
+  "body": {
+   "released": true,
+   "status": "placed"
+  }
+ },
+ "senderOpen": {
+  "status": 200,
+  "body": {
+   "id": "2bd63fe0-6216-4cf1-8d07-03323942c7dd",
+   "orderNumber": "89189812",
+   "customerId": "10000000-0000-4000-8000-000000000011",
+   "tier": "two_wheel",
+   "originAddress": "میدان انقلاب، پلاک ۱۰",
+   "originLat": 35.7008,
+   "originLng": 51.3911,
+   "destinationAddress": "بلوار کشاورز، پلاک ۲۵",
+   "destLat": 35.7058,
+   "destLng": 51.3961,
+   "walkingDistanceM": 1356,
+   "walkingDurationSec": 994,
+   "parcelDescription": "",
+   "declaredWeightKg": 2,
+   "quotedPrice": 54000,
+   "status": "placed",
+   "paymentStatus": "pending",
+   "amountDue": 54000,
+   "paidBy": "sender",
+   "pricingRuleId": "24ad616e-d347-4dd6-a6e0-245ae00b5ed6",
+   "recipientName": "علی",
+   "recipientPhone": "09120000001",
+   "sender": {
+    "name": "سارا نمونه",
+    "phone": "09000000011"
+   },
+   "recipient": {
+    "name": "علی",
+    "phone": "09120000001"
+   },
+   "createdAt": "2026-12-24T20:29:31.372543Z",
+   "updatedAt": "2026-12-24T20:29:32.129644Z",
+   "searchWaitMinutes": 30,
+   "searchExpiresAt": "2026-12-24T20:59:32.129644Z",
+   "dispatch": {
+    "phase": "searching",
+    "offered": false
+   }
+  }
+ },
+ "decline": {
+  "status": 200,
+  "body": {
+   "status": "declined"
+  }
+ },
+ "senderSearching0": {
+  "status": 200,
+  "body": {
+   "id": "14762d17-70b3-44f0-b7cd-09191289a5f8",
+   "orderNumber": "83669953",
+   "customerId": "10000000-0000-4000-8000-000000000011",
+   "tier": "on_foot",
+   "originAddress": "میدان انقلاب، پلاک ۱۰",
+   "originLat": 35.7008,
+   "originLng": 51.3911,
+   "destinationAddress": "بلوار کشاورز، پلاک ۲۵",
+   "destLat": 35.7058,
+   "destLng": 51.3961,
+   "walkingDistanceM": 1356,
+   "walkingDurationSec": 994,
+   "parcelDescription": "",
+   "declaredWeightKg": 2,
+   "quotedPrice": 46000,
+   "status": "placed",
+   "paymentStatus": "pending",
+   "amountDue": 46000,
+   "paidBy": "sender",
+   "pricingRuleId": "68d06dbb-0f0a-465b-93a8-bd3d6d9169f0",
+   "recipientName": "علی",
+   "recipientPhone": "09120000001",
+   "sender": {
+    "name": "سارا نمونه",
+    "phone": "09000000011"
+   },
+   "recipient": {
+    "name": "علی",
+    "phone": "09120000001"
+   },
+   "createdAt": "2026-12-24T20:29:32.807134Z",
+   "updatedAt": "2026-12-24T20:29:32.807134Z",
+   "searchWaitMinutes": 30,
+   "searchExpiresAt": "2026-12-24T20:59:32.807134Z",
+   "dispatch": {
+    "phase": "searching",
+    "offered": true
+   }
+  }
+ },
+ "acceptExpired": {
+  "status": 409,
+  "body": {
+   "code": "offer_expired",
+   "error": "زمان این پیشنهاد تمام شد"
+  }
+ },
+ "senderSearching": {
+  "status": 200,
+  "body": {
+   "id": "14762d17-70b3-44f0-b7cd-09191289a5f8",
+   "orderNumber": "83669953",
+   "customerId": "10000000-0000-4000-8000-000000000011",
+   "tier": "on_foot",
+   "originAddress": "میدان انقلاب، پلاک ۱۰",
+   "originLat": 35.7008,
+   "originLng": 51.3911,
+   "destinationAddress": "بلوار کشاورز، پلاک ۲۵",
+   "destLat": 35.7058,
+   "destLng": 51.3961,
+   "walkingDistanceM": 1356,
+   "walkingDurationSec": 994,
+   "parcelDescription": "",
+   "declaredWeightKg": 2,
+   "quotedPrice": 46000,
+   "status": "placed",
+   "paymentStatus": "pending",
+   "amountDue": 46000,
+   "paidBy": "sender",
+   "pricingRuleId": "68d06dbb-0f0a-465b-93a8-bd3d6d9169f0",
+   "recipientName": "علی",
+   "recipientPhone": "09120000001",
+   "sender": {
+    "name": "سارا نمونه",
+    "phone": "09000000011"
+   },
+   "recipient": {
+    "name": "علی",
+    "phone": "09120000001"
+   },
+   "createdAt": "2026-12-24T20:29:32.807134Z",
+   "updatedAt": "2026-12-24T20:29:32.807134Z",
+   "searchWaitMinutes": 30,
+   "searchExpiresAt": "2026-12-24T20:59:32.807134Z",
+   "dispatch": {
+    "phase": "open",
+    "offered": false
+   }
+  }
+ },
+ "acceptCancelled": {
+  "status": 409,
+  "body": {
+   "code": "offer_cancelled",
+   "error": "این سفارش لغو شد"
+  }
+ },
+ "acceptUnknown": {
+  "status": 404,
+  "body": {
+   "error": "پیشنهاد پیدا نشد"
+  }
+ },
+ "offerOff": {
+  "status": 200,
+  "body": {
+   "mode": "off",
+   "offer": null
+  }
+ }
+}

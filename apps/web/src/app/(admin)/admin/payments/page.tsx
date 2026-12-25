@@ -1,6 +1,59 @@
-export default function Payments(){return(<>
-<div className="sec"><div className="sec-num">۱۲</div><div className="sec-name">پرداخت‌ها</div><div className="sec-desc">گزارش تمام تراکنش‌ها</div></div>
-<table className="table"><thead><tr><th>مرجع</th><th>نوع</th><th>مبلغ</th><th>از</th><th>به</th><th>تاریخ</th><th>وضعیت</th></tr></thead><tbody>
-{[['ZP-12345','پرداخت آنلاین','۵۰,۰۰۰','علی رضایی','محمد کریمی','۲۶ تیر','موفق'],['WL-001','کیف پول','۲۵,۰۰۰','سارا احمدی','کیان مرادی','۲۶ تیر','موفق'],['ZP-12344','پرداخت آنلاین','۳۰,۰۰۰','رضا قاسمی','—','۲۵ تیر','ناموفق']].map((r,i)=>(<tr key={i}>{r.map((c,j)=><td key={j} className={j===2?'num':''}>{j===6?<span className={`badge ${c==='موفق'?'success':'danger'}`}>{c}</span>:c}</td>)}</tr>))}
-</tbody></table>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.table{width:100%;border-collapse:collapse}.table th{text-align:right;padding:12px 16px;font-size:.72rem;font-weight:700;color:var(--ink-500);border-bottom:2px solid var(--cream-300)}.table td{padding:14px 16px;font-size:.82rem;color:var(--ink-900);border-bottom:1px solid var(--cream-200)}.num{font-weight:800}.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:.68rem;font-weight:700}.badge.success{background:rgba(74,124,89,0.14);color:var(--success)}.badge.danger{background:rgba(160,69,69,0.14);color:var(--danger)}`}</style></>);}
+'use client';
+
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { formatJalaliPretty, toPersianDigits } from '@barrow/types';
+import { formatToman } from '@/lib/admin/format';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+import { PAY_METHOD_FA, PAY_STATUS_FA, badgeClass } from '@/lib/admin/labels';
+
+type Row = {
+  id: string;
+  ref: string;
+  method: string;
+  amount: number;
+  status: string;
+  customerName: string;
+  courierName: string;
+  orderNumber: string;
+  orderId: string;
+  createdAt: string;
+};
+
+export default function Payments() {
+  const { data, isLoading, isError } = useQuery<{ items: Row[] }>({
+    queryKey: ['admin-payments'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/payments');
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const items = data?.items ?? [];
+
+  return (
+    <AdminPage num="۱۲" title="پرداخت‌ها" desc="تراکنش‌های درگاه و پرداخت سفارش">
+      {isError ? <AdminError text="دریافت پرداخت‌ها ناموفق بود." /> : null}
+      {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : items.length === 0 ? <AdminEmpty text="پرداختی ثبت نشده." /> : (
+        <table className="table">
+          <thead><tr><th>مرجع</th><th>نوع</th><th>مبلغ</th><th>از</th><th>به</th><th>سفارش</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
+          <tbody>
+            {items.map((p) => (
+              <tr key={p.id + p.ref}>
+                <td className="num">{toPersianDigits(p.ref)}</td>
+                <td>{PAY_METHOD_FA[p.method] || p.method}</td>
+                <td className="num">{formatToman(p.amount)}</td>
+                <td>{p.customerName}</td>
+                <td>{p.courierName || '—'}</td>
+                <td><Link href={`/admin/orders/${p.orderId}`}>{toPersianDigits(p.orderNumber)}</Link></td>
+                <td>{formatJalaliPretty(p.createdAt)}</td>
+                <td><span className={`badge ${badgeClass(p.status)}`}>{PAY_STATUS_FA[p.status] || p.status}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </AdminPage>
+  );
+}

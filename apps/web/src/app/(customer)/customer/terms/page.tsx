@@ -1,50 +1,117 @@
 'use client';
 
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { EnamadSeal } from '@/components/brand/EnamadSeal';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { CheckIcon } from '@/components/icons/v2';
+import { DateText } from '@/components/ui/date-text';
+import { EmptyState, ErrorState } from '@/components/ui/states';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/surface';
+import { StickyAction } from '@/components/ui/sticky-action';
+import { toast } from '@/components/ui/toast';
+import { ME_QUERY_KEY } from '@/lib/auth/me';
+import { apiFetch, errorMessage, isApiError } from '@/lib/http/api';
+import { toPersianDigits } from '@barrow/types';
+import styles from './terms.module.css';
+
+type Terms = {
+  id: string;
+  role: string;
+  version: string;
+  content: string;
+  publishedAt?: string | null;
+  /** Only for a signed-in reader. Undefined means a guest. */
+  accepted?: boolean;
+  acceptedAt?: string | null;
+  /** The newest version of this role this person ever accepted. */
+  acceptedVersion?: string | null;
+};
+
+const TERMS_KEY = ['terms', 'customer'] as const;
 
 export default function TermsPage() {
-  const { data: terms } = useQuery({
-    queryKey: ['terms'],
-    queryFn: async () => (await fetch('/api/terms?role=customer')).json(),
+  const qc = useQueryClient();
+  const terms = useQuery({
+    queryKey: TERMS_KEY,
+    queryFn: () => apiFetch<Terms>('/api/terms?role=customer'),
+    retry: (count, err) => !(isApiError(err) && err.status === 404) && count < 2,
   });
+  const notPublished = isApiError(terms.error) && terms.error.status === 404;
+  const data = terms.data;
+  const signedIn = typeof data?.accepted === 'boolean';
+  const pending = signedIn && !data?.accepted;
 
   const accept = useMutation({
-    mutationFn: async () => {
-      await fetch('/api/terms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ versionId: terms?.id }) });
+    mutationFn: () => apiFetch('/api/terms/accept', { json: { versionId: data?.id } }),
+    onSuccess: async () => {
+      toast.success('قوانین پذیرفته شد');
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: TERMS_KEY }),
+        qc.invalidateQueries({ queryKey: ME_QUERY_KEY }),
+      ]);
     },
+    onError: (e) => toast.error(errorMessage(e)),
   });
 
   return (
     <>
-      <div className="hdr"><button className="back" type="button" onClick={() => window.history.back()}>‹</button><span className="hdr-title">قوانین و شرایط</span></div>
-      <div className="px-5 py-4">
-        <h2 style={{ fontSize: '1.05rem', fontWeight: 800, marginBottom: 6 }}>قوانین و شرایط فرستندگان بارو</h2>
-        <div className="text-xs" style={{ marginBottom: 14 }}>نسخه ۲.۰ · تیر ۱۴۰۴</div>
-        <div className="card" style={{ height: 240, overflowY: 'auto', marginBottom: 14 }}>
-          <p className="terms-text"><b>۱. مقدمه</b><br/>استفاده از خدمات بارو به معنی پذیرش کامل این قوانین است. بارو یک پلتفرم برخط برای باربری پیاده است و خود را مقابل بار فیزیکی مسئول نمی‌داند.</p>
-          <p className="terms-text"><b>۲. قیمت‌گذاری</b><br/>قیمت نهایی بر پایه وزن اعلامی و مسافت پیاده محاسبه می‌شود. در صورت اختلاف وزن، فرستنده باید قیمت اصلاح‌شده را تأیید کند؛ در غیر این صورت سفارش لغو می‌شود.</p>
-          <p className="terms-text"><b>۳. پرداخت</b><br/>پرداخت می‌تواند آنلاین (درگاه زرین‌پال) یا نقدی در محل باشد. در پرداخت نقدی، سفیر در زمان تحویل وجه را دریافت می‌کند و رکورد پرداخت نزد مدیریت ثبت می‌شود.</p>
-          <p className="terms-text"><b>۴. اختلافات</b><br/>در صورت بروز هرگونه اختلاف، فرستنده می‌تواند تیکت پشتیبانی ثبت کند. تیم پشتیبانی حداکثر ظرف ۴۸ ساعت پاسخ خواهد داد.</p>
-        </div>
-        <EnamadSeal />
-        <p className="text-xs text-center" style={{ marginBottom: 14 }}>برای استفاده از خدمات بارو لازم است قوانین را بپذیرید.</p>
-        <div className="flex gap-2">
-          <button className="btn-primary" onClick={() => accept.mutate()}>می‌پذیرم</button>
-          <button className="btn-outline danger">رد می‌کنم</button>
-        </div>
+      <PageHeader title="قوانین و شرایط" backHref="/customer/settings" />
+      <div className={styles.body}>
+        {terms.isPending ? <SkeletonText lines={8} /> : null}
+        {notPublished ? (
+          <EmptyState
+            title="قوانین هنوز منتشر نشده است"
+            description="متن قوانین بارو به‌زودی اینجا می‌آید. تا آن موقع می‌توانید از پشتیبانی بپرسید."
+          />
+        ) : null}
+        {terms.isError && !notPublished ? <ErrorState error={terms.error} onRetry={() => void terms.refetch()} /> : null}
+
+        {data ? (
+          <>
+            <p className={styles.meta}>
+              نسخهٔ {toPersianDigits(data.version)}
+              {data.publishedAt ? (
+                <>
+                  {' · '}منتشر شده در <DateText value={data.publishedAt} mode="date" />
+                </>
+              ) : null}
+            </p>
+
+            {signedIn && data.accepted ? (
+              <p className={styles.accepted}>
+                <CheckIcon size={18} />
+                <span>
+                  این نسخه را پذیرفته‌اید
+                  {data.acceptedAt ? (
+                    <>
+                      {' · '}
+                      <DateText value={data.acceptedAt} mode="date" />
+                    </>
+                  ) : null}
+                </span>
+              </p>
+            ) : null}
+            {pending && data.acceptedVersion ? (
+              <p className={styles.note}>
+                نسخهٔ جدیدی منتشر شده است. قبلاً نسخهٔ {toPersianDigits(data.acceptedVersion)} را پذیرفته بودید.
+              </p>
+            ) : null}
+
+            <Surface padded>
+              <p className={styles.text}>{data.content}</p>
+            </Surface>
+          </>
+        ) : null}
       </div>
-      <style>{`
-        .hdr { display: flex; align-items: center; padding: 8px 20px 12px; border-bottom: 1px solid var(--cream-200); gap: 8px; }
-        .back { font-size: 1.8rem; font-weight: 600; color: var(--accent-600); cursor: pointer; line-height: 1; }
-        .hdr-title { font-size: 1rem; font-weight: 800; color: var(--ink-900); flex: 1; }
-        .text-xs { font-size: 0.72rem; color: var(--ink-500); }
-        .card { background: var(--cream-100); border: 1px solid var(--cream-200); border-radius: 8px; padding: 16px; }
-        .terms-text { font-size: 0.82rem; color: var(--ink-700); line-height: 1.7; margin-bottom: 10px; }
-        .btn-primary { flex: 1; padding: 16px; background: var(--accent-600); color: var(--cream-50); font-size: 0.95rem; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; font-family: 'Vazirmatn', sans-serif; }
-        .btn-outline { flex: 1; padding: 14px; background: var(--cream-50); color: var(--ink-900); border: 1px solid var(--accent-600); font-size: 0.9rem; font-weight: 700; border-radius: 8px; cursor: pointer; font-family: 'Vazirmatn', sans-serif; }
-        .btn-outline.danger { border-color: var(--danger); color: var(--danger); }
-      `}</style>
+
+      {pending ? (
+        <StickyAction aboveDock>
+          <Button size="lg" block loading={accept.isPending} onClick={() => accept.mutate()}>
+            می‌پذیرم
+          </Button>
+        </StickyAction>
+      ) : null}
     </>
   );
 }

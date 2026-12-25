@@ -1,256 +1,250 @@
 'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  type ReactNode,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import gsap from 'gsap';
-import {
-  isNavSwitch,
-  normalizePath,
-  planTransition,
-  type TransitionPlan,
-} from '@/lib/motion/routes';
-import { prefersReducedMotion } from '@/lib/motion/transitions';
-import { setPendingTransition } from '@/lib/motion/pending';
+import { navDirection, normalizePath, type NavDirection } from '@/lib/motion/routes';
+import { prefersReducedMotion } from '@/lib/motion/animate';
+import './MotionProvider.css';
 
-type NavigateOptions = {
-  replace?: boolean;
-  scroll?: boolean;
-};
+type NavigateOptions = { replace?: boolean; scroll?: boolean };
 
 type MotionContextValue = {
   navigate: (href: string, options?: NavigateOptions) => Promise<void>;
   isTransitioning: () => boolean;
 };
 
-type Vars = Record<string, string | number | boolean>;
-
 const MotionContext = createContext<MotionContextValue | null>(null);
 
-function isModifiedClick(event: MouseEvent) {
-  return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
+/**
+ * The longest the old screen may stay frozen while the next route arrives. A route
+ * that takes longer gets no view transition (it would only animate the old page
+ * against itself); the new page plays the CSS enter when it mounts instead.
+ */
+const MAX_HOLD_MS = 350;
+/** If the browser has not even asked for the new page by then, navigate without it. */
+const CALLBACK_DEADLINE_MS = MAX_HOLD_MS + 150;
+
+type Transition = {
+  finished: Promise<void>;
+  ready?: Promise<void>;
+  updateCallbackDone?: Promise<void>;
+  skipTransition: () => void;
+};
+
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => Promise<void>) => Transition;
+};
+
+const ignore = () => undefined;
+
+/** Read by PageTransition: how the page that is mounting now should enter. */
+let pendingEnter: NavDirection | null = null;
+let pendingEnterTimer: number | null = null;
+
+function setPendingEnter(direction: NavDirection | null) {
+  pendingEnter = direction;
+  if (typeof window === 'undefined') return;
+  if (pendingEnterTimer !== null) {
+    window.clearTimeout(pendingEnterTimer);
+    pendingEnterTimer = null;
+  }
+  if (direction) {
+    // Expire if the server bounced back to the same pathname without mounting a new route.
+    // Long enough for a slow phone network: a page that takes seconds still gets its enter.
+    pendingEnterTimer = window.setTimeout(() => {
+      pendingEnter = null;
+      pendingEnterTimer = null;
+    }, 10_000);
+  }
+}
+
+export function takePendingEnter(): NavDirection | null {
+  // Read only: React may render the arriving page more than once. The pathname effect
+  // below clears it once the page is there.
+  return pendingEnter;
 }
 
 function resolveHref(anchor: HTMLAnchorElement): string | null {
   if (anchor.target && anchor.target !== '_self') return null;
-  if (anchor.hasAttribute('download')) return null;
-  if (anchor.dataset.noTransition === 'true') return null;
-
-  const hrefAttr = anchor.getAttribute('href');
-  if (!hrefAttr || hrefAttr.startsWith('#')) return null;
-  if (hrefAttr.startsWith('mailto:') || hrefAttr.startsWith('tel:')) return null;
-
-  let url: URL;
-  try {
-    url = new URL(anchor.href, window.location.origin);
-  } catch {
-    return null;
-  }
-  if (url.origin !== window.location.origin) return null;
-  if (url.pathname.startsWith('/api/')) return null;
-
+  if (anchor.hasAttribute('download') || anchor.dataset.noTransition === 'true') return null;
+  const attr = anchor.getAttribute('href');
+  if (!attr || attr.startsWith('#')) return null;
+  const url = new URL(anchor.href, window.location.origin);
+  if (url.origin !== window.location.origin || url.pathname.startsWith('/api/')) return null;
   return `${url.pathname}${url.search}${url.hash}`;
-}
-
-function waitForPath(toPath: string, timeoutMs = 4000): Promise<void> {
-  return new Promise((resolve) => {
-    const start = performance.now();
-    const tick = () => {
-      const now = normalizePath(window.location.pathname);
-      if (now === toPath || performance.now() - start > timeoutMs) {
-        resolve();
-        return;
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-}
-
-function coverVeil(plan: TransitionPlan): { from: Vars; to: Vars } {
-  if (prefersReducedMotion()) {
-    return {
-      from: { autoAlpha: 0 },
-      to: { autoAlpha: 1, duration: 0.12, ease: 'none' },
-    };
-  }
-  const rtl = document.documentElement.getAttribute('dir') === 'rtl';
-  const forward = plan.direction >= 0;
-  const fromX = (rtl ? 1 : -1) * (forward ? 36 : -36);
-  return {
-    from: { autoAlpha: 0, x: fromX, scale: 1.03 },
-    to: { autoAlpha: 1, x: 0, scale: 1, duration: 0.34, ease: 'power2.inOut' },
-  };
-}
-
-function revealVeil(plan: TransitionPlan): Vars {
-  if (prefersReducedMotion()) {
-    return { autoAlpha: 0, duration: 0.12, ease: 'none' };
-  }
-  const rtl = document.documentElement.getAttribute('dir') === 'rtl';
-  const forward = plan.direction >= 0;
-  const outX = (rtl ? 1 : -1) * (forward ? -24 : 24);
-  return {
-    autoAlpha: 0,
-    x: outX,
-    scale: 0.985,
-    duration: 0.42,
-    ease: 'power3.out',
-  };
 }
 
 export function MotionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const pathnameRef = useRef(pathname);
-  const busyRef = useRef(false);
-  const veilRef = useRef<HTMLDivElement>(null);
+  const pathRef = useRef(pathname);
+  const arrivedRef = useRef<(() => void) | null>(null);
+  const activeRef = useRef<Transition | null>(null);
+  // The newest thing the person asked for. An older navigation that has not started
+  // yet must not override a later tap or the back button.
+  const intentRef = useRef(0);
 
   useEffect(() => {
-    pathnameRef.current = pathname;
+    pathRef.current = pathname;
+    arrivedRef.current?.();
+    arrivedRef.current = null;
+    // Keep the direction only long enough for the new page to mount.
+    const id = window.setTimeout(() => {
+      setPendingEnter(null);
+    }, 50);
+    return () => window.clearTimeout(id);
   }, [pathname]);
-
-  useEffect(() => {
-    const veil = veilRef.current;
-    if (!veil) return;
-    gsap.set(veil, { autoAlpha: 0, x: 0, scale: 1 });
-  }, []);
 
   const navigate = useCallback(
     async (href: string, options?: NavigateOptions) => {
-      let to = href;
-      try {
-        if (!href.startsWith('/')) {
-          const u = new URL(href, window.location.origin);
-          to = `${u.pathname}${u.search}${u.hash}`;
-        }
-      } catch {
-        to = href;
-      }
+      const url = new URL(href, window.location.origin);
+      const to = `${url.pathname}${url.search}${url.hash}`;
+      const toPath = normalizePath(url.pathname);
+      const fromPath = normalizePath(pathRef.current);
+      const intent = ++intentRef.current;
+      const superseded = () => intent !== intentRef.current;
+      let gone = false;
+      const go = () => {
+        if (gone || superseded()) return;
+        gone = true;
+        const nav = options?.replace ? router.replace : router.push;
+        nav(to, { scroll: options?.scroll ?? true });
+      };
 
-      const toPath = normalizePath(to.split('?')[0] || to);
-      const fromPath = normalizePath(pathnameRef.current);
-
-      if (toPath === fromPath && !(to.includes('?') || to.includes('#'))) {
+      // Query or hash change on the same page: no transition.
+      if (toPath === fromPath) {
+        if (to !== `${window.location.pathname}${window.location.search}${window.location.hash}`) go();
         return;
       }
-      if (busyRef.current) return;
-      busyRef.current = true;
 
-      const plan = planTransition(fromPath, toPath);
-      setPendingTransition({ from: fromPath, to: toPath, plan, at: Date.now() });
+      const direction = navDirection(fromPath, toPath);
+      document.documentElement.dataset.nav = direction;
+      activeRef.current?.skipTransition();
 
-      const veil = veilRef.current;
-      // Bottom-nav / shell tab hops: no veil fade — content slides instead.
-      const useVeil = !isNavSwitch(plan);
+      const goPlain = () => {
+        setPendingEnter(direction);
+        go();
+      };
 
-      try {
-        if (veil && useVeil) {
-          const { from, to: toVars } = coverVeil(plan);
-          veil.dataset.active = 'true';
-          await new Promise<void>((resolve) => {
-            gsap.fromTo(veil, from, {
-              ...toVars,
-              overwrite: true,
-              onComplete: () => resolve(),
-            });
-          });
-        }
-
-        const nav = options?.replace ? router.replace.bind(router) : router.push.bind(router);
-        nav(to, { scroll: options?.scroll ?? true });
-        await waitForPath(toPath);
-        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-
-        if (veil && useVeil) {
-          await new Promise<void>((resolve) => {
-            gsap.to(veil, {
-              ...revealVeil(plan),
-              overwrite: true,
-              onComplete: () => {
-                gsap.set(veil, { autoAlpha: 0, x: 0, scale: 1, clearProps: 'transform' });
-                veil.dataset.active = 'false';
-                resolve();
-              },
-            });
-          });
-        }
-      } finally {
-        busyRef.current = false;
+      const doc = document as ViewTransitionDocument;
+      const crossingAdmin = fromPath.startsWith('/admin') !== toPath.startsWith('/admin');
+      if (!doc.startViewTransition || prefersReducedMotion() || document.visibilityState === 'hidden' || crossingAdmin) {
+        goPlain();
+        return;
       }
+
+      setPendingEnter(null);
+      let transition: Transition;
+      try {
+        transition = doc.startViewTransition(
+          () =>
+            new Promise<void>((resolve) => {
+              if (superseded()) return resolve();
+              let gaveUp = false;
+              const timer = window.setTimeout(() => {
+                gaveUp = true;
+                if (!superseded()) {
+                  arrivedRef.current = null;
+                  setPendingEnter(direction);
+                  transition.skipTransition();
+                }
+                resolve();
+              }, MAX_HOLD_MS);
+              arrivedRef.current = () => {
+                // One tick for the new page to paint its first state. The route's loading
+                // screen is not it: it has no sky to morph into, so wait it out (the timer
+                // above still gives up at MAX_HOLD_MS).
+                const settle = () => {
+                  if (gaveUp || superseded()) return resolve();
+                  if (document.querySelector('.ui-fullstate .ui-route-loader')) return void window.setTimeout(settle, 16);
+                  window.clearTimeout(timer);
+                  resolve();
+                };
+                window.setTimeout(settle, 16);
+              };
+              go();
+            }),
+        );
+      } catch {
+        goPlain();
+        return;
+      }
+      activeRef.current = transition;
+      const deadline = window.setTimeout(() => {
+        if (gone || superseded()) return;
+        transition.skipTransition();
+        goPlain();
+      }, CALLBACK_DEADLINE_MS);
+      // A skipped transition rejects these; that is expected.
+      transition.ready?.catch(ignore);
+      transition.updateCallbackDone?.catch(ignore);
+      await transition.finished.catch(ignore);
+      // Only a callback that has run clears the deadline's job (`gone`).
+      if (gone) window.clearTimeout(deadline);
+      if (activeRef.current === transition) activeRef.current = null;
     },
     [router],
   );
 
   useEffect(() => {
+    // No stopPropagation: a link's own onClick (closing a drawer, say) must still run.
     const onClick = (event: MouseEvent) => {
-      if (isModifiedClick(event) || event.defaultPrevented) return;
-      const target = event.target as Element | null;
-      // Ignore clicks inside theme modal — user must finish that first.
-      if (target?.closest?.('.theme-picker-backdrop')) return;
-
-      const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null;
-      if (!anchor?.href) return;
-
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      // A tap during a transition lands on <html>, not on what the person sees. Drop the
+      // animation and give the tap to the link under it. Links only: they are safe to repeat.
+      const running = activeRef.current;
+      if (running && event.target === document.documentElement) {
+        const { clientX, clientY } = event;
+        const page = pathRef.current;
+        running.skipTransition();
+        void running.finished.catch(ignore).then(() => {
+          // Not if the next page arrived meanwhile: the person did not tap on that one.
+          if (pathRef.current !== page) return;
+          document.elementFromPoint(clientX, clientY)?.closest<HTMLAnchorElement>('a[href]')?.click();
+        });
+        return;
+      }
+      const anchor = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!anchor) return;
       const href = resolveHref(anchor);
       if (!href) return;
-
-      const nextPath = normalizePath(href.split('?')[0] || href);
-      const currPath = normalizePath(pathnameRef.current);
-      if (nextPath === currPath && !href.includes('?')) return;
-
+      if (normalizePath(href) === normalizePath(pathRef.current) && !href.includes('?')) {
+        // Left to the router, but it still replaces whatever was on its way.
+        intentRef.current += 1;
+        return;
+      }
       event.preventDefault();
-      event.stopPropagation();
-      void navigate(href);
+      void navigate(href, {
+        replace: anchor.dataset.replace === 'true',
+        scroll: anchor.dataset.scroll !== 'false',
+      });
     };
-
+    const onPop = () => {
+      intentRef.current += 1;
+      activeRef.current?.skipTransition();
+      document.documentElement.dataset.nav = 'back';
+      setPendingEnter('back');
+    };
     document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
+    window.addEventListener('popstate', onPop);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('popstate', onPop);
+    };
   }, [navigate]);
 
   const value = useMemo<MotionContextValue>(
-    () => ({
-      navigate,
-      isTransitioning: () => busyRef.current,
-    }),
+    () => ({ navigate, isTransitioning: () => activeRef.current !== null }),
     [navigate],
   );
 
-  return (
-    <MotionContext.Provider value={value}>
-      {children}
-      <div
-        ref={veilRef}
-        data-page-transition-veil
-        data-active="false"
-        aria-hidden="true"
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 9999,
-          pointerEvents: 'none',
-          opacity: 0,
-          background:
-            'linear-gradient(165deg, var(--cream-50) 0%, var(--cream-100) 48%, color-mix(in srgb, var(--accent-600) 14%, var(--cream-50)) 100%)',
-          // will-change only while animating — set in cover/reveal tweens via gsap
-        }}
-      />
-    </MotionContext.Provider>
-  );
+  return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>;
 }
 
 export function useMotion(): MotionContextValue {
   const ctx = useContext(MotionContext);
-  if (!ctx) {
-    throw new Error('useMotion must be used within MotionProvider');
-  }
+  if (!ctx) throw new Error('useMotion must be used within MotionProvider');
   return ctx;
 }
 

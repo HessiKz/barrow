@@ -1,0 +1,361 @@
+/* Shared sign-in form: the login page, the courier login page and the login sheet. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.panel[data-presentation='modal'] {
+  padding-bottom: 16px;
+}
+
+/* The logo sits over the sky, below the bar, at the start edge (mockup 03). */
+.logo {
+  position: absolute;
+  top: 64px;
+  inset-inline-start: var(--gutter);
+  line-height: 0;
+  color: #fff;
+}
+
+/* Fixed-height title stack: both headings occupy one cell so switching cross-fades with zero layout shift. */
+.titleStack {
+  display: inline-grid;
+  align-items: center;
+  width: 100%;
+}
+
+.titleItem {
+  grid-area: 1 / 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.titleActive {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Fixed-box vehicle stage: outgoing vehicle rolls forward-left, incoming rolls in from the right. */
+.sceneStage {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 120px;
+  height: 88px;
+}
+
+.sceneItem {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  line-height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    opacity 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.sceneItem :global(.veh-wheel) {
+  transition: transform 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.sceneCustomer {
+  transform: translateX(-84px);
+}
+
+.sceneCustomer :global(.veh-wheel) {
+  transform: rotate(-220deg);
+}
+
+.sceneCourier {
+  transform: translateX(84px);
+}
+
+.sceneCourier :global(.veh-wheel) {
+  transform: rotate(220deg);
+}
+
+.sceneActive {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.sceneActive :global(.veh-wheel) {
+  transform: rotate(0deg);
+}
+
+/* Role segmented control: 52px high, sky-tint track, ink thumb sliding 220ms ease-out. */
+.roleSwitch {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 52px;
+  padding: 4px;
+  border-radius: var(--r-control);
+  background: var(--sky-tint);
+}
+
+.roleSwitchDisabled {
+  opacity: 0.6;
+}
+
+.roleThumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  right: 4px;
+  width: calc((100% - 8px) / 2);
+  border-radius: 11px;
+  background: var(--ink);
+  transform: translateX(calc(var(--i, 0) * -100%));
+  transition: transform 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  pointer-events: none;
+}
+
+.roleOption {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink);
+  font: 700 var(--fs-15)/1.4 var(--font-text);
+  text-align: center;
+  cursor: pointer;
+  transition: color 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.roleOptionActive {
+  color: #fff;
+  font-weight: 800;
+}
+
+.roleOption:disabled {
+  cursor: not-allowed;
+}
+
+.roleOption:focus-visible {
+  outline: 3px solid var(--sky);
+  outline-offset: -1px;
+}
+
+/* OTP cells (mockup 04): empty and filled cells are a pale fill only; the active cell gets the border and ring. */
+.panel :global(.ui-otp-cell) {
+  box-shadow: none;
+}
+
+.panel :global(.ui-otp-cell.is-active) {
+  background: #fff;
+  box-shadow: inset 0 0 0 2.5px var(--ink), 0 0 0 3px var(--sky);
+}
+
+.panel :global(.ui-otp.is-invalid .ui-otp-cell) {
+  background: var(--red-tint);
+  box-shadow: none;
+}
+
+/* Title sits under the logo, as in mockup 03. */
+.sky h1 {
+  margin-top: 108px;
+}
+
+/* Fixed box for the countdown, so the digits do not move as they change. */
+.countdown {
+  display: inline-block;
+  width: 3.6em;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.phoneEcho {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.skyAction {
+  margin-top: 16px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px var(--gutter) 0;
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.methodToggle {
+  align-self: center;
+}
+
+.timer {
+  margin: 0;
+  padding: 16px var(--gutter) 0;
+  text-align: center;
+  font-size: var(--fs-15);
+  color: var(--ink-2);
+}
+
+.centerRow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: var(--r-control);
+}
+
+.textButton:disabled {
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.textButton:focus-visible {
+  outline: 3px solid var(--sky);
+  outline-offset: 2px;
+}
+
+.resend {
+}
+
+.referral {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.referralNote {
+  margin: 0;
+  font-size: var(--fs-13);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.referralNote[data-tone='ok'] {
+  color: var(--green);
+}
+
+.referralNote[data-tone='bad'] {
+  color: var(--red);
+}
+
+/* Terms sit below the form with stable height across both roles so modal and page never jump. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px var(--gutter) 0;
+}
+
+.terms {
+  margin: 0;
+  font-size: var(--fs-13);
+  line-height: 1.8;
+  color: var(--ink-2);
+  text-align: center;
+  transition: opacity 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.termsHidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.terms a {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.refInput {
+  direction: ltr;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roleThumb,
+  .roleOption,
+  .titleItem,
+  .sceneItem,
+  .sceneItem :global(.veh-wheel),
+  .terms {
+    transition-duration: 1ms;
+  }
+  .sceneCustomer,
+  .sceneCourier,
+  .sceneCustomer :global(.veh-wheel),
+  .sceneCourier :global(.veh-wheel) {
+    transform: none;
+  }
+}
+
+/* The form arrives in order: switch, number, button. Phone and code are separate forms. */
+.form > * {
+  animation: rise 320ms var(--ease-out) backwards;
+}
+.form > :nth-child(2) { animation-delay: 50ms; }
+.form > :nth-child(3) { animation-delay: 100ms; }
+.form > :nth-child(n + 4) { animation-delay: 150ms; }
+.form > .error {
+  animation: shake 360ms var(--ease-out);
+}
+.logo svg {
+  transform-origin: 64% 57%;
+  animation: truck-set 760ms var(--ease-out) backwards;
+}
+
+/* Animation names are local to a module, so the shared ones are repeated here. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+@keyframes truck-set {
+  0% { opacity: 0; transform: translateX(46px) rotate(-30deg); }
+  45% { opacity: 1; transform: translateX(0) rotate(-30deg); }
+  72% { transform: rotate(6deg); }
+  88% { transform: rotate(-2deg); }
+}

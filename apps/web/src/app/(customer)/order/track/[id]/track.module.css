@@ -1,0 +1,157 @@
+.stage {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--sky);
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  inset-inline: var(--gutter);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.top > * {
+  pointer-events: auto;
+}
+
+.sheetBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  /* The sheet body already has the side gutter: no second one here. */
+  padding: 4px 0 24px;
+}
+
+.sheetBody > * {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.headCopy {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: var(--fs-26);
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.sub {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+}
+
+.courier {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.courierCopy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.courierCopy b {
+  font-size: var(--fs-17);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.courierCopy span {
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+}
+
+.courierActions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  flex: none;
+}
+
+.dot.isLive {
+  background: var(--green);
+}
+
+.notice {
+  display: grid;
+  gap: 12px;
+}
+
+.section {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fare {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.fare > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.fareWho {
+  color: var(--load-ink);
+  font-size: var(--fs-13);
+}
+
+.links {
+  display: grid;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    transition: none;
+  }
+}

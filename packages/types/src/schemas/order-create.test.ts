@@ -11,6 +11,8 @@ describe('orderCreateSchema', () => {
       destLng: 51.40,
       parcelDescription: 'یک جعبه کتاب',
       declaredWeightKg: 2.5,
+      recipientName: 'مریم رضایی',
+      recipientPhone: '09123456789',
     });
     expect(result.success).toBe(true);
   });

@@ -1,0 +1,94 @@
+.route {
+  position: relative;
+  min-width: 0;
+}
+.route::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 6px;
+  top: 34px;
+  bottom: 34px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  opacity: 0.5;
+}
+.drawn::before {
+  background: var(--blue);
+  opacity: 1;
+  transform-origin: top;
+  animation: draw 600ms var(--ease-enter) backwards;
+}
+@keyframes draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+.stop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--dur-press);
+}
+.stop:active {
+  transform: scale(0.99);
+}
+.stop + .stop {
+  border-top: 1px solid var(--line);
+}
+.glyph {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: 14px;
+}
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.label {
+  overflow: hidden;
+  font-weight: var(--fw-label);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.empty {
+  color: var(--ink-2);
+  font-weight: var(--fw-body);
+}
+.detail {
+  overflow: hidden;
+  font-size: var(--fs-13);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
+}
+.edit {
+  flex: none;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-label);
+  color: var(--blue);
+}
+.compact .stop {
+  min-height: 44px;
+  padding: 0;
+}
+.compact::before {
+  top: 28px;
+  bottom: 28px;
+}

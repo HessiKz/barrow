@@ -1,26 +1,165 @@
 'use client';
-import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
-import { CourierVehicleSettings } from '@/components/courier/CourierVehicleSettings';
-const tierLabel=(t:string)=>{switch(t){case'four_wheel':return'گاری';case'hand_cart':return'چرخ‌دستی';case'two_wheel':return'دوچرخه';default:return'پیاده'}};
-const tierIcon=(t:string)=>{switch(t){case'four_wheel':return<g key="g" fill="none" stroke="var(--accent-600)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="18" width="22" height="14" rx="2"/><line x1="12" y1="18" x2="12" y2="14"/><line x1="26" y1="18" x2="26" y2="14"/><line x1="8" y1="32" x2="4" y2="38"/><line x1="30" y1="32" x2="34" y2="38"/><circle cx="7" cy="39" r="3"/><circle cx="33" cy="39" r="3"/></g>;case'two_wheel':return<g fill="none" stroke="var(--accent-600)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="16" y="8" width="14" height="26" rx="2"/><line x1="14" y1="34" x2="40" y2="34"/><line x1="40" y1="34" x2="40" y2="38"/><line x1="16" y1="38" x2="16" y2="36"/><line x1="16" y1="36" x2="40" y2="36"/><circle cx="14" cy="40" r="3"/><circle cx="30" cy="40" r="3"/><path d="M16 12 L10 12 L10 22 L16 22"/></g>;default:return<g fill="none" stroke="var(--accent-600)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="24" cy="10" r="4"/><line x1="24" y1="14" x2="24" y2="28"/><line x1="24" y1="20" x2="14" y2="28"/><line x1="24" y1="20" x2="34" y2="28"/><line x1="24" y1="28" x2="18" y2="40"/><line x1="24" y1="28" x2="30" y2="40"/></g>}};
-export default function CourierProfile(){
-const router=useRouter();
-const{data:user}=useQuery({queryKey:['auth-me'],queryFn:async()=>(await fetch('/api/auth/me')).json()});
-const{data:courier}=useQuery({queryKey:['courier-profile'],queryFn:async()=>(await fetch('/api/courier/profile')).json()});
-const name=user?.fullName||'سفیر';
-const initials=user?.fullName?user.fullName.split(' ').map((s:string)=>s[0]).join(''):'پ';
-const phone=user?.phone||'—';
-const tier=courier?.tier||user?.courier?.tier||'two_wheel';
-const selfie=courier?.selfiePhotoUrl && courier.selfiePhotoUrl!=='draft'?courier.selfiePhotoUrl:null;
-const memberSince=user?.createdAt?new Date(user.createdAt).toLocaleDateString('fa-IR',{year:'numeric',month:'short'}):'—';
-const handleLogout=async()=>{await fetch('/api/auth/logout',{method:'POST'});router.push('/courier-login')};
-return(<>
-<div className="hdr"><button className="back" type="button" onClick={()=>window.history.back()}>‹</button><span className="hdr-title">پروفایل سفیر</span><Link href="/courier/settings"><div style={{marginInlineStart:'auto',color:'var(--ink-500)',cursor:'pointer'}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div></Link></div>
-<div className="profile-hdr"><div className="avatar" style={{width:64,height:64,fontSize:'1.25rem',background:'var(--accent-600)',color:'var(--cream-50)',overflow:'hidden'}}>{selfie?<img src={selfie} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:(initials||'پ')}</div><div style={{flex:1}}><div style={{fontWeight:800,color:'var(--ink-900)',fontSize:'0.95rem'}}>{name}</div><div style={{display:'flex',alignItems:'center',gap:6,marginTop:6}}><span className="tier-badge"><svg width="16" height="16" viewBox="0 0 48 48">{tierIcon(tier)}</svg> {tierLabel(tier)}</span><span className="badge-success">تأیید شد</span></div></div></div>
-<div className="metric-row" style={{borderBottom:'1px solid var(--cream-200)'}}><div className="metric"><div className="metric-val accent">—</div><div className="metric-label">سفرها</div></div><div className="metric"><div className="metric-val">—</div><div className="metric-label">امتیاز</div></div><div className="metric"><div className="metric-val" style={{fontSize:'0.95rem'}}>{memberSince}</div><div className="metric-label">عضو از</div></div></div>
-<div className="settings-section"><div className="settings-section-title">اطلاعات کاربری</div><div className="settings-row" style={{cursor:'default'}}><div className="settings-row-text">شماره موبایل <span style={{color:'var(--ink-500)',fontWeight:500,direction:'ltr'}}>· {phone?.length>=11?phone.slice(0,4)+'...'+phone.slice(-4):phone}</span></div></div><div className="settings-row" style={{cursor:'default'}}><div className="settings-row-text">کد ملی <span style={{color:'var(--ink-500)',fontWeight:500}}>· ××××××××۹۰</span></div></div></div>
-<div className="settings-section"><div className="settings-section-title">فعالیت</div><CourierVehicleSettings tier={tier} photoUrl={courier?.vehiclePhotoUrl} notes={courier?.vehicleNotes}/><div className="settings-row"><div className="settings-row-text">ساعات فعالیت</div><div style={{color:'var(--ink-500)',fontWeight:700,fontSize:'0.78rem',marginInlineEnd:6}}>بدون برنامه</div><div className="chev">‹</div></div><div className="settings-row"><div className="settings-row-text">وضعیت احراز هویت</div><span className="badge-success">تأیید شد</span></div></div>
-<div className="settings-section"><div className="settings-section-title">حساب</div><div className="settings-row"><Link href="/courier/settings" style={{flex:1,textDecoration:'none',color:'inherit',display:'flex',alignItems:'center'}}><div className="settings-row-text">ویرایش پروفایل</div><div className="chev" style={{marginInlineStart:'auto'}}>‹</div></Link></div><div className="settings-row" onClick={handleLogout}><div className="settings-row-text danger">خروج از حساب</div><div className="chev">‹</div></div></div>
-<style>{`.hdr{display:flex;align-items:center;padding:8px 20px 12px;border-bottom:1px solid var(--cream-200);gap:8px}.back{font-size:1.8rem;font-weight:600;color:var(--accent-600);cursor:pointer;line-height:1}.hdr-title{font-size:1rem;font-weight:800;color:var(--ink-900);flex:1}.profile-hdr{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--cream-200)}.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}.tier-badge{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:700;color:var(--accent-600)}.badge-success{display:inline-block;font-size:.65rem;font-weight:700;padding:3px 10px;border-radius:6px;background:rgba(74,124,89,0.14);color:var(--success)}.metric-row{display:flex;padding:14px 20px;gap:10px}.metric{flex:1;padding:12px 10px;background:var(--cream-100);border-radius:8px;border:1px solid var(--cream-200);text-align:center}.metric-val{font-size:1.25rem;font-weight:800;color:var(--ink-900);letter-spacing:-0.03em;font-variant-numeric:tabular-nums}.metric-val.accent{color:var(--accent-600)}.metric-label{font-size:.6rem;color:var(--ink-500);font-weight:600;margin-top:3px}.settings-section{padding:8px 20px 16px}.settings-section-title{font-size:.7rem;font-weight:700;color:var(--ink-500);letter-spacing:.08em;margin:12px 0 4px}.settings-row{display:flex;align-items:center;padding:14px 0;border-bottom:1px solid var(--cream-200);gap:10px;cursor:pointer}.settings-row:last-child{border-bottom:none}.settings-row-text{flex:1;font-size:.85rem;font-weight:600;color:var(--ink-900)}.settings-row-text.danger{color:var(--danger)}.chev{color:var(--ink-300);font-size:1.2rem}.tab-bar{position:sticky;bottom:0;left:0;right:0;height:64px;background:var(--cream-50);border-top:1px solid var(--cream-200);display:flex;z-index:10}.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;position:relative}.tab-icon svg{width:22px;height:22px;stroke:var(--ink-300);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}.tab-label{font-size:.62rem;font-weight:600;color:var(--ink-300)}.tab.active .tab-icon svg{stroke:var(--accent-600)}.tab.active .tab-label{color:var(--accent-600)}.tab.active::before{content:'';position:absolute;top:0;left:30%;right:30%;height:3px;background:var(--accent-600)}`}</style></>);}
+import { SkyField } from '@/components/ui/sky-field';
+import { ListRow, Surface } from '@/components/ui/surface';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { VehicleIcon } from '@/components/ui/vehicle-icon';
+import { DateText } from '@/components/ui/date-text';
+import { Button } from '@/components/ui/button';
+import { SkeletonPage } from '@/components/ui/skeleton';
+import { ErrorState } from '@/components/ui/states';
+import { ProfilePhotoButton } from '@/components/account/ProfilePhotoButton';
+import { useMe } from '@/lib/auth/me';
+import { logoutAndRefresh } from '@/lib/auth/session-sync';
+import { listVehicles, tierLabel } from '@/lib/courier/vehicles';
+import { persianDigits } from '@/lib/courier/jalali';
+import { COURIER_PROFILE_KEY, getCourierProfile, tierChoiceLabel, type CourierProfile } from '@/lib/courier/register-api';
+import { toast } from '@/components/ui/toast';
+import { BankIcon, LogoutIcon, PhoneIcon, RadarIcon, SettingsIcon, ShieldIcon, TruckIcon } from '@/components/icons/v2';
+import styles from './profile.module.css';
+
+const KYC_LINK: Record<string, string> = {
+  pending: '/courier/kyc/pending',
+  needs_in_person_review: '/courier/kyc/pending',
+  rejected: '/courier/kyc/rejected',
+};
+
+export default function CourierProfile() {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const me = useMe();
+  const profileQ = useQuery({ queryKey: COURIER_PROFILE_KEY, queryFn: getCourierProfile });
+  const vehiclesQ = useQuery({ queryKey: ['courier-vehicles'], queryFn: listVehicles });
+
+  const p = profileQ.data as CourierProfile | null | undefined;
+  const vehicles = vehiclesQ.data;
+  const active = vehicles?.find((v) => v.isActive);
+  const status = p?.kycStatus ?? me.data?.courier?.kycStatus;
+  const name = me.data?.fullName || p?.fullName || '';
+  const phone = me.data?.phone || p?.phone || '';
+
+  if (profileQ.isPending && !me.data) return <SkeletonPage />;
+  if (profileQ.error && !p) {
+    return <ErrorState error={profileQ.error} onRetry={() => void profileQ.refetch()} />;
+  }
+
+  const logout = async () => {
+    try {
+      await logoutAndRefresh(qc);
+      router.replace('/courier-login');
+    } catch {
+      toast.error('خروج انجام نشد. دوباره تلاش کنید.');
+    }
+  };
+
+  const vehicleSubtitle = vehiclesQ.isPending
+    ? 'در حال بارگذاری…'
+    : vehiclesQ.error
+      ? 'فهرست وسیله‌ها بارگذاری نشد'
+      : active
+        ? `${tierLabel(active.tier)} · ${persianDigits(vehicles?.length ?? 0)} وسیله در گاراژ`
+        : vehicles?.length
+          ? 'یکی از وسیله‌ها را فعال کنید'
+          : `فعالیت شما: ${tierChoiceLabel(p?.tier)}. وسیله‌ای ثبت کنید`;
+
+  return (
+    <>
+      <SkyField
+        tone="day"
+        height={176}
+        barTitle="حساب سفیر"
+        children={
+          <div className={styles.hero} aria-label="مشخصات">
+            <ProfilePhotoButton hasPhoto={Boolean(me.data?.hasAvatar || p?.selfiePhotoUrl)} name={name || 'سفیر'} />
+            <div className={styles.heroText}>
+              <b className="ui-display">{name || 'سفیر بارو'}</b>
+              <div className={styles.phone}>{persianDigits(phone)}</div>
+              <div className={styles.meta}>
+                <StatusBadge kind="kyc" status={status ?? undefined} />
+                {p?.totalTrips !== undefined ? <span>{persianDigits(p.totalTrips)} سفر</span> : null}
+              </div>
+            </div>
+          </div>
+        }
+      />
+
+      <div className={`${styles.body} ui-stagger`}>
+        <Surface tone="white" title="وسیله و فعالیت">
+          <ul>
+            <li>
+              <ListRow
+                href="/courier/vehicles"
+                leading={
+                  active ? (
+                    <VehicleIcon tier={active.tier} size={44} />
+                  ) : p?.tier ? (
+                    <VehicleIcon tier={p.tier} size={44} />
+                  ) : (
+                    <TruckIcon size={23} />
+                  )
+                }
+                title={active ? active.title : vehiclesQ.isPending ? 'وسیله' : 'وسیلهٔ فعال ندارید'}
+                subtitle={vehicleSubtitle}
+              />
+            </li>
+          </ul>
+        </Surface>
+
+        <Surface tone="white" title="احراز هویت">
+          <ul>
+            <li>
+              <ListRow
+                href={KYC_LINK[status ?? ''] ?? '/courier/register/kyc'}
+                icon={<ShieldIcon size={23} />}
+                title="وضعیت احراز هویت"
+                trailing={<StatusBadge kind="kyc" status={status ?? undefined} />}
+                subtitle={
+                  status === 'rejected'
+                    ? p?.rejectionReason || 'دلیلی ثبت نشده است'
+                    : status === 'approved'
+                      ? 'سفارش‌های فعالیت شما نمایش داده می‌شود'
+                      : undefined
+                }
+                wrap
+              />
+            </li>
+            {p?.createdAt ? (
+              <li>
+                <ListRow icon={<RadarIcon size={23} />} title="عضو از" subtitle={<DateText value={p.createdAt} mode="date" />} />
+              </li>
+            ) : null}
+          </ul>
+        </Surface>
+
+        <Surface tone="white" title="حساب و پرداخت">
+          <ul>
+            <li>
+              <ListRow href="/courier/settings/bank" icon={<BankIcon size={23} />} title="اطلاعات بانکی" subtitle="کارت و شبا برای واریز درآمد" />
+            </li>
+            <li>
+              <ListRow href="/courier/settings/phone" icon={<PhoneIcon size={23} />} title="تغییر شماره موبایل" subtitle="با درخواست به پشتیبانی" />
+            </li>
+            <li>
+              <ListRow href="/courier/settings" icon={<SettingsIcon size={23} />} title="تنظیمات" subtitle="رمز، اعلان‌ها، قوانین و پشتیبانی" />
+            </li>
+          </ul>
+        </Surface>
+
+        <div className={styles.logout}>
+          <ul>
+            <li>
+              <ListRow
+                danger
+                icon={<LogoutIcon size={23} />}
+                title="خروج از حساب"
+                onClick={() => void logout()}
+              />
+            </li>
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}

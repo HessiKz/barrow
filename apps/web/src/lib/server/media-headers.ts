@@ -20,6 +20,8 @@ export function playbackResponseHeaders(upstream: Headers, filename: string): He
     headers.set('Content-Type', inferred || 'application/octet-stream');
   }
   if (!headers.has('Accept-Ranges')) headers.set('Accept-Ranges', 'bytes');
-  headers.set('Cache-Control', 'private, max-age=3600');
+  // ID documents, faces and parcel photos: never kept by a browser or proxy.
+  headers.set('Cache-Control', 'private, no-store');
+  headers.set('X-Content-Type-Options', 'nosniff');
   return headers;
 }

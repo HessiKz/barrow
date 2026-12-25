@@ -1,112 +1,107 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { toPersianDigits } from '@barrow/types';
+import { apiFetch, errorMessage } from '@/lib/http/api';
+import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/field';
+import { toast } from '@/components/ui/toast';
+import styles from '@/components/account/account.module.css';
 
-export function PasswordCard({ hasPassword: hasPasswordProp }: { hasPassword?: boolean }) {
+const MIN_LENGTH = 8;
+
+/**
+ * Set or change the password used by password sign-in. Used by the sender,
+ * courier and admin settings, so the props stay as they are.
+ */
+export function PasswordCard({ hasPassword: hasPasswordProp, onSaved }: { hasPassword?: boolean; onSaved?: () => void }) {
   const [hasPassword, setHasPassword] = useState(!!hasPasswordProp);
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
-  const [ok, setOk] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     setHasPassword(!!hasPasswordProp);
   }, [hasPasswordProp]);
 
-  const handleSave = async () => {
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
     setError('');
-    setOk('');
-    if (password.length < 8) {
-      setError('رمز عبور باید حداقل ۸ کاراکتر باشد');
+    if (password.length < MIN_LENGTH) {
+      setError(`رمز عبور باید حداقل ${toPersianDigits(MIN_LENGTH)} کاراکتر باشد.`);
       return;
     }
     if (password !== confirm) {
-      setError('تکرار رمز با رمز جدید یکی نیست');
+      setError('تکرار رمز با رمز جدید یکی نیست.');
       return;
     }
     if (hasPassword && !currentPassword) {
-      setError('رمز فعلی را وارد کنید');
+      setError('رمز فعلی را وارد کنید.');
       return;
     }
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/password', {
+      await apiFetch('/api/auth/password', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          password,
-          ...(hasPassword ? { currentPassword } : {}),
-        }),
+        json: { password, ...(hasPassword ? { currentPassword } : {}) },
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error ?? 'ذخیره رمز ناموفق بود');
-        return;
-      }
       setHasPassword(true);
       setCurrentPassword('');
       setPassword('');
       setConfirm('');
-      setOk('رمز عبور ذخیره شد. از این به بعد می‌توانید بدون پیامک وارد شوید.');
-    } catch {
-      setError('ارتباط با سرور برقرار نشد');
+      toast.success('رمز عبور ذخیره شد');
+      onSaved?.();
+    } catch (cause) {
+      setError(errorMessage(cause));
     } finally {
       setLoading(false);
     }
   };
 
+  const mismatch = confirm.length > 0 && password !== confirm;
+
   return (
-    <div className="bx-panel" style={{ marginBottom: 16 }}>
-      <div style={{ fontWeight: 800, color: 'var(--ink-900)', marginBottom: 6 }}>
-        {hasPassword ? 'تغییر رمز عبور' : 'تنظیم رمز عبور'}
-      </div>
-      <p style={{ fontSize: '0.78rem', color: 'var(--ink-500)', marginBottom: 12, lineHeight: 1.7 }}>
-        با داشتن رمز می‌توانید از صفحه ورود، بدون کد پیامک وارد شوید. ورود با پیامک همچنان فعال است.
+    <form className={styles.stack} onSubmit={handleSave} noValidate>
+      <p className={styles.help}>
+        با رمز عبور می‌توانید بدون کد پیامکی وارد شوید. ورود با پیامک همچنان فعال است.
       </p>
-      {error ? <div className="bx-auth-error">{error}</div> : null}
-      {ok ? <div className="bx-auth-ok">{ok}</div> : null}
       {hasPassword ? (
-        <>
-          <label className="bx-auth-label" htmlFor="pw-current">
-            رمز فعلی
-          </label>
-          <input
-            id="pw-current"
-            className="bx-auth-input"
+        <Field label="رمز فعلی">
+          <Input
             type="password"
             autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
           />
-        </>
+        </Field>
       ) : null}
-      <label className="bx-auth-label" htmlFor="pw-new" style={{ marginTop: 12 }}>
-        رمز جدید
-      </label>
-      <input
-        id="pw-new"
-        className="bx-auth-input"
-        type="password"
-        autoComplete="new-password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <label className="bx-auth-label" htmlFor="pw-confirm" style={{ marginTop: 12 }}>
-        تکرار رمز جدید
-      </label>
-      <input
-        id="pw-confirm"
-        className="bx-auth-input"
-        type="password"
-        autoComplete="new-password"
-        value={confirm}
-        onChange={(e) => setConfirm(e.target.value)}
-      />
-      <button type="button" className="bx-auth-cta" onClick={handleSave} disabled={loading} style={{ marginTop: 14 }}>
-        {loading ? 'در حال ذخیره…' : hasPassword ? 'به‌روزرسانی رمز' : 'ذخیره رمز'}
-      </button>
-    </div>
+      <Field label={hasPassword ? 'رمز جدید' : 'رمز عبور'} hint={`حداقل ${toPersianDigits(MIN_LENGTH)} کاراکتر`}>
+        <Input
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </Field>
+      <Field label="تکرار رمز جدید" error={mismatch ? 'با رمز بالا یکی نیست.' : undefined}>
+        <Input
+          type="password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+        />
+      </Field>
+      {error ? (
+        <p className={styles.formError} role="alert">
+          {error}
+        </p>
+      ) : null}
+      <Button type="submit" variant="secondary" block loading={loading}>
+        {hasPassword ? 'به‌روزرسانی رمز' : 'ذخیره رمز'}
+      </Button>
+    </form>
   );
 }

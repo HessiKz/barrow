@@ -1,5 +1,7 @@
 # Plan: Snapp-like Map Redesign (Barrow)
 
+> History. This plan was written when Neshan supplied search and routing. The map service is now OpenStreetMap (tiles, search and routing through our own API).
+
 Goal: make the in-app map read like Snapp — quiet basemap, bold dual-stroke route, simple pins, camera framed for the sheet, optional traffic coloring on the active path.
 
 Scope first: courier order detail + shared `Map` (order create / track inherit automatically).

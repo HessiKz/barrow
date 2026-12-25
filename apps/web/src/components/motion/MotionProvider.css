@@ -1,0 +1,7 @@
+/*
+ * While a view transition animates, its snapshot layer sits over the page. Without
+ * this a tap during the animation is lost.
+ */
+::view-transition {
+  pointer-events: none;
+}

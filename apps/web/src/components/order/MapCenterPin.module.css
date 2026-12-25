@@ -1,0 +1,145 @@
+/* The tip of the head (y=80 of 80) sits exactly on the centre of the map. */
+.pin {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  z-index: 15;
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Drop transition (resting): 260ms with one small overshoot. The first drop is the head animation below. */
+.head {
+  display: grid;
+  justify-items: center;
+  transform: translateY(0);
+  transition: transform 260ms cubic-bezier(0.34, 1.45, 0.64, 1);
+  will-change: transform;
+}
+
+.head svg {
+  display: block;
+}
+
+/* The pin drops in once the map is there, and again for the next point (origin, then destination). */
+.head {
+  transform-origin: 50% 100%;
+  animation: pin-land 520ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+/* A ripple on the ground at every landing: the animation restarts when the pin is put down. */
+.burst {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  width: 56px;
+  height: 24px;
+  margin-left: -28px;
+  border: 3px solid var(--blue, #0b6fae);
+  border-radius: 50%;
+  opacity: 0;
+}
+.pin[data-lifted='false'] .burst {
+  animation: pin-burst 620ms 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+:global(:root:has(.bx-map-skel)) .head,
+:global(:root:has(.bx-map-skel)) .burst {
+  animation: none !important;
+}
+@keyframes pin-land {
+  0% { opacity: 0; transform: translateY(-46px); }
+  55% { opacity: 1; transform: translateY(0) scale(1.08, 0.9); }
+  78% { transform: translateY(-5px) scale(0.98, 1.03); }
+}
+@keyframes pin-burst {
+  from { opacity: 0.75; transform: scale(0.2); }
+  to { opacity: 0; transform: scale(1.35); }
+}
+
+/* Ground shadow anchored at the tip. */
+.shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 14px;
+  height: 6px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--ink, #0b2b45);
+  opacity: 0.28;
+  transform: scale(1);
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.45, 0.64, 1),
+    opacity 220ms ease-out;
+  will-change: transform, opacity;
+}
+
+/* Small precision target ring at the exact map centre while the pin is lifted. */
+.ring {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--ink, #0b2b45);
+  background: #fff;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  transform: scale(0.55);
+  transition:
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 160ms ease-out;
+  will-change: transform, opacity;
+}
+
+/* Lifted state: driven either by data-lifted="true" (zero React re-render) or .moving. */
+.pin[data-lifted='true'] .head,
+.moving .head {
+  transform: translateY(-10px);
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pin[data-lifted='true'] .shadow,
+.moving .shadow {
+  transform: scale(0.55);
+  opacity: 0.14;
+  transition:
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 140ms ease-out;
+}
+
+.pin[data-lifted='true'] .ring,
+.moving .ring {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 140ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .head,
+  .shadow,
+  .ring {
+    transition-property: opacity;
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
+  .pin[data-lifted='true'] .head,
+  .moving .head {
+    transform: translateY(0);
+    opacity: 0.85;
+  }
+  .pin[data-lifted='true'] .shadow,
+  .moving .shadow {
+    transform: scale(1);
+    opacity: 0.16;
+  }
+  .pin[data-lifted='true'] .ring,
+  .moving .ring {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

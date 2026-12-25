@@ -1,0 +1,124 @@
+.skeleton {
+  height: 360px;
+  border-radius: var(--r-surface);
+  background: var(--surface-2);
+}
+
+.dots {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dot {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: var(--fw-label);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background var(--dur-small) var(--ease-enter), border-color var(--dur-small) var(--ease-enter);
+}
+
+.dot:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.dotOn {
+  border-color: var(--blue);
+  color: var(--blue-deep);
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+
+.dotDone {
+  background: var(--green-tint);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.preview {
+  min-height: 220px;
+  border-radius: var(--r-surface);
+  background: var(--surface-2);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.media {
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  display: block;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+  padding: 24px;
+}
+
+.uploading {
+  width: 100%;
+  padding: 24px 16px;
+}
+
+.rowBtns {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-weight: var(--fw-label);
+  font-size: var(--fs-15);
+}
+
+.linkBtn {
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--blue);
+  font: inherit;
+  font-weight: var(--fw-label);
+  cursor: pointer;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.footerRow {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.footerRow > :global(.ui-btn--block),
+.footerRow > :global(.ui-btn:not(:first-child)) {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot { transition: none; }
+}

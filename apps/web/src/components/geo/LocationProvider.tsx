@@ -2,6 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { MapPinOff } from 'lucide-react';
+import { Button, LinkButton } from '@/components/ui/button';
+import { useModal } from '@/lib/ui/use-modal';
+import { isCourierPath, shouldAskLocation } from '@/lib/geo/location-gate';
 import {
   geoSupported,
   requestPosition,
@@ -9,6 +13,7 @@ import {
   type GeoCoords,
   type GeoStatus,
 } from '@/lib/geo/location';
+import styles from './LocationProvider.module.css';
 
 type LocationContextValue = {
   status: GeoStatus;
@@ -30,7 +35,20 @@ export function useOptionalLocation() {
   return useContext(LocationContext);
 }
 
-export function LocationProvider({ children }: { children: React.ReactNode }) {
+/**
+ * `enabled` gives the screens below access to the position; `required` also asks
+ * for it on arrival and blocks the screen without it. Both can change without
+ * remounting what is below.
+ */
+export function LocationProvider({
+  children,
+  enabled = true,
+  required = true,
+}: {
+  children: React.ReactNode;
+  enabled?: boolean;
+  required?: boolean;
+}) {
   const [status, setStatus] = useState<GeoStatus>('idle');
   const [coords, setCoords] = useState<GeoCoords | null>(null);
   const asked = useRef(false);
@@ -53,13 +71,13 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (asked.current) return;
+    if (!required || asked.current) return;
     asked.current = true;
     void request();
-  }, [request]);
+  }, [required, request]);
 
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !navigator.permissions?.query) return;
+    if (!enabled || typeof navigator === 'undefined' || !navigator.permissions?.query) return;
     let perm: PermissionStatus | undefined;
     void navigator.permissions
       .query({ name: 'geolocation' })
@@ -74,65 +92,65 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     return () => {
       if (perm) perm.onchange = null;
     };
-  }, [request]);
+  }, [enabled, request]);
 
   const value = useMemo(() => ({ status, coords, request }), [status, coords, request]);
 
-  const blocking = status === 'denied' || status === 'unavailable';
+  const blocking = required && (status === 'denied' || status === 'unavailable');
 
   return (
-    <LocationContext.Provider value={value}>
+    <LocationContext.Provider value={enabled ? value : null}>
       {children}
-      {blocking ? (
-        <div className="bx-geo-ov" role="dialog" aria-modal="true" aria-labelledby="bx-geo-title">
-          <div className="bx-geo-card">
-            <div className="bx-geo-kicker">موقعیت مکانی</div>
-            <h2 id="bx-geo-title">دسترسی به موقعیت لازم است</h2>
-            <p>
-              {status === 'unavailable'
-                ? 'مرورگر شما موقعیت مکانی را پشتیبانی نمی‌کند. بارو برای نمایش نقشه و سفیر نزدیک به موقعیت شما نیاز دارد.'
-                : 'بدون موقعیت، نقشه و سفارش کار نمی‌کند. لطفاً دسترسی موقعیت را در مرورگر فعال کنید و دوباره تلاش کنید.'}
-            </p>
-            <button type="button" className="bx-geo-cta" onClick={() => void request()}>
-              درخواست دوباره دسترسی
-            </button>
-          </div>
-          <style>{geoCss}</style>
-        </div>
-      ) : null}
+      {blocking ? <LocationBlocked status={status} onRetry={() => void request()} /> : null}
     </LocationContext.Provider>
   );
 }
 
-/** Ask for GPS on every public surface; skip admin (ops console). */
-export function AppLocationGate({ children }: { children: React.ReactNode }) {
-  const path = usePathname() || '';
-  if (path.startsWith('/admin')) return children;
-  return <LocationProvider>{children}</LocationProvider>;
+/** Couriers cannot work without GPS, so this covers the page until they allow it. */
+function LocationBlocked({ status, onRetry }: { status: GeoStatus; onRetry: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Escape cannot dismiss it: there is nothing usable behind.
+  useModal(ref, true, () => undefined);
+  const unavailable = status === 'unavailable';
+  return (
+    <div className={styles.overlay}>
+      <div
+        ref={ref}
+        tabIndex={-1}
+        className={styles.card}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="geo-title"
+        aria-describedby="geo-text"
+      >
+        <span className={styles.icon} aria-hidden="true">
+          <MapPinOff size={28} />
+        </span>
+        {/* Focus starts on the heading, so no ring sits on a button at load. */}
+        <h2 id="geo-title" tabIndex={-1} data-autofocus>{unavailable ? 'موقعیت شما پیدا نشد' : 'دسترسی موقعیت بسته است'}</h2>
+        <p id="geo-text">
+          {unavailable
+            ? 'GPS گوشی را روشن کنید و به فضای باز بروید، بعد دوباره امتحان کنید.'
+            : 'فرستنده مسیر شما را زنده می‌بیند. از نشان قفل کنار نشانی صفحه، «موقعیت مکانی» را مجاز کنید.'}
+        </p>
+        <Button size="lg" block onClick={onRetry}>
+          بررسی دوباره
+        </Button>
+        <LinkButton href="/dashboard" variant="ghost" block>
+          رفتن به بخش فرستنده
+        </LinkButton>
+      </div>
+    </div>
+  );
 }
 
-const geoCss = `
-  .bx-geo-ov {
-    position: fixed; inset: 0; z-index: 120;
-    background: color-mix(in srgb, #12354d 48%, transparent);
-    backdrop-filter: blur(8px);
-    display: grid; place-items: center; padding: 20px;
-  }
-  .bx-geo-card {
-    width: min(380px, 100%);
-    background: var(--cream-50);
-    border-radius: 22px;
-    padding: 22px 18px 18px;
-    border: 1px solid var(--cream-200);
-    text-align: center;
-    font-family: Vazirmatn, sans-serif;
-  }
-  .bx-geo-kicker { font-size: .68rem; font-weight: 800; color: var(--accent-600); letter-spacing: .04em; }
-  .bx-geo-card h2 { margin: 8px 0 10px; font-size: 1.12rem; color: var(--ink-900); }
-  .bx-geo-card p { margin: 0 0 16px; font-size: .82rem; line-height: 1.7; color: var(--ink-500); }
-  .bx-geo-cta {
-    width: 100%; border: none; border-radius: 14px; padding: 12px;
-    background: var(--accent-600); color: var(--cream-50);
-    font-family: inherit; font-weight: 800; font-size: .88rem; cursor: pointer;
-  }
-`;
+/** GPS is required for couriers only. Senders pick addresses on the map. */
+export function AppLocationGate({ children }: { children: React.ReactNode }) {
+  const path = usePathname() || '';
+  // One provider for every screen, so moving between them never remounts the page.
+  return (
+    <LocationProvider enabled={isCourierPath(path)} required={shouldAskLocation(path)}>
+      {children}
+    </LocationProvider>
+  );
+}

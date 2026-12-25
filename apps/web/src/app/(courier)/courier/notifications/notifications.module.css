@@ -1,0 +1,27 @@
+.body {
+  padding: 16px var(--gutter) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.time {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.dot {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sky);
+}

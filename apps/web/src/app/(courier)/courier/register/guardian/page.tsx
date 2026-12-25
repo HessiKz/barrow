@@ -1,283 +1,320 @@
 'use client';
 
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
-import { useEffect, useState } from 'react';
-import {
-  CourierRegisterStepper,
-  courierRegShellCss,
-} from '@/components/courier/CourierRegisterShell';
-import { CaptureStudio } from '@/components/courier/CaptureStudio';
-import {
-  loadCourierKycDraft,
-  saveCourierKycDraft,
-} from '@/lib/courier/kyc-draft';
+import { apiFetch, isApiError, errorMessage } from '@/lib/http/api';
+import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/field';
+import { PhoneInput } from '@/components/ui/PhoneInput';
+import { OtpInput } from '@/components/ui/OtpInput';
+import { SuccessCheck } from '@/components/ui/success-check';
+import { useMe } from '@/lib/auth/me';
+import { CaptureStudio, type CaptureStep } from '@/components/courier/CaptureStudio';
+import { UploadMeter } from '@/components/courier/UploadMeter';
+import { RegisterScreen, StepNotice, WhyNote, type RegisterStepKey } from '@/components/courier/CourierRegisterShell';
+import { loadCourierKycDraft, loadGuardianDraft, saveCourierKycDraft, saveGuardianDraft } from '@/lib/courier/kyc-draft';
 import { extensionForBlob, kycErrorFa, uploadGuardianLetter } from '@/lib/courier/kyc-media';
+import { guardianPhoneError, normalizeMobile } from '@/lib/courier/kyc-rules';
+import { isValidIranianNationalId } from '@/lib/courier/kyc-draft';
+import { latinDigits, persianDigits } from '@/lib/courier/jalali';
+import { COURIER_PROFILE_KEY, getCourierProfile } from '@/lib/courier/register-api';
+import styles from './guardian.module.css';
+
+const STEPS: RegisterStepKey[] = ['identity', 'guardian', 'documents', 'terms'];
+/** The server accepts a verified guardian code for 30 minutes. */
+const OTP_VALID_MS = 30 * 60 * 1000;
+const RESEND_AFTER_S = 60;
+
+const LETTER_STEP: CaptureStep = {
+  id: 'guardian_letter',
+  title: 'رضایت‌نامهٔ امضاشده',
+  reason: 'اگر رضایت‌نامهٔ امضاشدهٔ ولی یا سرپرست را دارید، عکس آن را بگیرید. بررسی‌کننده آن را همراه پرونده می‌بیند.',
+  hint: 'برگه را داخل کادر مستطیلی قرار دهید. متن باید خوانا باشد.',
+  shape: 'rect',
+  facing: 'environment',
+};
 
 export default function CourierGuardianStep() {
   const router = useRouter();
+  const me = useMe();
+  const profileQ = useQuery({ queryKey: COURIER_PROFILE_KEY, queryFn: getCourierProfile });
+  const [ready, setReady] = useState(false);
   const [fullName, setFullName] = useState('');
   const [nationalId, setNationalId] = useState('');
   const [mobile, setMobile] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(false);
+  const [code, setCode] = useState('');
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  const [verifiedAt, setVerifiedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [letterUrl, setLetterUrl] = useState<string | undefined>();
-  const [letterName, setLetterName] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [letterBlob, setLetterBlob] = useState<Blob | null>(null);
+  const [letterPct, setLetterPct] = useState(0);
+  const [letterErr, setLetterErr] = useState('');
   const [uploading, setUploading] = useState(false);
   const [studio, setStudio] = useState(false);
+  const [busy, setBusy] = useState<'' | 'send' | 'verify'>('');
+  const [error, setError] = useState('');
+  const [touched, setTouched] = useState(false);
 
+  const profile = profileQ.data;
   useEffect(() => {
+    if (!profileQ.isSuccess || ready) return;
     const draft = loadCourierKycDraft();
-    if (!draft?.fullName || !draft?.birthDate) {
+    if (!(draft?.fullName || profile?.fullName) || !(draft?.birthDate || profile?.birthDate)) {
       router.replace('/courier/register/kyc');
       return;
     }
-    if (draft.guardian) {
-      setFullName(draft.guardian.guardianFullName || '');
-      setNationalId(draft.guardian.guardianNationalId || '');
-      setMobile(draft.guardian.guardianMobile || '');
-      setOtpVerified(draft.guardian.otpVerified);
-      setLetterUrl(draft.guardian.letterUrl);
-      setLetterName(draft.guardian.letterUrl ? 'رضایت‌نامه آپلود شده' : '');
-      if (draft.guardian.otpVerified) setOtpSent(true);
+    const g = draft?.guardian ?? loadGuardianDraft(profile?.phone);
+    setFullName(g?.guardianFullName ?? '');
+    setNationalId(g?.guardianNationalId ?? '');
+    setMobile(g?.guardianMobile ?? '');
+    if (g?.otpVerified) {
+      // No timestamp means it cannot be trusted any more: ask for a new code.
+      setVerifiedAt(g.otpVerifiedAt ?? 0);
     }
-  }, [router]);
+    setLetterUrl(g?.letterUrl);
+    setReady(true);
+  }, [router, profileQ.isSuccess, profile, ready]);
 
-  const sendOtp = async () => {
-    if (!/^09\d{9}$/.test(mobile)) {
-      setError('شماره موبایل ولی یا سرپرست را صحیح وارد کنید');
+  // Keep what is typed, so leaving and coming back loses nothing.
+  useEffect(() => {
+    if (!ready || (!fullName && !mobile && !nationalId)) return;
+    const guardian = {
+      guardianFullName: fullName,
+      guardianNationalId: nationalId || undefined,
+      guardianMobile: mobile,
+      otpVerified: verifiedAt !== null,
+      otpVerifiedAt: verifiedAt ?? undefined,
+      letterUrl,
+    };
+    saveCourierKycDraft({ guardian });
+    if (profile?.phone) saveGuardianDraft(profile.phone, guardian);
+  }, [ready, fullName, nationalId, mobile, verifiedAt, letterUrl, profile?.phone]);
+
+  // Ticks the resend countdown and the 30-minute window.
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const verifiedExpired = verifiedAt !== null && now - verifiedAt > OTP_VALID_MS;
+  const verified = verifiedAt !== null && !verifiedExpired;
+  const resendIn = sentAt ? Math.max(0, RESEND_AFTER_S - Math.floor((now - sentAt) / 1000)) : 0;
+  const mobileError = touched || mobile.length === 11 ? guardianPhoneError(mobile, me.data?.phone) : null;
+  const nameError = touched && fullName.trim().length < 3 ? 'نام ولی یا سرپرست را کامل وارد کنید' : '';
+  const nidDigits = latinDigits(nationalId).replace(/\D/g, '');
+  const nidError = nidDigits && !isValidIranianNationalId(nidDigits) ? 'کد ملی سرپرست درست نیست' : '';
+
+  const sendCode = async () => {
+    setError('');
+    const normalized = normalizeMobile(mobile);
+    if (!normalized || guardianPhoneError(mobile, me.data?.phone)) {
+      setTouched(true);
       return;
     }
-    setError('');
-    setLoading(true);
+    setBusy('send');
     try {
-      const res = await fetch('/api/otp/request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: mobile, purpose: 'guardian_consent', role: 'courier' }),
+      await apiFetch('/api/otp/request', {
+        json: { phone: normalized, purpose: 'guardian_consent', role: 'courier' },
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? 'ارسال کد ناموفق بود');
-        return;
-      }
-      setOtpSent(true);
-    } catch {
-      setError('ارتباط با سرور برقرار نشد');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const verifyOtp = async () => {
-    if (otp.trim().length < 4) {
-      setError('کد تایید را وارد کنید');
-      return;
-    }
-    setError('');
-    setLoading(true);
-    try {
-      const res = await fetch('/api/otp/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: mobile, code: otp.trim(), purpose: 'guardian_consent', role: 'courier' }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? 'کد تایید نادرست است');
-        return;
-      }
-      setOtpVerified(true);
-    } catch {
-      setError('ارتباط با سرور برقرار نشد');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const uploadLetterBlob = async (blob: Blob) => {
-    setError('');
-    setUploading(true);
-    try {
-      const { url } = await uploadGuardianLetter(blob, `guardian_letter.${extensionForBlob(blob)}`);
-      setLetterUrl(url);
-      setLetterName('رضایت‌نامه ثبت شد');
+      setSentAt(Date.now());
+      setCode('');
+      setVerifiedAt(null);
     } catch (e) {
-      setError(kycErrorFa(e));
+      if (isApiError(e) && e.code === 'sms_busy') setError('پیامک‌ها برای امروز زیاد شده است. کمی بعد دوباره امتحان کنید.');
+      else setError(errorMessage(e));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const verifyCode = async (value: string) => {
+    const normalized = normalizeMobile(mobile);
+    if (!normalized || value.length < 6) return;
+    setError('');
+    setBusy('verify');
+    try {
+      await apiFetch('/api/otp/verify', {
+        json: { phone: normalized, code: value, purpose: 'guardian_consent', role: 'courier' },
+      });
+      setVerifiedAt(Date.now());
+    } catch (e) {
+      setCode('');
+      setError(isApiError(e) && e.status === 401 ? 'کد نادرست است. دوباره وارد کنید.' : errorMessage(e));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const uploadLetter = async (blob: Blob) => {
+    setLetterErr('');
+    setLetterBlob(blob);
+    setUploading(true);
+    setLetterPct(0);
+    try {
+      const { url } = await uploadGuardianLetter(blob, `guardian_letter.${extensionForBlob(blob)}`, setLetterPct);
+      setLetterUrl(url);
+      setLetterPct(100);
+    } catch (e) {
+      setLetterErr(kycErrorFa(e));
     } finally {
       setUploading(false);
     }
   };
 
-  const continueNext = () => {
-    if (!fullName.trim() || fullName.trim().length < 3) {
-      setError('نام ولی یا سرپرست را کامل وارد کنید');
-      return;
-    }
-    if (!otpVerified) {
-      setError('تایید شماره موبایل ولی یا سرپرست الزامی است');
+  const canContinue = !nameError && fullName.trim().length >= 3 && !mobileError && verified && !nidError && !uploading;
+
+  const next = () => {
+    setTouched(true);
+    if (!canContinue) {
+      if (!verified) setError('کد تأیید موبایل سرپرست را وارد کنید');
       return;
     }
     saveCourierKycDraft({
       guardian: {
         guardianFullName: fullName.trim(),
-        guardianNationalId: nationalId.trim() || undefined,
-        guardianMobile: mobile,
+        guardianNationalId: nidDigits || undefined,
+        guardianMobile: normalizeMobile(mobile) ?? mobile,
         otpVerified: true,
+        otpVerifiedAt: verifiedAt ?? Date.now(),
         letterUrl,
       },
     });
     router.push('/courier/register/documents');
   };
 
+  if (!ready) {
+    return (
+      <RegisterScreen title="تأیید سرپرست" steps={STEPS} current="guardian" backHref="/courier/register/kyc">
+        <div className={styles.skeleton} aria-hidden="true" />
+      </RegisterScreen>
+    );
+  }
+
   return (
-    <main className="bx-creg" dir="rtl">
-      <header className="bx-creg-top">
-        <button type="button" className="bx-creg-back" onClick={() => router.push('/courier/register/kyc')} aria-label="بازگشت">
-          ‹
-        </button>
-        <span>تایید ولی / سرپرست</span>
-        <span style={{ width: 36 }} />
-      </header>
+    <RegisterScreen
+      title="تأیید ولی یا سرپرست"
+      lead="شما بین ۱۵ تا ۱۷ سال دارید. برای ثبت‌نام، یکی از ولی‌ها یا سرپرستان قانونی شما باید تأیید کند."
+      steps={STEPS}
+      current="guardian"
+      backHref="/courier/register/kyc"
+      footer={
+        <Button size="lg" block onClick={next} disabled={uploading || busy !== ''}>
+          ادامه به مدارک
+        </Button>
+      }
+    >
+      {error ? <StepNotice>{error}</StepNotice> : null}
+      {verifiedExpired ? (
+        <StepNotice tone="info">کد تأیید سرپرست بیش از ۳۰ دقیقه پیش بود. برای ادامه دوباره کد بگیرید.</StepNotice>
+      ) : null}
 
-      <div className="bx-creg-body">
-        <span className="bx-creg-kicker">تایید سرپرست برای زیر ۱۸ سال</span>
-        <CourierRegisterStepper current={2} />
+      <Field label="نام و نام خانوادگی ولی یا سرپرست" error={nameError || undefined}>
+        <Input value={fullName} autoComplete="off" maxLength={100} onChange={(e) => setFullName(e.target.value)} />
+      </Field>
 
-        <h1 className="bx-creg-title">رضایت ولی یا سرپرست</h1>
-        <p className="bx-creg-lead">
-          طبق سیاست بارو، سفیران ۱۵ تا ۱۷ سال باید با تایید یک والد یا سرپرست ثبت‌نام کنند. کد تایید به موبایل سرپرست ارسال می‌شود.
-        </p>
-
-        {error ? <div className="bx-auth-error">{error}</div> : null}
-
-        <label className="bx-auth-label" htmlFor="g-name">نام و نام خانوادگی ولی/سرپرست</label>
-        <input
-          id="g-name"
-          className="bx-auth-input"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          placeholder="مثال: علی کریمی (پدر)"
-        />
-
-        <label className="bx-auth-label" htmlFor="g-nid" style={{ marginTop: 16 }}>
-          کد ملی سرپرست (اختیاری)
-        </label>
-        <input
-          id="g-nid"
-          className="bx-auth-input"
-          value={nationalId}
-          onChange={(e) => setNationalId(e.target.value.replace(/[^0-9]/g, '').slice(0, 10))}
-          placeholder="۱۰ رقم"
+      <Field label="کد ملی ولی یا سرپرست" optional error={nidError || undefined} hint="اگر وارد کنید، با کد ملی او تطبیق داده می‌شود.">
+        <Input
+          value={persianDigits(nidDigits)}
           inputMode="numeric"
-          style={{ direction: 'ltr', textAlign: 'left' }}
+          dir="ltr"
+          autoComplete="off"
+          onChange={(e) => setNationalId(latinDigits(e.target.value).replace(/\D/g, '').slice(0, 10))}
         />
+      </Field>
 
-        <label className="bx-auth-label" htmlFor="g-mob" style={{ marginTop: 16 }}>
-          موبایل سرپرست
-        </label>
-        <input
-          id="g-mob"
-          className="bx-auth-input"
+      <Field label="موبایل ولی یا سرپرست" error={mobileError || undefined} hint="کد تأیید به این شماره پیامک می‌شود.">
+        <PhoneInput
           value={mobile}
-          disabled={otpVerified}
-          onChange={(e) => setMobile(e.target.value.replace(/[^0-9]/g, '').slice(0, 11))}
-          placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-          inputMode="numeric"
-          style={{ direction: 'ltr', textAlign: 'left' }}
+          disabled={verified}
+          onChange={(v) => setMobile(v)}
+          onBlur={() => setTouched(true)}
         />
+      </Field>
 
-        {!otpVerified ? (
-          <div style={{ marginTop: 12 }}>
-            {!otpSent ? (
-              <button type="button" className="bx-auth-cta ghost" onClick={sendOtp} disabled={loading}>
-                {loading ? 'در حال ارسال…' : 'ارسال کد تایید'}
-              </button>
-            ) : (
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input
-                  className="bx-auth-input"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                  placeholder="کد تایید"
-                  inputMode="numeric"
-                  style={{ direction: 'ltr', textAlign: 'left' }}
-                />
-                <button type="button" className="bx-auth-cta ghost" onClick={verifyOtp} disabled={loading} style={{ whiteSpace: 'nowrap' }}>
-                  تایید
-                </button>
+      {!verified ? (
+        <div className={styles.otp}>
+          {sentAt === null ? (
+            <Button
+              variant="secondary"
+              size="lg"
+              block
+              loading={busy === 'send'}
+              disabled={!normalizeMobile(mobile) || Boolean(mobileError)}
+              onClick={sendCode}
+            >
+              ارسال کد تأیید به سرپرست
+            </Button>
+          ) : (
+            <>
+              <p className={styles.sentNote} role="status">
+                کد به {persianDigits(normalizeMobile(mobile) ?? '')} فرستاده شد. کد شش‌رقمی را وارد کنید.
+              </p>
+              <OtpInput
+                value={code}
+                onChange={setCode}
+                onComplete={(v) => void verifyCode(v)}
+                disabled={busy === 'verify'}
+                label="کد تأیید سرپرست"
+              />
+              <div className={styles.resendRow}>
+                {resendIn > 0 ? (
+                  <span className={styles.resendWait}>ارسال دوباره تا {persianDigits(resendIn)} ثانیهٔ دیگر</span>
+                ) : (
+                  <button type="button" className={styles.linkBtn} onClick={sendCode} disabled={busy !== ''}>
+                    ارسال دوباره کد
+                  </button>
+                )}
               </div>
-            )}
-          </div>
-        ) : (
-          <div className="bx-creg-card" style={{ borderInlineStartColor: 'var(--success)', marginTop: 12 }}>
-            ✓ موبایل سرپرست تایید شد
-          </div>
-        )}
-
-        <div className="bx-auth-label" style={{ marginTop: 18 }}>
-          رضایت‌نامه امضاشده (اختیاری · با دوربین همین صفحه)
+            </>
+          )}
         </div>
-        <button
-          type="button"
-          className="bx-guard-letter"
-          onClick={() => setStudio(true)}
-          disabled={uploading}
-        >
-          {uploading ? 'در حال آپلود…' : (letterName || letterUrl) ? 'تغییر تصویر رضایت‌نامه' : 'باز کردن دوربین برای رضایت‌نامه'}
-        </button>
-        {letterUrl ? (
-          <div className="bx-guard-preview">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={letterUrl} alt="" />
+      ) : (
+        <div className={styles.verified}>
+          <SuccessCheck size={44} label="" />
+          <span>موبایل سرپرست تأیید شد</span>
+        </div>
+      )}
+      <WhyNote>
+        طبق قوانین بارو، سفیر زیر ۱۸ سال فقط با رضایت سرپرست ثبت‌نام می‌کند. کد فقط برای همین تأیید است و به هیچ‌کس دیگری داده نمی‌شود.
+      </WhyNote>
+
+      <div className={styles.letter}>
+        <h2 className={styles.letterTitle}>رضایت‌نامهٔ امضاشده (اختیاری)</h2>
+        <WhyNote>اگر برگهٔ امضاشده دارید، عکس آن کمک می‌کند بررسی سریع‌تر انجام شود.</WhyNote>
+        {letterUrl && !uploading ? (
+          <div className={styles.letterDone}>
+            <span>رضایت‌نامه ثبت شد</span>
+            <button type="button" className={styles.linkBtn} onClick={() => setStudio(true)}>
+              عکس دیگری بگیرید
+            </button>
           </div>
         ) : null}
-
-        <button type="button" className="bx-auth-cta" onClick={continueNext} disabled={loading}
-          style={{ marginTop: 18 }}>
-          ادامه ←
-        </button>
-        <p className="bx-creg-hint" style={{ textAlign: 'center' }}>گام بعد: بارگذاری مدارک هویتی</p>
+        {uploading || letterErr ? (
+          <UploadMeter
+            value={letterPct}
+            label="در حال ارسال رضایت‌نامه"
+            error={letterErr || undefined}
+            onRetry={letterBlob ? () => void uploadLetter(letterBlob) : undefined}
+          />
+        ) : null}
+        {!letterUrl || letterErr ? (
+          <Button variant="outline" block disabled={uploading} onClick={() => setStudio(true)}>
+            گرفتن عکس رضایت‌نامه
+          </Button>
+        ) : null}
       </div>
 
       <CaptureStudio
         open={studio}
-        steps={[{
-          id: 'guardian_letter',
-          title: 'رضایت‌نامه سرپرست',
-          hint: 'برگه امضاشده را داخل کادر مستطیلی قرار دهید',
-          shape: 'rect',
-          facing: 'environment',
-        }]}
+        steps={[LETTER_STEP]}
         onClose={() => setStudio(false)}
         onComplete={(files) => {
-          setStudio(false);
           const blob = files.guardian_letter;
-          if (blob) void uploadLetterBlob(blob);
+          if (blob) void uploadLetter(blob);
         }}
       />
-
-      <style>{`
-        ${courierRegShellCss}
-        .bx-auth-cta.ghost {
-          background: var(--cream-100);
-          color: var(--accent-600);
-          border: 1.5px solid var(--accent-600);
-        }
-        .bx-guard-letter {
-          width: 100%; padding: 14px; border-radius: 14px;
-          border: 1.5px dashed color-mix(in srgb, var(--accent-600) 45%, var(--cream-300));
-          background: color-mix(in srgb, var(--accent-600) 6%, var(--cream-50));
-          color: var(--ink-700); font-family: inherit; font-weight: 700; font-size: .8rem; cursor: pointer;
-        }
-        .bx-guard-preview {
-          margin-top: 10px; height: 120px; border-radius: 14px; overflow: hidden;
-          border: 1px solid var(--cream-200); background: var(--cream-100);
-        }
-        .bx-guard-preview img { width: 100%; height: 100%; object-fit: cover; }
-      `}</style>
-    </main>
+    </RegisterScreen>
   );
 }

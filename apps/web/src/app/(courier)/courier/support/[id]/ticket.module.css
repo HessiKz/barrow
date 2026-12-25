@@ -1,0 +1,42 @@
+.pad {
+  padding: 16px var(--gutter);
+}
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 68px);
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px var(--gutter) 24px;
+  flex: 1;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+
+.composer > textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.composer textarea {
+  height: 54px;
+  min-height: 54px;
+  max-height: 120px;
+  resize: none;
+  padding-block: 14px;
+}
+
+/* The closed notice: the screen gutter on both sides, and 16px plus the safe area below. */
+.closed {
+  padding: 0 var(--gutter) calc(16px + var(--safe-bottom, 0px));
+}

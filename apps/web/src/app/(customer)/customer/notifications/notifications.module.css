@@ -1,0 +1,43 @@
+/* Notifications list. Tokens only. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px var(--gutter) 32px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Rows stand on the white page with dividers, no card (kit rule for lists). */
+.plain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.unread {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-full);
+  background: var(--blue);
+}
+
+.readDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.rowMeta {
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.more {
+  margin-top: 8px;
+}

@@ -1,0 +1,44 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+  background: var(--bg);
+  animation: fade var(--dur-small) var(--ease-enter) backwards;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(380px, 100%);
+  padding: 24px 20px;
+  border-radius: var(--r-sheet);
+  background: var(--surface);
+  text-align: center;
+}
+.card h2 {
+  font-size: var(--fs-20);
+  font-weight: var(--fw-title);
+}
+.card h2:focus {
+  outline: none;
+}
+.card p {
+  color: var(--ink-2);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-full);
+  background: var(--amber-tint);
+  color: var(--amber-ink);
+}

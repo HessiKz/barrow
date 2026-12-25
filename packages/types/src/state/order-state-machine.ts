@@ -11,10 +11,10 @@ export type OrderStatus =
 
 const validTransitions: Record<OrderStatus, OrderStatus[]> = {
   placed: ['matched', 'cancelled'],
-  matched: ['picked_up', 'cancelled'],
-  picked_up: ['weight_dispute_pending', 'in_transit'],
+  matched: ['picked_up', 'weight_dispute_pending', 'cancelled'],
+  picked_up: ['weight_dispute_pending', 'in_transit', 'cancelled'],
   weight_dispute_pending: ['in_transit', 'cancelled'],
-  in_transit: ['delivered'],
+  in_transit: ['delivered', 'weight_dispute_pending', 'cancelled'],
   delivered: ['paid', 'closed'],
   paid: ['closed'],
   closed: [],

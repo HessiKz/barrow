@@ -1,0 +1,306 @@
+/*
+ * The incoming offer (components/courier/offer). Tokens only.
+ * Entrance: sky wipes in from the ring (480 ms), vehicle rolls in (kit), sheet rises (260 ms).
+ * Leaving: 200 ms. Reduced motion: fades only.
+ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: #fff;
+  color: var(--ink);
+  animation: none;
+}
+
+.overlay.leaving {
+  animation: offer-out 200ms var(--ease-out) both;
+  pointer-events: none;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  outline: none;
+}
+
+/* The sky: 336 px on a tall phone, shorter on a short one. The rest scrolls. */
+.sheet .sky {
+  flex: 0 1 auto;
+  /* At least the mockup's 336 px; grows with a wrapped title so the vehicle stays whole. */
+  min-height: min(336px, 44dvh);
+  padding-top: calc(var(--safe-top, 0px) + 26px);
+  animation: offer-wipe 480ms var(--ease-out) both;
+}
+
+.sky :global(.lead) {
+  font-size: 17px;
+  padding-inline-end: 104px;
+}
+
+.titleText {
+  display: block;
+  padding-inline-end: 104px;
+}
+
+.ring {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 26px);
+  inset-inline-end: var(--gutter);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+}
+
+.ringSvg {
+  position: absolute;
+  inset: 0;
+}
+
+.ringNum {
+  position: relative;
+  margin-top: 7px;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+  transform-origin: center;
+}
+
+.beat {
+  animation: offer-beat 140ms var(--ease-out);
+}
+
+.bodyWrap {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Shown when the body has more below: a soft edge, so the courier sees there is more. */
+.fade {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 28px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0), #fff);
+  opacity: 0;
+  transition: opacity 150ms linear;
+}
+
+.fadeOn {
+  opacity: 1;
+}
+
+.body {
+  flex: 1 1 auto;
+  font-size: 17px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--gutter);
+}
+
+.rise {
+  animation: offer-rise 260ms var(--ease-out) both;
+  padding-bottom: 16px;
+}
+
+.label {
+  margin-top: 16px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 10px 0 4px;
+}
+
+.pay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-weight: 650;
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px var(--gutter) calc(14px + var(--safe-bottom, 0px));
+  background: #fff;
+  box-shadow: 0 -1.5px 0 var(--line);
+}
+
+.notice {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.refuse {
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+@keyframes offer-wipe {
+  from {
+    clip-path: circle(0px at 66px calc(var(--safe-top, 0px) + 72px));
+  }
+  to {
+    clip-path: circle(150% at 66px calc(var(--safe-top, 0px) + 72px));
+  }
+}
+
+@keyframes offer-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes offer-beat {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes offer-out {
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes offer-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Short phones (height 720 px or less): the vehicle at 60 %, a 76 px ring, the three tags on one
+   line, 12 px between blocks and at most two lines an address, so both fit at 360 x 640. */
+@media (max-height: 720px) {
+  /* Never squeezed by the body: the vehicle stands on the lower edge with its wheels whole. */
+  .sheet .sky {
+    flex: none;
+    min-height: 0;
+    padding-top: calc(var(--safe-top, 0px) + 18px);
+  }
+
+  .sky :global(h1) {
+    font-size: 26px;
+  }
+
+  .sky :global(.lead) {
+    font-size: 15px;
+  }
+
+  .sky :global(.ui-scene) {
+    padding-top: 4px;
+    zoom: 0.6;
+  }
+
+  .ring {
+    top: calc(var(--safe-top, 0px) + 18px);
+    width: 76px;
+    height: 76px;
+  }
+
+  .ringSvg {
+    width: 76px;
+    height: 76px;
+  }
+
+  .ringNum {
+    margin-top: 4px;
+    font-size: 22px;
+  }
+
+  .rise {
+    padding-bottom: 12px;
+  }
+
+  .label {
+    margin-top: 12px;
+  }
+
+  .badges {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin: 12px 0 0;
+  }
+
+  .badges :global(.ui-badge) {
+    height: 24px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    line-height: 24px;
+  }
+
+  .rise :global(.ui-route) {
+    margin-top: 12px;
+  }
+
+  .rise :global(.ui-route-stop + .ui-route-stop) {
+    margin-top: 8px;
+  }
+
+  /* The line between the two marks crosses the gap. */
+  .rise :global(.ui-route-stop:first-child)::after {
+    height: calc(100% - 17px);
+  }
+
+  .rise :global(.ui-route-hit b) {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .pay {
+    margin-top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet .sky,
+  .rise {
+    animation: offer-fade 200ms linear both;
+  }
+
+  .beat {
+    animation: none;
+  }
+
+  .overlay.leaving {
+    animation: offer-fade 200ms linear reverse both;
+  }
+}

@@ -1,0 +1,135 @@
+/* Barrow design v2. Source of truth for tokens and shared styles (customer, courier, auth). */
+@font-face{font-family:Kufam;src:url(fonts/kufam.woff2) format('woff2');font-weight:400 900;font-display:swap;unicode-range:U+0600-065F,U+066D-06EF,U+06FA-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Estedad;src:url(fonts/estedad.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Estedad;src:url(fonts/estedad-latin.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2010-2026,U+2212}
+:root{
+  /* logo colours */
+  --sky:#66BDEA;--sky-hi:#83CAEE;--sky-tint:#DDF0FB;--wash:#EFF7FC;
+  --peach:#F6D0AC;--peach-tint:#FDF1E5;--load:#E8883A;--load-ink:#8A4A10;
+  --ink:#0B2B45;--ink-2:#48637A;--navy:#0B3A5E;--night:#0A2540;--blue:#0E6BA8;
+  --bg:#fff;--surface:#fff;--line:#D3E3EE;--line-strong:#7A97AB;
+  --green:#1C7A4E;--green-tint:#DFF3E8;--red:#B5322C;--red-tint:#FBE7E5;
+  --font-display:Kufam,Estedad,Tahoma,sans-serif;--font-sans:Estedad,Tahoma,sans-serif;
+  --fs-13:13px;--fs-15:15px;--fs-17:17px;--fs-20:20px;--fs-26:26px;--fs-32:32px;--fs-44:44px;
+  --r-control:14px;--r-surface:20px;--r-sheet:26px;--gutter:18px;
+  --slant:.577; /* tan(30deg): horizontal shift per unit of height on the logo's 60deg slab */
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-move:cubic-bezier(.77,0,.175,1);--ease-drawer:cubic-bezier(.32,.72,0,1);
+  --shadow-float:0 1px 2px rgb(11 43 69/.10),0 10px 28px -6px rgb(11 43 69/.22);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:450 15px/1.75 var(--font-sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3,.ui-display{font-family:var(--font-display);font-weight:700;line-height:1.4;margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}a{color:inherit;text-decoration:none}ul,ol{margin:0;padding:0;list-style:none}
+
+/* ---- Field: the coloured top of a screen. Day = on, night = off. Vehicles stand on its lower edge. ---- */
+.ui-field-top{position:relative;overflow:hidden;background:var(--sky);color:var(--ink);padding:0 var(--gutter)}
+.ui-field-top.is-night{background:var(--night);color:#fff}
+.ui-field-mark{position:absolute;pointer-events:none;fill:rgb(255 255 255/.2);width:430px;left:-150px;top:-46px}
+.is-night .ui-field-mark{fill:rgb(102 189 234/.10)}
+.ui-field-top>*:not(.ui-field-mark):not([style*=absolute]):not(.ui-scene){position:relative}
+.ui-field-top .ui-money small{color:inherit}
+.ui-field-bar{position:relative;display:flex;align-items:center;gap:8px;height:60px}
+.ui-field-bar .grow{flex:1;min-width:0}
+.ui-field-top h1{position:relative;font-size:var(--fs-32);font-weight:800;line-height:1.35}
+.ui-field-top .lead{position:relative;margin-top:4px;font-weight:550;max-width:32ch}
+.is-night .lead{color:#BFD6E8}
+.ui-brand{display:inline-flex;align-items:center;gap:9px;font:800 23px/1 var(--font-display)}
+.ui-brand svg{height:30px;width:auto;fill:#fff}
+.ui-scene{position:relative;display:flex;align-items:flex-end;justify-content:center;margin-top:14px}
+.ui-scene svg{display:block}
+
+/* ---- Buttons ---- */
+.ui-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 18px;border:0;border-radius:var(--r-control);font:700 15px/1.4 var(--font-sans);color:var(--ink);background:var(--sky-tint);cursor:pointer;transition:transform 140ms var(--ease-out)}
+.ui-btn:active{transform:scale(.97)}
+.ui-btn--primary{background:var(--ink);color:#fff}
+.ui-btn--lg{width:100%;min-height:58px;font-size:17px;overflow:hidden}
+.ui-btn--lg.ui-btn--primary{justify-content:flex-start;padding-inline:22px 96px}
+.ui-btn-slab{position:absolute;inset-block:0;left:0;width:92px;display:grid;place-items:center;padding-right:26px;background:var(--sky);color:var(--ink);clip-path:polygon(0 0,calc(100% - 34px) 0,100% 100%,0 100%);transition:transform 220ms var(--ease-out);transform-origin:left}
+.ui-btn:active .ui-btn-slab{transform:scaleX(1.12)}
+.ui-btn--ghost{background:none;color:var(--blue)}
+.ui-btn--danger-ghost{background:none;color:var(--red)}
+.ui-btn--white{background:#fff}
+.ui-iconbtn{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:14px;background:none;color:inherit;position:relative}
+.ui-iconbtn--float{background:#fff;box-shadow:var(--shadow-float);color:var(--ink)}
+.ui-iconbtn--tint{background:var(--sky-tint)}
+.ui-bell-count{position:absolute;top:3px;left:2px;min-width:19px;height:19px;border-radius:99px;background:var(--ink);color:#fff;font:800 12px/19px var(--font-sans);text-align:center}
+
+/* Press and hold: the sky slab grows across the button while held. --held goes 0 to 1 in 1.5s linear, back in 200ms on release.
+   The slab layer repeats the label (aria-hidden) in ink, so the text stays readable on both colours. */
+.ui-hold{position:relative;display:flex;align-items:center;width:100%;min-height:62px;padding:0 22px 0 96px;border:0;border-radius:var(--r-control);overflow:hidden;background:var(--ink);color:#fff;font-weight:800;font-size:17px;touch-action:none;user-select:none}
+.ui-hold-slab{--x:calc(56px + (100% - 56px)*var(--held,0));position:absolute;inset:0;display:flex;align-items:center;padding:inherit;background:var(--sky);color:var(--ink);clip-path:polygon(0 0,var(--x) 0,calc(var(--x) + 36px) 100%,0 100%)}
+.ui-hold-slab svg{position:absolute;left:20px}
+
+/* ---- Slab tag: every status and small label. Parallelogram at the logo's 60deg. ---- */
+.ui-badge{display:inline-flex;align-items:center;height:28px;padding:0 20px;font-size:13px;font-weight:700;line-height:28px;white-space:nowrap;background:var(--sky-tint);color:var(--ink);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 100%,16px 100%)}
+.ui-badge--load{background:var(--peach);color:#5E3207}.ui-badge--green{background:var(--green-tint);color:#125C39}.ui-badge--red{background:var(--red-tint);color:var(--red)}.ui-badge--ink{background:var(--ink);color:#fff}.ui-badge--white{background:#fff}
+
+/* ---- Blocks and rows. The page is white, groups are washed, never outlined. ---- */
+.ui-surface{border-radius:var(--r-surface);background:var(--wash);padding:16px}
+.ui-surface--night{background:var(--night);color:#fff}
+.ui-surface--peach{background:var(--peach-tint)}
+.ui-h{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 10px}.ui-h h2{font-size:19px}.ui-h a{font-weight:700;color:var(--blue)}
+.ui-row{display:flex;align-items:center;gap:13px;min-height:60px;padding:10px 0}
+.ui-row+.ui-row{border-top:1.5px solid var(--line)}
+.ui-row-main{flex:1;min-width:0}.ui-row-title{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ui-row-sub{display:block;font-size:13px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ui-row-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:var(--sky-tint);color:var(--ink)}
+.ui-money{font-weight:800;white-space:nowrap}.ui-money small{font-size:13px;font-weight:550;color:var(--ink-2)}
+.ui-done{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:650;color:var(--green)}
+.ui-money--xl{font-size:44px;font-weight:900;line-height:1.15;letter-spacing:0}.ui-money--xl small{font-size:16px}
+.is-night .ui-money small,.ui-surface--night .ui-money small{color:#BFD6E8}
+
+/* ---- Route: open ring, thick line, pin. ---- */
+.ui-route-stop{position:relative;display:flex;gap:13px;min-height:52px;align-items:center}
+.ui-route-stop>i{flex:none;width:24px;display:grid;place-items:center;position:relative;z-index:1}
+.ui-route-stop:first-child::after{content:'';position:absolute;right:10px;top:calc(50% + 13px);height:calc(100% - 25px);width:4px;background:var(--sky)}
+.ui-route-stop b{display:block;font-weight:700;line-height:1.5}.ui-route-stop small{display:block;font-size:13px;color:var(--ink-2)}
+.ui-route-stop .grow{flex:1;min-width:0}
+/* Road: horizontal progress. The vehicle stands on it. */
+.ui-road{position:relative;height:var(--h,70px);margin-inline:4px}
+.ui-road::before{content:'';position:absolute;inset-inline:0;bottom:0;height:5px;background:rgb(255 255 255/.45)}
+.ui-road::after{content:'';position:absolute;right:0;bottom:0;height:5px;width:calc(var(--p)*100%);background:var(--ink)}
+.ui-road.on-white::before{background:var(--sky-tint)}.ui-road.on-white::after{background:var(--sky)}
+.is-night .ui-road::after{background:var(--sky)}.is-night .ui-road::before{background:rgb(255 255 255/.2)}
+.ui-road>span{position:absolute;bottom:4px;right:calc(var(--p)*100%);transform:translateX(50%)}
+.ui-road-ends{display:flex;justify-content:space-between;margin-top:7px;font-size:13px;font-weight:650}
+
+/* ---- Fields ---- */
+.ui-field{display:block}.ui-field+.ui-field{margin-top:16px}
+.ui-label{display:flex;justify-content:space-between;margin-bottom:6px;font-size:14px;font-weight:700}.ui-label span{font-weight:450;color:var(--ink-2)}
+.ui-input{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:0 16px;border:1.5px solid var(--line-strong);border-radius:var(--r-control);background:#fff;font-size:16px;color:var(--ink)}
+.ui-input.is-focus{border-color:var(--ink);box-shadow:0 0 0 3px var(--sky)}
+.ui-otp{display:flex;gap:9px;direction:ltr}.ui-otp div{flex:1;height:64px;display:grid;place-items:center;border-radius:var(--r-control);background:var(--wash);font-size:28px;font-weight:900}
+.ui-otp .is-active{background:#fff;box-shadow:inset 0 0 0 2.5px var(--ink),0 0 0 3px var(--sky)}
+
+/* ---- Vehicle picker: four vehicles on one road, the chosen one rolls onto a sky slab. ---- */
+.ui-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:0 4px}
+.ui-pick>*{display:grid;justify-items:center;padding:12px 0 10px;border-radius:18px;position:relative;text-align:center}
+.ui-pick b{margin-top:8px;font-size:15px;font-weight:700}.ui-pick small{font-size:14px;font-weight:650;color:var(--ink-2)}
+.ui-pick .is-on{background:var(--sky)}.ui-pick .is-on small{color:var(--ink);font-weight:800}
+
+/* ---- Bill (barname): notched ticket. ---- */
+.ui-bill{border-radius:var(--r-surface);background:var(--wash)}
+.ui-bill>section{padding:16px 18px}
+.ui-bill>section+section{position:relative;border-top:2.5px dashed #B7D3E4}
+.ui-bill>section+section::before,.ui-bill>section+section::after{content:'';position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:var(--bg)}
+.ui-bill>section+section::before{right:-12px}.ui-bill>section+section::after{left:-12px}
+.ui-dl{display:grid;gap:9px}.ui-dl div{display:flex;justify-content:space-between;gap:16px}.ui-dl dt{color:var(--ink-2)}.ui-dl dd{margin:0;font-weight:700;text-align:left}
+
+/* ---- Sheet, sticky action, dock ---- */
+.ui-sheet{position:absolute;inset-inline:0;bottom:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:#fff;box-shadow:0 -10px 34px -8px rgb(11 43 69/.24);padding:0 var(--gutter) 18px}
+.ui-sheet::before{content:'';display:block;width:44px;height:5px;border-radius:9px;margin:10px auto 10px;background:var(--line-strong);opacity:.55}
+.ui-sheet h1,.ui-sheet h2{font-size:22px}
+.ui-sticky{position:absolute;inset-inline:0;bottom:0;padding:12px var(--gutter) 18px;background:#fff;box-shadow:0 -1.5px 0 var(--line)}
+.ui-dock{position:absolute;inset-inline:0;bottom:0;height:78px;filter:drop-shadow(0 -4px 14px rgb(11 43 69/.15))}
+.ui-dock ul{display:grid;grid-template-columns:repeat(5,1fr);height:100%;padding:0 6px;background:#fff;-webkit-mask:radial-gradient(circle 41px at 50% -3px,#0000 40.500px,#000 41px);mask:radial-gradient(circle 41px at 50% -3px,#0000 40.5px,#000 41px)}
+.ui-dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:100%;font-size:13px;font-weight:650;color:var(--ink-2)}
+.ui-dock a.is-active{color:var(--ink);font-weight:800}
+.ui-dock li.is-center a{justify-content:flex-end;padding-bottom:13px;color:var(--ink)}
+.ui-dock-fab{position:absolute;left:50%;top:-34px;transform:translateX(-50%);width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--sky)}
+
+/* ---- Chat ---- */
+.ui-msg{max-width:78%;padding:10px 15px;border-radius:18px;background:var(--wash);margin-top:8px;width:max-content}
+.ui-msg small{display:block;font-size:12.5px;color:var(--ink-2)}
+.ui-msg.is-mine{background:var(--ink);color:#fff;border-bottom-right-radius:3px}.ui-msg.is-mine small{color:#BFD6E8}
+.ui-msg:not(.is-mine){margin-right:auto;border-bottom-left-radius:3px}

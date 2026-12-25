@@ -1,0 +1,34 @@
+.who {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 14px;
+}
+
+.whoText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.whoText b {
+  font-size: var(--fs-20);
+  font-weight: 800;
+}
+
+.whoText span {
+  font-weight: 600;
+  font-size: var(--fs-15);
+}
+
+.body {
+  padding: 22px var(--gutter) calc(var(--dock-space, 0px) + 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.logout {
+  margin-top: 8px;
+}

@@ -1,6 +1,5 @@
-import { proxyToApi } from '@/lib/server/proxy';
+import { forward } from '@/app/api/_lib/forward';
 
 export async function GET() {
-  const res = await proxyToApi('/api/transactions');
-  return Response.json(await res.json(), { status: res.status });
+  return forward('/api/transactions');
 }

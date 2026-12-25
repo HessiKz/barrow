@@ -2,135 +2,130 @@ package handlers
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
-	"os"
+	"sync"
 	"time"
 
 	"github.com/barrow/api/internal/db"
+	"github.com/go-chi/chi/v5"
 )
 
-func OrderLocationSSE(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
+const maxStreamsPerUser = 4
 
-	orderID := r.PathValue("id")
-	if orderID == "" {
-		orderID = r.URL.Query().Get("id")
+var (
+	streamMu     sync.Mutex
+	streamCount  = map[string]int{}
+	streamsDone  = make(chan struct{})
+	closeStreams sync.Once
+)
+
+// CloseStreams ends every live stream so the server can shut down.
+func CloseStreams() { closeStreams.Do(func() { close(streamsDone) }) }
+
+func acquireStream(user string) bool {
+	streamMu.Lock()
+	defer streamMu.Unlock()
+	if streamCount[user] >= maxStreamsPerUser {
+		return false
 	}
-	if orderID == "" {
-		http.Error(w, "missing id", http.StatusBadRequest)
-		return
-	}
+	streamCount[user]++
+	return true
+}
 
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		http.Error(w, "SSE not supported", http.StatusInternalServerError)
-		return
-	}
-
-	ctx := r.Context()
-	ticker := time.NewTicker(3 * time.Second)
-	defer ticker.Stop()
-
-	fmt.Fprintf(w, "data: {\"event\":\"connected\"}\n\n")
-	flusher.Flush()
-
-	sendLatest := func() {
-		locJSON, err := db.GetLatestLocationForOrder(context.Background(), db.Pool, orderID)
-		if err != nil {
-			return
-		}
-		fmt.Fprintf(w, "data: %s\n\n", locJSON)
-		flusher.Flush()
-	}
-	sendLatest()
-
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			sendLatest()
-		}
+func releaseStream(user string) {
+	streamMu.Lock()
+	defer streamMu.Unlock()
+	if streamCount[user]--; streamCount[user] <= 0 {
+		delete(streamCount, user)
 	}
 }
 
-func PushSubscribe(w http.ResponseWriter, r *http.Request) {
+func orderFinished(status string) bool {
+	switch status {
+	case "delivered", "cancelled", "paid", "closed":
+		return true
+	}
+	return false
+}
+
+var sseInterval = 3 * time.Second
+
+// OrderLocationSSE streams the courier position to the participants of an
+// active order. A finished order answers 204, which stops EventSource retries.
+func OrderLocationSSE(w http.ResponseWriter, r *http.Request) {
 	c, ok := requireAuth(w, r)
 	if !ok {
 		return
 	}
-	var body struct {
-		Endpoint string `json:"endpoint"`
-		P256dh   string `json:"p256dh"`
-		Auth     string `json:"auth"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeErr(w, 400, "invalid request")
-		return
-	}
-	_, err := db.Pool.Exec(context.Background(),
-		`INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, updated_at)
-		 VALUES ($1,$2,$3,$4,now())
-		 ON CONFLICT (user_id) DO UPDATE SET endpoint=$2, p256dh=$3, auth=$4, updated_at=now()`,
-		c.Sub, body.Endpoint, body.P256dh, body.Auth)
+	ctx := r.Context()
+	o, err := db.GetOrder(ctx, dbPool(), chi.URLParam(r, "id"))
 	if err != nil {
-		log.Printf("push subscribe error: %v", err)
-		writeErr(w, 500, "subscribe failed")
+		writeErr(w, 404, "order not found")
 		return
 	}
-	writeJSON(w, 200, map[string]string{"status": "subscribed"})
-}
-
-func PushSend(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireAuth(w, r); !ok {
+	if !isOrderParticipant(c, o) {
+		writeErr(w, 403, "forbidden")
 		return
 	}
-	var body struct {
-		Title   string `json:"title"`
-		Message string `json:"message"`
-		Role    string `json:"role"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeErr(w, 400, "invalid request")
+	if orderFinished(o.Status) {
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-
-	vapidPublic := os.Getenv("VAPID_PUBLIC_KEY")
-	vapidPrivate := os.Getenv("VAPID_PRIVATE_KEY")
-
-	if vapidPublic == "" || vapidPrivate == "" {
-		writeErr(w, 503, "push not configured (set VAPID keys)")
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		writeErr(w, 500, "SSE not supported")
 		return
 	}
-
-	query := `SELECT endpoint, p256dh, auth FROM push_subscriptions`
-	var args []interface{}
-	if body.Role != "" {
-		query += ` WHERE user_id IN (SELECT id FROM users WHERE role=$1)`
-		args = append(args, body.Role)
-	}
-
-	rows, err := db.Pool.Query(context.Background(), query, args...)
-	if err != nil {
-		writeErr(w, 500, "query failed")
+	if !acquireStream(c.Sub) {
+		writeErr(w, 429, tooManyFA)
 		return
 	}
-	defer rows.Close()
+	defer releaseStream(c.Sub)
 
-	count := 0
-	for rows.Next() {
-		var endpoint, p256dh, auth string
-		if err := rows.Scan(&endpoint, &p256dh, &auth); err != nil {
-			continue
+	// The server's read and write timeouts must not cut a live stream.
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Time{})
+	_ = rc.SetWriteDeadline(time.Time{})
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("X-Accel-Buffering", "no")
+
+	ticker := time.NewTicker(sseInterval)
+	defer ticker.Stop()
+	fmt.Fprint(w, "data: {\"event\":\"connected\"}\n\n")
+
+	send := func(ctx context.Context) bool {
+		current, err := db.GetOrder(ctx, dbPool(), o.ID)
+		// A courier who gave the order up stops seeing it.
+		if err != nil || !isOrderParticipant(c, current) {
+			return false
 		}
-		// In production, use web-push library to actually send
-		count++
+		if orderFinished(current.Status) {
+			fmt.Fprintf(w, "data: {\"event\":\"end\",\"status\":%q}\n\n", current.Status)
+			flusher.Flush()
+			return false
+		}
+		if current.CourierID == nil {
+			fmt.Fprint(w, ": waiting\n\n")
+		} else if loc, err := db.GetLatestLocationForOrder(ctx, dbPool(), o.ID); err == nil {
+			fmt.Fprintf(w, "data: %s\n\n", loc)
+		} else {
+			fmt.Fprint(w, ": waiting\n\n")
+		}
+		flusher.Flush()
+		return true
 	}
 
-	writeJSON(w, 200, map[string]any{"sent": count, "note": "push notifications require web-push library"})
+	for open := send(ctx); open; {
+		select {
+		case <-ctx.Done():
+			return
+		case <-streamsDone:
+			return
+		case <-ticker.C:
+			open = send(ctx)
+		}
+	}
 }

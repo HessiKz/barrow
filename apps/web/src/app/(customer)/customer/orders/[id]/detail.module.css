@@ -1,0 +1,42 @@
+.page {
+  padding: 16px var(--gutter) 32px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.notice {
+  display: grid;
+  gap: 12px;
+}
+
+/* Bill: the route, the facts and the total, separated by tear lines. Content keeps 18px from each tear line. */
+.page .bill > section {
+  padding-block: 18px;
+}
+
+.call {
+  color: var(--blue);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.links > * {
+  min-width: 0;
+}
+
+.links > :only-child {
+  grid-column: 1 / -1;
+}
+
+.section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}

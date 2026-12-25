@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toPersianDigits, formatJalaliPretty } from '@barrow/types';
-import { KycPlaybackVideo } from '@/components/courier/KycPlaybackVideo';
+import { KycPlaybackVideo } from '@/components/admin/legacy/KycPlaybackVideo';
 
 interface GuardianInfo {
   guardianFullName: string;
@@ -194,7 +194,7 @@ export default function KycPage() {
 
         {selected && mounted ? createPortal(
           <div
-            className="kyc-overlay kyc-detail-ov"
+            className="admin-root kyc-overlay kyc-detail-ov"
             role="presentation"
             onClick={() => { if (!zoom && !rejectOpen) setSelected(null); }}
           >
@@ -363,7 +363,8 @@ export default function KycPage() {
         .kyc-empty { padding: 40px; text-align: center; color: var(--ink-500); background: var(--cream-50);
           border: 1px dashed var(--cream-300); border-radius: 12px; }
         @keyframes kycDetailIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
-        .kyc-detail-ov { z-index: 280; align-items: center; }
+        /* Two classes: it must stay under the reject and zoom overlays, which share .kyc-overlay. */
+        .kyc-overlay.kyc-detail-ov { z-index: 280; align-items: center; }
         .kyc-detail { width: min(760px, 96vw); max-height: min(88vh, 920px); overflow: auto; overscroll-behavior: contain;
           background: var(--cream-50); border: 1px solid var(--cream-200);
           border-radius: 18px; padding: 22px; box-shadow: 0 28px 64px rgba(12, 32, 48, .28);

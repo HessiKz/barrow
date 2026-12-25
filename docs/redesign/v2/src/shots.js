@@ -1,0 +1,3 @@
+const WT='/opt/barrow/.claude/worktrees/redesign-osm/';const {chromium}=require(require.resolve('@playwright/test',{paths:[WT+'apps/web']}));const fs=require('fs');
+(async()=>{const d=WT+'docs/redesign/v2/screens/';const only=process.argv.slice(2);const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1.5});const p=await c.newPage();
+for(const f of fs.readdirSync(d).filter(f=>f.endsWith('.html')&&(!only.length||only.some(o=>f.startsWith(o))))){await p.goto('file://'+d+f);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(60);await p.screenshot({path:d+f.replace('.html','.png')})}await b.close()})()

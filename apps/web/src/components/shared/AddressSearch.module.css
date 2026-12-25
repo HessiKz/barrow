@@ -1,0 +1,149 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  margin-inline: auto;
+  background: var(--surface);
+  animation: rise var(--dur-page) var(--ease-out) backwards;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(var(--safe-top) + 10px) var(--gutter) 10px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 52px;
+  padding-inline: 12px 4px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: #fff;
+  color: var(--ink-2);
+}
+.field:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--sky);
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-17);
+}
+.field input::placeholder {
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+}
+.field input::-webkit-search-cancel-button {
+  display: none;
+}
+.body {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px var(--gutter) calc(var(--safe-bottom) + 24px);
+}
+.caption {
+  margin: 12px 0 4px;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-label);
+  color: var(--ink-2);
+}
+.note {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px 8px;
+  text-align: center;
+}
+.note small {
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform var(--dur-press), background-color var(--dur-press);
+}
+.item:active {
+  background: var(--sky-tint);
+  transform: scale(0.99);
+}
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--sky-tint);
+  color: var(--ink);
+}
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.text strong {
+  font-weight: var(--fw-label);
+  overflow-wrap: anywhere;
+}
+.text mark {
+  background: none;
+  color: var(--blue);
+}
+.text small {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-13);
+  line-height: 1.7;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.distance {
+  flex: none;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}

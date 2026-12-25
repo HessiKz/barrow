@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/barrow/api/internal/types"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -20,8 +21,10 @@ func isMinorAt(bd time.Time) bool {
 	return age < minorTopAge
 }
 
+// validKYCStatuses are the queue's status filters: the stored ones, and
+// "incomplete" for unfinished registrations.
 var validKYCStatuses = map[string]bool{
-	"pending": true, "approved": true, "rejected": true, "needs_in_person_review": true,
+	"pending": true, "approved": true, "rejected": true, "needs_in_person_review": true, "incomplete": true,
 }
 
 func normalizeKYCStatus(s string) string {
@@ -51,41 +54,42 @@ type KYCQueueItem struct {
 	IsMinor              bool             `json:"isMinor"`
 	Guardian             *GuardianConsent `json:"guardian"`
 	UpdatedAt            time.Time        `json:"updatedAt"`
+	Submitted            bool             `json:"submitted"`
+	SubmittedAt          *time.Time       `json:"submittedAt"`
 }
 
 // ListKYCQueue returns courier profiles joined with users (and guardian consent
-// for minors) for admin review. Empty status = no filter. Ordered newest first.
-func ListKYCQueue(ctx context.Context, pool *pgxpool.Pool, status string) ([]KYCQueueItem, int, error) {
-	status = normalizeKYCStatus(status)
-	where := ""
-	args := []any{}
-	if status != "" {
-		where = " WHERE cp.kyc_status=$1"
-		args = append(args, status)
+// for minors) for admin review, with the number of matches and of profiles
+// waiting for review. Unfinished registrations are listed only with
+// status=incomplete. An unknown status means no status filter.
+func ListKYCQueue(ctx context.Context, pool *pgxpool.Pool, p ListParams) ([]KYCQueueItem, int, int, error) {
+	l := &listQuery{
+		from: `courier_profiles cp
+		JOIN users u ON u.id = cp.user_id
+		LEFT JOIN guardian_consents g ON g.user_id = cp.user_id`,
+		defaultSort: "updatedAt", tie: "cp.user_id",
+		sorts: map[string]string{"updatedAt": "cp.updated_at", "name": "2"},
 	}
+	status := normalizeKYCStatus(p.Filters.Get("status"))
+	l.kycFilter(status)
+	if status != "incomplete" {
+		l.where = append(l.where, submittedKYC)
+	}
+	l.where = append(l.where, liveUser)
+	l.equal(p, "tier", "cp.tier::text")
+	l.search(p.Q, "u.phone", "u.full_name")
 	// LEFT JOIN guardian_consents leaves otp_verified NULL for adult couriers;
 	// COALESCE so pgx can scan into bool (NULL → false).
-	rows, err := pool.Query(ctx, `
-		SELECT cp.user_id, u.full_name, u.phone, cp.tier::text,
+	l.cols = `cp.user_id, u.full_name, u.phone, cp.tier::text,
 		       cp.national_id_number, cp.foreign_national_code, cp.kyc_status::text,
 		       cp.national_id_photo_url, cp.national_id_back_url, cp.birth_cert_photo_url,
 		       cp.selfie_photo_url, cp.liveness_video_url,
 		       cp.vehicle_photo_url, cp.vehicle_notes,
 		       u.birth_date,
 		       g.guardian_full_name, g.guardian_national_id, g.guardian_mobile,
-		       COALESCE(g.otp_verified, false), g.letter_url
-		FROM courier_profiles cp
-		JOIN users u ON u.id = cp.user_id
-		LEFT JOIN guardian_consents g ON g.user_id = cp.user_id`+where+`
-		ORDER BY cp.updated_at DESC
-		LIMIT 100`, args...)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer rows.Close()
-
+		       COALESCE(g.otp_verified, false), g.letter_url, ` + submittedKYC + `, cp.submitted_at`
 	items := []KYCQueueItem{}
-	for rows.Next() {
+	total, err := l.run(ctx, pool, p, "cp.updated_at", func(rows pgx.Rows) error {
 		var it KYCQueueItem
 		var national, selfie string
 		var birthDate *time.Time
@@ -97,8 +101,8 @@ func ListKYCQueue(ctx context.Context, pool *pgxpool.Pool, status string) ([]KYC
 			&national, &it.NationalIDBackURL, &it.BirthCertPhotoURL,
 			&selfie, &it.LivenessVideoURL,
 			&it.VehiclePhotoURL, &it.VehicleNotes, &birthDate,
-			&gName, &gNationalID, &gMobile, &gOtpVerified, &gLetter); err != nil {
-			return nil, 0, err
+			&gName, &gNationalID, &gMobile, &gOtpVerified, &gLetter, &it.Submitted, &it.SubmittedAt); err != nil {
+			return err
 		}
 		it.NationalIDPhotoURL = national
 		it.SelfiePhotoURL = selfie
@@ -127,15 +131,16 @@ func ListKYCQueue(ctx context.Context, pool *pgxpool.Pool, status string) ([]KYC
 			}
 		}
 		items = append(items, it)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, 0, err
+		return nil
+	})
+	if err != nil {
+		return nil, 0, 0, err
 	}
 
 	var pending int
 	if err := pool.QueryRow(ctx,
-		`SELECT COUNT(*) FROM courier_profiles WHERE kyc_status='pending'`).Scan(&pending); err != nil {
-		return nil, 0, err
+		`SELECT COUNT(*) FROM `+profileUsers+` WHERE `+liveUser+` AND `+pendingReview).Scan(&pending); err != nil {
+		return nil, 0, 0, err
 	}
-	return items, pending, nil
+	return items, total, pending, nil
 }

@@ -1,0 +1,41 @@
+.body {
+  padding: 8px var(--gutter) calc(var(--dock-space, 0px) + 24px);
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.doc {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+  font-weight: var(--fw-label);
+}
+
+.doc p {
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.9;
+  white-space: pre-line;
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+}
+
+.status strong {
+  color: var(--ink);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-label);
+}

@@ -1,0 +1,41 @@
+.body {
+  padding: 8px var(--gutter) calc(var(--dock-space, 0px) + 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.lead {
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.surface {
+  overflow: hidden;
+}
+
+.contact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.phone {
+  color: var(--blue-deep);
+  font-weight: var(--fw-label);
+  font-size: var(--fs-15);
+  text-decoration: none;
+  width: fit-content;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.hours {
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+}

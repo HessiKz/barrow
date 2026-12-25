@@ -1,12 +1,9 @@
-import { proxyToApi } from '@/lib/server/proxy';
+import { forward, forwardBody } from '@/app/api/_lib/forward';
 
 export async function GET() {
-  const res = await proxyToApi('/api/tickets');
-  return Response.json(await res.json(), { status: res.status });
+  return forward('/api/tickets');
 }
 
 export async function POST(request: Request) {
-  const body = await request.json();
-  const res = await proxyToApi('/api/tickets', { method: 'POST', body: JSON.stringify(body) });
-  return Response.json(await res.json(), { status: res.status });
+  return forwardBody('/api/tickets', request);
 }

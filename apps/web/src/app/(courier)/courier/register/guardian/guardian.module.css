@@ -1,0 +1,81 @@
+.skeleton {
+  height: 420px;
+  border-radius: var(--r-surface);
+  background: var(--surface-2);
+}
+
+.otp {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sentNote {
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.7;
+}
+
+.resendRow {
+  display: flex;
+  justify-content: center;
+}
+
+.resendWait {
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.linkBtn {
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--blue);
+  font: inherit;
+  font-weight: var(--fw-label);
+  cursor: pointer;
+}
+
+.verified {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-surface);
+  background: var(--green-tint);
+  color: var(--green);
+  font-weight: var(--fw-label);
+}
+
+.letter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--r-surface);
+  background: var(--surface);
+}
+
+.letterTitle {
+  margin: 0;
+  font-size: var(--fs-17);
+  font-weight: var(--fw-title);
+}
+
+.letterDone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: var(--fw-label);
+  color: var(--green);
+}
+
+.letter > :global(button) {
+  min-height: 52px;
+}
+
+.letter > :global(.ui-btn) {
+  min-height: 52px;
+}

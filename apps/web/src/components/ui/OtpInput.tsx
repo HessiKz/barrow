@@ -1,9 +1,8 @@
 'use client';
 
-import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { fromPersianDigits } from '@barrow/types';
-
-const DIGITS = 6;
+import { fromPersianDigits, toPersianDigits } from '@barrow/types';
+import { useState } from 'react';
+import { cn } from '@/lib/utils';
 
 function onlyDigits(value: string) {
   return fromPersianDigits(value)
@@ -11,61 +10,64 @@ function onlyDigits(value: string) {
     .replace(/[^0-9]/g, '');
 }
 
-export function OtpInput({ onChange }: { onChange?: (value: string) => void }) {
-  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+/**
+ * One real input under six drawn cells, so paste, SMS autofill and screen
+ * readers see a single field.
+ */
+export function OtpInput({
+  value,
+  onChange,
+  onComplete,
+  length = 6,
+  disabled,
+  invalid,
+  autoFocus,
+  label = 'کد تأیید',
+}: {
+  value?: string;
+  onChange?: (value: string) => void;
+  onComplete?: (value: string) => void;
+  length?: number;
+  disabled?: boolean;
+  invalid?: boolean;
+  autoFocus?: boolean;
+  label?: string;
+}) {
+  const [inner, setInner] = useState('');
+  const [focused, setFocused] = useState(false);
+  const code = value ?? inner;
 
-  const getVal = () => inputs.current.map((el) => onlyDigits(el?.value ?? '')).join('');
-
-  const setVal = (vals: string[]) => {
-    vals.forEach((v, i) => {
-      if (inputs.current[i]) inputs.current[i]!.value = v;
-    });
-    inputs.current[Math.min(vals.length, DIGITS - 1)]?.focus();
-    onChange?.(getVal());
-  };
-
-  const handleInput = (i: number, e: React.ChangeEvent<HTMLInputElement>) => {
-    const digits = onlyDigits(e.target.value);
-    if (!digits) {
-      if (inputs.current[i]) inputs.current[i]!.value = '';
-      onChange?.(getVal());
-      return;
-    }
-    const vals = getVal().slice(0, i).split('');
-    while (vals.length < i) vals.push('');
-    vals.push(...digits.split(''));
-    setVal(vals.slice(0, DIGITS));
-  };
-
-  const handleKeyDown = (i: number, e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !inputs.current[i]?.value && i > 0) {
-      inputs.current[i - 1]?.focus();
-    }
-  };
-
-  const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    const data = onlyDigits(e.clipboardData.getData('text'));
-    setVal(data.split('').slice(0, DIGITS));
+  const update = (raw: string) => {
+    const next = onlyDigits(raw).slice(0, length);
+    if (next === code) return;
+    setInner(next);
+    onChange?.(next);
+    if (next.length === length) onComplete?.(next);
   };
 
   return (
-    <div className="flex justify-center gap-3" dir="ltr" onPaste={handlePaste}>
-      {Array.from({ length: DIGITS }).map((_, i) => (
-        <input
+    <div className={cn('ui-otp', invalid && 'is-invalid')} dir="ltr">
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        autoFocus={autoFocus}
+        disabled={disabled}
+        value={code}
+        onChange={(e) => update(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+      />
+      {Array.from({ length }, (_, i) => (
+        <span
           key={i}
-          ref={(el) => {
-            inputs.current[i] = el;
-          }}
-          type="tel"
-          inputMode="numeric"
-          autoComplete={i === 0 ? 'one-time-code' : 'off'}
-          maxLength={1}
-          className="h-14 w-12 rounded-lg border border-cream-300 bg-cream-50 text-center text-xl font-bold text-ink-900 focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-600/30"
-          onChange={(e) => handleInput(i, e)}
-          onKeyDown={(e) => handleKeyDown(i, e)}
-          onFocus={(e) => e.target.select()}
-        />
+          aria-hidden="true"
+          className={cn('ui-otp-cell', code[i] && 'is-filled', focused && i === Math.min(code.length, length - 1) && 'is-active')}
+        >
+          {code[i] ? toPersianDigits(code[i]) : ''}
+        </span>
       ))}
     </div>
   );

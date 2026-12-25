@@ -1,0 +1,10 @@
+/*
+ * COURIER pages (imported by app/(courier)/layout.tsx).
+ * Owned by the courier page agents. Keep rules in @layer components and prefix
+ * them co-. Old classes still in use are in legacy.css: move or delete them.
+ */
+@layer components {
+  .courier-shell:has(.bx-courier-order) {
+    padding-bottom: 0;
+  }
+}

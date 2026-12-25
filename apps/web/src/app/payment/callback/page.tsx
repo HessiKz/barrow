@@ -1,72 +1,148 @@
 'use client';
 
-import { Suspense } from 'react';
-import { useSearchParams, useRouter } from '@/lib/motion/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { toPersianDigits } from '@barrow/types';
+import { Button, LinkButton, RouteLoader, SkyField, SuccessCheck } from '@/components/ui';
+import { apiFetch } from '@/lib/http/api';
+import { recallPaymentOrder } from '@/lib/payments/pending-order';
+import {
+  paymentRecheckDelay,
+  verifyPaymentCallback,
+  type CallbackResult,
+  type VerifyResult,
+} from '@/lib/payments/verify-callback';
+import { useSearchParams } from '@/lib/motion/navigation';
+import styles from './callback.module.css';
 
 function CallbackContent() {
   const params = useSearchParams();
-  const router = useRouter();
-  const [status, setStatus] = useState<'loading' | 'success' | 'failed' | 'cancelled'>('loading');
-  const [refId, setRefId] = useState('');
+  const authority = params.get('Authority');
+  const statusParam = params.get('Status');
+
+  const [result, setResult] = useState<CallbackResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [giveUp, setGiveUp] = useState(false);
+  const [remembered, setRemembered] = useState<string | null>(null);
 
   useEffect(() => {
-    const authority = params.get('Authority');
-    const statusParam = params.get('Status');
-    if (!authority) {
-      setStatus('failed');
-      return;
-    }
-    if (statusParam === 'NOK') {
-      setStatus('cancelled');
-      return;
-    }
-    fetch(`/api/payments/zarinpal/verify?Authority=${authority}&Status=${statusParam ?? 'OK'}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.status === 'success') {
-          setStatus('success');
-          setRefId(data.refId);
-        } else {
-          setStatus('failed');
-        }
-      })
-      .catch(() => setStatus('failed'));
+    setRemembered(recallPaymentOrder());
   }, []);
 
+  // Check the gateway answer. While it is pending, check again by itself, then stop and point at the order.
+  useEffect(() => {
+    let cancelled = false;
+    let timer: number | undefined;
+    void verifyPaymentCallback({
+      authority,
+      status: statusParam,
+      verify: (auth, st) =>
+        apiFetch<VerifyResult>(`/api/payments/zarinpal/verify?Authority=${encodeURIComponent(auth)}&Status=${encodeURIComponent(st)}`),
+    }).then((next) => {
+      if (cancelled) return;
+      setResult(next);
+      if (next.kind !== 'pending') return;
+      const delay = paymentRecheckDelay(attempt);
+      if (delay === null) setGiveUp(true);
+      else timer = window.setTimeout(() => setAttempt((n) => n + 1), delay);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [authority, statusParam, attempt]);
+
+  const orderId = result?.orderId || remembered;
+  const orderHref = orderId ? `/order/track/${orderId}` : '/customer/orders';
+
+  const restart = () => {
+    setGiveUp(false);
+    setAttempt(0);
+    setResult(null);
+  };
+
+  const nightResult = result?.kind === 'cancelled' || result?.kind === 'failed';
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-cream-50 p-4" style={{ fontFamily: 'Vazirmatn, sans-serif' }}>
-      <div className="w-full max-w-sm rounded-xl border border-cream-200 bg-cream-100 p-6 text-center shadow-sm">
-        {status === 'loading' && <p style={{ color: 'var(--ink-500)' }}>در حال بررسی پرداخت...</p>}
-        {status === 'success' && <>
-          <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'var(--success)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f8fcff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l4 4L19 7"/></svg>
-          </div>
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: 8 }}>پرداخت موفق</h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)', marginBottom: 4 }}>کد پیگیری: <b style={{ color: 'var(--ink-900)' }}>{refId}</b></p>
-          <button onClick={() => router.push('/order')} style={{ marginTop: 20, padding: '14px 28px', background: 'var(--accent-600)', color: 'var(--cream-50)', border: 'none', borderRadius: 8, fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer' }}>بازگشت به سفارشات</button>
-        </>}
-        {status === 'cancelled' && <>
-          <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'var(--cream-300)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--ink-500)" strokeWidth="2.5" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
-          </div>
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: 8 }}>پرداخت لغو شد</h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)' }}>پرداخت توسط شما لغو شده است.</p>
-          <button onClick={() => router.push('/order')} style={{ marginTop: 20, padding: '14px 28px', background: 'var(--accent-600)', color: 'var(--cream-50)', border: 'none', borderRadius: 8, fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer' }}>بازگشت</button>
-        </>}
-        {status === 'failed' && <>
-          <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f8fcff" strokeWidth="2.5" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="8" x2="16" y2="16"/><line x1="8" y1="16" x2="16" y2="8"/></svg>
-          </div>
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: 8 }}>پرداخت ناموفق</h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)' }}>خطا در پردازش پرداخت. لطفاً مجدداً تلاش کنید.</p>
-          <button onClick={() => router.back()} style={{ marginTop: 20, padding: '14px 28px', background: 'var(--accent-600)', color: 'var(--cream-50)', border: 'none', borderRadius: 8, fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer' }}>تلاش مجدد</button>
-        </>}
-      </div>
-    </div>
+    <main className={styles.page} dir="rtl">
+      {!result ? (
+        <RouteLoader label="در حال بررسی پرداخت…" />
+      ) : result.kind === 'success' ? (
+        <>
+          <SkyField
+            barTitle="پرداخت"
+            title="پرداخت موفق"
+            titleSize={28}
+            height={300}
+            scene={undefined}
+          >
+            <SuccessCheck label="پرداخت موفق بود" size={112} />
+          </SkyField>
+          <section className={styles.card} aria-live="polite">
+            {result.refId ? <p className={styles.ref}>کد پیگیری: {toPersianDigits(result.refId)}</p> : null}
+            <p className={styles.text}>{result.message || 'پرداخت شما ثبت شد.'}</p>
+            <div className={styles.actions}>
+              <LinkButton href={orderHref} size="lg" block>
+                {orderId ? 'پیگیری سفارش' : 'سفارش‌های من'}
+              </LinkButton>
+            </div>
+          </section>
+        </>
+      ) : nightResult ? (
+        <>
+          <SkyField barTitle="پرداخت" tone="night" title={result.kind === 'cancelled' ? 'پرداخت لغو شد' : 'پرداخت ناموفق'} titleSize={28} height={260} />
+          <section className={styles.card} aria-live="polite">
+            <p className={styles.text}>
+              {result.message ||
+                (result.kind === 'cancelled' ? 'پرداخت انجام نشد و مبلغی کسر نشد.' : 'پرداخت انجام نشد. از صفحه سفارش دوباره تلاش کنید.')}
+            </p>
+            <div className={styles.actions}>
+              <LinkButton href={orderHref} size="lg" block>
+                {result.kind === 'cancelled' ? (orderId ? 'بازگشت به سفارش' : 'سفارش‌های من') : 'تلاش دوباره از صفحه سفارش'}
+              </LinkButton>
+            </div>
+          </section>
+        </>
+      ) : giveUp ? (
+        <>
+          <SkyField barTitle="پرداخت" title="هنوز نتیجه‌ای نرسیده است" titleSize={28} height={260} />
+          <section className={styles.card} aria-live="polite">
+            <p className={styles.text}>پرداخت شما ممکن است ثبت شده باشد. وضعیت سفارش را ببینید. دوباره پرداخت نکنید.</p>
+            <div className={styles.actions}>
+              <LinkButton href={orderHref} size="lg" block>
+                وضعیت سفارش
+              </LinkButton>
+              <Button variant="ghost" block onClick={restart}>
+                بررسی دوباره
+              </Button>
+            </div>
+          </section>
+        </>
+      ) : (
+        <>
+          <SkyField barTitle="پرداخت" title="در حال بررسی پرداخت" titleSize={28} height={260} />
+          <section className={styles.card} aria-live="polite">
+            <p className={styles.text}>
+              {result.message || 'نتیجه از درگاه هنوز نرسیده است.'} این صفحه خودش دوباره بررسی می‌کند. لطفاً دوباره پرداخت نکنید.
+            </p>
+            <div className={styles.loader}>
+              <RouteLoader label="در انتظار نتیجهٔ درگاه…" />
+            </div>
+            <div className={styles.actions}>
+              <LinkButton href={orderHref} variant="ghost" block>
+                وضعیت سفارش
+              </LinkButton>
+            </div>
+          </section>
+        </>
+      )}
+    </main>
   );
 }
 
 export default function PaymentCallbackPage() {
-  return <Suspense><CallbackContent /></Suspense>;
+  return (
+    <Suspense>
+      <CallbackContent />
+    </Suspense>
+  );
 }

@@ -1,2 +1,54 @@
-export default function LiveMap(){return(<><div className="sec"><div className="sec-num">۴</div><div className="sec-name">نقشه زنده</div><div className="sec-desc">موقعیت پیک‌ها</div></div><div className="card" style={{minHeight:400,background:'var(--cream-100)',backgroundImage:'repeating-linear-gradient(0deg,transparent,transparent 40px,var(--cream-200) 40px,var(--cream-200) 41px),repeating-linear-gradient(90deg,transparent,transparent 40px,var(--cream-200) 40px,var(--cream-200) 41px)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--ink-500'}}><span>نقشه زنده — اتصال به Neshan</span></div>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.card{background:var(--cream-50);border:1px solid var(--cream-300);border-radius:8px;padding:20px}`}</style></>)}
+'use client';
+
+import Link from 'next/link';
+import { use } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import Map from '@/components/shared/MapView';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+
+type Loc = { courierId: string; orderNumber: string; lat: number; lng: number };
+type Courier = { userId: string; fullName: string; phone: string };
+
+export default function CourierOnMap({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const loc = useQuery<Loc[]>({
+    queryKey: ['admin', 'live-locations'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/live-locations');
+      if (!res.ok) throw new Error('map');
+      return res.json();
+    },
+    refetchInterval: 15_000,
+  });
+  const courier = useQuery<Courier>({
+    queryKey: ['admin-courier', id],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/couriers/${id}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'یافت نشد');
+      return json;
+    },
+  });
+  const pin = (loc.data ?? []).find((l) => l.courierId === id);
+
+  return (
+    <AdminPage num="۴" title="موقعیت سفیر" desc={courier.data?.fullName || '—'}>
+      {courier.isError ? <AdminError text="این سفیر پیدا نشد." /> : null}
+      <div className="card" style={{ height: 420, padding: 0, overflow: 'hidden' }}>
+        {pin ? (
+          <Map
+            center={[pin.lat, pin.lng]}
+            zoom={15}
+            markers={[{ lat: pin.lat, lng: pin.lng, label: pin.orderNumber === 'آزاد' ? 'آزاد' : pin.orderNumber, icon: 'courier' }]}
+          />
+        ) : (
+          <AdminEmpty text={loc.isLoading ? 'در حال بارگذاری نقشه…' : 'موقعیت زنده‌ای از این سفیر نیست.'} />
+        )}
+      </div>
+      <div className="btn-row" style={{ marginTop: 16 }}>
+        <Link className="btn btn-outline" href="/admin/map">نقشه همه سفیران</Link>
+        <Link className="btn btn-outline" href={`/admin/couriers/${id}`}>جزئیات سفیر</Link>
+      </div>
+    </AdminPage>
+  );
+}

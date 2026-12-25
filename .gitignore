@@ -14,3 +14,7 @@ apps/api/server
 apps/api/migrate
 apps/web/test-results/
 apps/web/tsconfig.tsbuildinfo
+
+# Runtime uploads (KYC docs, avatars) — never commit personal data
+apps/api/data/
+apps/web/data/

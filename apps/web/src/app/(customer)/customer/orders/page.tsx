@@ -1,121 +1,167 @@
 'use client';
 
-import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { AppHeader } from '@/components/snapp/AppHeader';
-import { AdBanner } from '@/components/ads/AdBanner';
-import { GariIcon, HandCartIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
-import { formatToman, formatJalaliFull, toPersianDigits } from '@barrow/types';
+import { orderFareAmount, toPersianDigits } from '@barrow/types';
+import {
+  Badge,
+  Button,
+  Chip,
+  ChipRow,
+  DateText,
+  EmptyState,
+  ErrorState,
+  LinkButton,
+  ListRow,
+  Money,
+  PageHeader,
+  Done,
+  SectionHeading,
+  SkeletonList,
+  VehicleIcon,
+} from '@/components/ui';
+import { OrderProgress } from '@/components/order/OrderProgress';
+import { apiFetch } from '@/lib/http/api';
+import { shortAddress } from '@/lib/format/address';
+import { formatOrderNumber } from '@/lib/orders/contact';
+import { isActiveOrder, isCancelledOrder, matchesFilter, ORDER_FILTERS, parseOrderFilter, type OrderFilter } from '@/lib/orders/status';
+import { statusOf } from '@/lib/status';
+import type { OrderView } from '@/lib/orders/types';
+import { useUrlState } from '@/lib/ui/use-url-state';
+import styles from './orders.module.css';
 
-type Filter = 'all' | 'active' | 'done' | 'cancelled';
+const FILTER_LABEL: Record<OrderFilter, string> = {
+  all: 'همه',
+  active: 'فعال',
+  done: 'تمام‌شده',
+  cancelled: 'لغو شده',
+};
 
-const ACTIVE = ['placed', 'matched', 'picked_up', 'in_transit', 'weight_dispute_pending'];
-
-function statusMeta(status: string) {
-  if (ACTIVE.includes(status)) return { label: 'فعال', cls: 'bx-badge-live' };
-  if (status === 'delivered' || status === 'paid' || status === 'closed') return { label: 'تمام‌شده', cls: 'bx-badge-ok' };
-  if (status === 'cancelled') return { label: 'لغو', cls: 'bx-badge-bad' };
-  return { label: status, cls: 'bx-badge' };
+/** A live order: a sky card with its own vehicle on the road. */
+function ActiveCard({ order }: { order: OrderView }) {
+  return (
+    <Link href={`/order/track/${order.id}`} className={styles.active} aria-label={`پیگیری سفارش ${formatOrderNumber(order.orderNumber)}`}>
+      <span className={styles.activeHead}>
+        <b className={styles.activeTitle}>{statusOf('order', order.status).label}</b>
+        <Badge tone="ink">پیگیری</Badge>
+      </span>
+      <OrderProgress
+        status={order.status}
+        tier={order.tier}
+        onWhite={false}
+        size={52}
+        start={shortAddress(order.originAddress)}
+        end={shortAddress(order.destinationAddress)}
+      />
+    </Link>
+  );
 }
 
-function TierGlyph({ tier }: { tier: string }) {
-  if (tier === 'four_wheel') return <GariIcon size={22} />;
-  if (tier === 'hand_cart') return <HandCartIcon size={22} />;
-  if (tier === 'two_wheel') return <DollyIcon size={22} />;
-  return <WalkIcon size={22} />;
+/** A finished or cancelled order: vehicle, destination, date and origin, fare and the outcome. */
+function OrderRow({ order }: { order: OrderView }) {
+  const fare = orderFareAmount(order);
+  return (
+    <ListRow
+      href={`/customer/orders/${order.id}`}
+      chevron={false}
+      wrap
+      leading={<VehicleIcon tier={order.tier} size={44} />}
+      title={shortAddress(order.destinationAddress)}
+      subtitle={
+        <>
+          <DateText value={order.createdAt} />، از {shortAddress(order.originAddress)}
+        </>
+      }
+      trailing={
+        <span className={styles.end}>
+          <Money amount={fare} size="sm" />
+          {isCancelledOrder(order.status) ? <Badge tone="red">لغو شد</Badge> : <Done>تحویل شد</Done>}
+        </span>
+      }
+    />
+  );
 }
 
-export default function OrdersHistoryPage() {
-  const [filter, setFilter] = useState<Filter>('all');
-  const { data: orders } = useQuery({
+export default function OrdersPage() {
+  const [rawFilter, setFilter] = useUrlState('filter', 'all');
+  const filter = parseOrderFilter(rawFilter);
+
+  const query = useQuery({
     queryKey: ['orders'],
-    queryFn: async () => (await fetch('/api/orders')).json(),
+    queryFn: () => apiFetch<OrderView[]>('/api/orders'),
+    // Only while something is still moving, and only while this tab is visible.
+    refetchInterval: (q) => ((q.state.data ?? []).some((o) => isActiveOrder(o.status)) ? 15_000 : false),
   });
-  const items = Array.isArray(orders) ? orders : [];
 
-  const filtered = useMemo(() => {
-    return items.filter((o: any) => {
-      if (filter === 'active') return ACTIVE.includes(o.status);
-      if (filter === 'done') return ['delivered', 'paid', 'closed'].includes(o.status);
-      if (filter === 'cancelled') return o.status === 'cancelled';
-      return true;
-    });
-  }, [items, filter]);
-
-  const activeCount = items.filter((o: any) => ACTIVE.includes(o.status)).length;
-  const doneCount = items.filter((o: any) => o.status === 'delivered').length;
+  const all = Array.isArray(query.data) ? query.data : [];
+  const shown = all.filter((o) => matchesFilter(o.status, filter));
+  const live = shown.filter((o) => isActiveOrder(o.status));
+  const past = shown.filter((o) => !isActiveOrder(o.status));
+  // The API returns the latest 50 only, so at the cap a count would not be a total.
+  const capped = all.length >= 50;
+  const counts: Record<OrderFilter, number> = {
+    all: all.length,
+    active: all.filter((o) => matchesFilter(o.status, 'active')).length,
+    done: all.filter((o) => matchesFilter(o.status, 'done')).length,
+    cancelled: all.filter((o) => matchesFilter(o.status, 'cancelled')).length,
+  };
 
   return (
     <>
-      <AppHeader title="سفرها" brand={false} />
-      <div className="bx-page">
-        <div className="bx-stat-grid" style={{ marginBottom: 14 }}>
-          <div className="bx-stat">
-            <div className="bx-stat-val accent">{toPersianDigits(activeCount)}</div>
-            <div className="bx-stat-label">فعال</div>
-          </div>
-          <div className="bx-stat">
-            <div className="bx-stat-val">{toPersianDigits(doneCount)}</div>
-            <div className="bx-stat-label">تمام‌شده</div>
-          </div>
-          <div className="bx-stat">
-            <div className="bx-stat-val">{toPersianDigits(items.length)}</div>
-            <div className="bx-stat-label">کل</div>
-          </div>
-        </div>
-
-        <div className="bx-chip-row" style={{ marginBottom: 14 }}>
-          {(
-            [
-              ['all', 'همه'],
-              ['active', 'فعال'],
-              ['done', 'تمام‌شده'],
-              ['cancelled', 'لغو'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={`bx-chip${filter === key ? ' is-active' : ''}`}
-              onClick={() => setFilter(key)}
-            >
-              {label}
-            </button>
+      <PageHeader title="سفارش‌ها" />
+      <div className={styles.page}>
+        <ChipRow label="فیلتر سفارش‌ها" className={styles.filters}>
+          {ORDER_FILTERS.map((key) => (
+            <Chip key={key} selected={filter === key} count={query.data && !capped ? counts[key] : undefined} onClick={() => setFilter(key)}>
+              {FILTER_LABEL[key]}
+            </Chip>
           ))}
-        </div>
+        </ChipRow>
 
-        <AdBanner slot="orders_list" />
-
-        {filtered.length === 0 ? (
-          <div className="bx-empty">سفری در این بخش نیست</div>
+        {query.isPending ? (
+          <SkeletonList rows={4} />
+        ) : query.error && !query.data ? (
+          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        ) : all.length === 0 ? (
+          <EmptyState
+            title="هنوز سفارشی ندارید"
+            description="اولین بار را بفرستید. سفیر را بر اساس نوع بار انتخاب می‌کنید."
+            action={<LinkButton href="/order">ارسال بار</LinkButton>}
+          />
+        ) : shown.length === 0 ? (
+          <EmptyState
+            compact
+            title="سفارشی در این بخش نیست"
+            description={`از ${toPersianDigits(all.length)} سفارش، هیچ‌کدام ${FILTER_LABEL[filter]} نیست.`}
+            action={
+              <Button variant="outline" onClick={() => setFilter('all')}>
+                نمایش همه
+              </Button>
+            }
+          />
         ) : (
-          <div className="bx-list">
-            {filtered.map((o: any) => {
-              const badge = statusMeta(o.status);
-              return (
-                <Link key={o.id} href={`/customer/orders/${o.id}`} className="bx-row">
-                  <div className="bx-row-icon">
-                    <TierGlyph tier={o.tier} />
-                  </div>
-                  <div className="bx-row-body">
-                    <div className="bx-row-title">
-                      {o.originAddress} → {o.destinationAddress}
-                    </div>
-                    <div className="bx-row-sub">
-                      {o.orderNumber} · {o.createdAt ? formatJalaliFull(o.createdAt) : ''}
-                    </div>
-                  </div>
-                  <div className="bx-row-meta">
-                    <span className={`bx-badge ${badge.cls}`}>{badge.label}</span>
-                    <div className="bx-price" style={{ marginTop: 6 }}>
-                      {formatToman(o.quotedPrice)}
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+          <>
+            {live.length > 0 ? (
+              <div className={styles.cards}>
+                {live.map((order) => (
+                  <ActiveCard key={order.id} order={order} />
+                ))}
+              </div>
+            ) : null}
+            {past.length > 0 ? (
+              <section aria-label="فهرست سفارش‌ها">
+                {live.length > 0 ? <SectionHeading title="قبلی‌ها" /> : null}
+                <ul className={`${styles.list} ui-stagger`}>
+                  {past.map((order) => (
+                    <li key={order.id}>
+                      <OrderRow order={order} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {capped ? <p className={styles.note}>۵۰ سفارش آخر نشان داده می‌شود.</p> : null}
+          </>
         )}
       </div>
     </>

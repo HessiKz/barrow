@@ -1,8 +1,85 @@
-export default function Terms(){return(<>
-<div className="sec"><div className="sec-num">۱۷</div><div className="sec-name">قوانین</div><div className="sec-desc">مدیریت نسخه‌های قوانین</div></div>
-<div className="card"><div className="card-title">انتشار نسخه جدید</div>
-<div className="form-grid"><div className="label">گروه کاربری</div><select className="input"><option>مشتریان</option><option>پیک‌ها</option></select>
-<div className="label">نسخه</div><input className="input" placeholder="مثال: ۲.۰" />
-<div className="label">متن قوانین</div><textarea className="input" placeholder="متن کامل قوانین..." style={{minHeight:200}}/>
-<div style={{marginTop:12}}><button className="btn btn-primary">انتشار نسخه جدید</button></div></div></div>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.card{background:var(--cream-50);border:1px solid var(--cream-300);border-radius:8px;padding:20px}.card-title{font-size:.85rem;font-weight:700;color:var(--ink-900);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--cream-200)}.form-grid{display:flex;flex-direction:column;gap:8px}.label{font-size:.72rem;font-weight:700;color:var(--ink-500);letter-spacing:.05em}.input{padding:10px 14px;background:var(--cream-100);border:1px solid var(--cream-300);border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.85rem;color:var(--ink-900);outline:none;width:100%}.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border:none;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer}.btn-primary{background:var(--accent-600);color:var(--cream-50)}`}</style></>);}
+'use client';
+
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatJalaliPretty } from '@barrow/types';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+import { ROLE_FA } from '@/lib/admin/labels';
+
+type Row = { id: string; role: string; version: string; content: string; isPublished: boolean; createdAt: string };
+
+export default function Terms() {
+  const qc = useQueryClient();
+  const [role, setRole] = useState('customer');
+  const [version, setVersion] = useState('');
+  const [content, setContent] = useState('');
+  const { data, isLoading, isError } = useQuery<{ items: Row[] }>({
+    queryKey: ['admin-terms'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/terms');
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const publish = useMutation({
+    mutationFn: async () => {
+      const res = await fetch('/api/admin/terms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role, version, content }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'منتشر نشد');
+    },
+    onSuccess: () => {
+      setVersion('');
+      setContent('');
+      void qc.invalidateQueries({ queryKey: ['admin-terms'] });
+    },
+  });
+
+  return (
+    <AdminPage num="۱۷" title="قوانین" desc="نسخه‌های منتشرشده برای فرستنده و سفیر">
+      <div className="card">
+        <div className="card-title">انتشار نسخه جدید</div>
+        <div className="form-grid">
+          <div className="label">گروه کاربری</div>
+          <select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="customer">فرستندگان</option>
+            <option value="courier">سفیران</option>
+          </select>
+          <div className="label">نسخه</div>
+          <input className="input" placeholder="مثال: ۲.۰" value={version} onChange={(e) => setVersion(e.target.value)} />
+          <div className="label">متن قوانین</div>
+          <textarea className="input" placeholder="متن کامل قوانین..." style={{ minHeight: 200 }} value={content} onChange={(e) => setContent(e.target.value)} />
+          <div style={{ marginTop: 12 }}>
+            <button type="button" className="btn btn-primary" disabled={publish.isPending || !version.trim() || !content.trim()} onClick={() => publish.mutate()}>
+              {publish.isPending ? 'در حال انتشار…' : 'انتشار نسخه جدید'}
+            </button>
+          </div>
+          {publish.isError ? <p style={{ color: 'var(--danger)' }}>{(publish.error as Error).message}</p> : null}
+        </div>
+      </div>
+      <div className="card" style={{ marginTop: 20 }}>
+        <div className="card-title">نسخه‌های قبلی</div>
+        {isError ? <AdminError text="دریافت قوانین ناموفق بود." /> : null}
+        {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : (data?.items ?? []).length === 0 ? <AdminEmpty text="نسخه‌ای منتشر نشده." /> : (
+          <table className="table">
+            <thead><tr><th>نسخه</th><th>گروه</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
+            <tbody>
+              {(data?.items ?? []).map((t) => (
+                <tr key={t.id}>
+                  <td>{t.version}</td>
+                  <td>{ROLE_FA[t.role] || t.role}</td>
+                  <td>{formatJalaliPretty(t.createdAt)}</td>
+                  <td><span className={`badge ${t.isPublished ? 'success' : 'muted'}`}>{t.isPublished ? 'منتشر شده' : 'آرشیو'}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </AdminPage>
+  );
+}

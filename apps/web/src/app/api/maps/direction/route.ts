@@ -1,22 +1,7 @@
-import { NextResponse } from 'next/server';
+import { forwardToApi, pick } from '../forward';
 
-const API_URL = process.env.API_URL ?? 'http://localhost:8080';
-
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const originLat = searchParams.get('originLat');
-  const originLng = searchParams.get('originLng');
-  const destLat = searchParams.get('destLat');
-  const destLng = searchParams.get('destLng');
-  if (!originLat || !originLng || !destLat || !destLng) {
-    return NextResponse.json({ error: 'missing params' }, { status: 400 });
-  }
-  try {
-    const url = `${API_URL}/api/maps/direction?originLat=${originLat}&originLng=${originLng}&destLat=${destLat}&destLng=${destLng}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    return NextResponse.json(data, { status: res.status });
-  } catch {
-    return NextResponse.json({ error: 'Service unavailable' }, { status: 503 });
-  }
+export async function GET(req: Request) {
+  const params = pick(req, ['originLat', 'originLng', 'destLat', 'destLng']);
+  if (params.size < 4) return Response.json({ error: 'missing params' }, { status: 400 });
+  return forwardToApi(req, '/api/maps/direction', params);
 }

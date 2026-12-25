@@ -8,13 +8,15 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/barrow/api/internal/db"
+	"github.com/barrow/api/internal/services/otp"
 	"github.com/barrow/api/internal/services/storage"
+	"github.com/barrow/api/internal/types"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 )
@@ -23,7 +25,20 @@ import (
 const (
 	minorFloorAge = 15
 	minorTopAge   = 18
+	maxAge        = 90
+
+	// guardianOTPValidity is how long a verified guardian code counts.
+	guardianOTPValidity = 30 * time.Minute
 )
+
+// parseBirthDate accepts an ISO date that could belong to a living person.
+func parseBirthDate(raw string) (time.Time, bool) {
+	bd, err := time.Parse("2006-01-02", strings.TrimSpace(raw))
+	if err != nil || bd.After(time.Now()) || ageFromBirthDate(bd) > maxAge {
+		return time.Time{}, false
+	}
+	return bd, true
+}
 
 func courierProfileJSON(p any) map[string]any {
 	switch v := p.(type) {
@@ -33,6 +48,9 @@ func courierProfileJSON(p any) map[string]any {
 		b, _ := json.Marshal(v)
 		var m map[string]any
 		_ = json.Unmarshal(b, &m)
+		if profile, ok := v.(*types.CourierProfile); ok && profile != nil {
+			m["submitted"] = db.Submitted(profile)
+		}
 		return m
 	}
 }
@@ -46,7 +64,7 @@ func GetCourierProfile(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 403, "courier role required")
 		return
 	}
-	p, err := db.GetCourierProfile(context.Background(), dbPool(), c.Sub)
+	p, err := db.GetCourierProfile(r.Context(), dbPool(), c.Sub)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeJSON(w, 404, map[string]any{"error": "profile not found", "courier": nil})
 		return
@@ -55,13 +73,18 @@ func GetCourierProfile(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, "profile error")
 		return
 	}
-	u, _ := db.GetUserByID(context.Background(), dbPool(), c.Sub)
+	u, _ := db.GetUserByID(r.Context(), dbPool(), c.Sub)
 	out := courierProfileJSON(p)
 	if u != nil {
 		out["fullName"] = u.FullName
 		out["phone"] = u.Phone
 	}
 	out["registrationComplete"] = db.CourierDocsComplete(p)
+	out["submitted"] = db.Submitted(p)
+	// The registration steps resume from this on another device or after a new sign-in.
+	if bd, err := db.GetUserBirthDate(r.Context(), dbPool(), c.Sub); err == nil && bd != nil {
+		out["birthDate"] = bd.Format("2006-01-02")
+	}
 	writeJSON(w, 200, out)
 }
 
@@ -123,21 +146,41 @@ func SaveCourierIdentity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_ = db.EnsureCourierRole(context.Background(), dbPool(), c.Sub)
-	if err := db.UpdateUserFullName(context.Background(), dbPool(), c.Sub, name); err != nil {
+	var birth *time.Time
+	if body.BirthDate != "" {
+		bd, ok := parseBirthDate(body.BirthDate)
+		if !ok {
+			writeErr(w, 400, "تاریخ تولد معتبر نیست")
+			return
+		}
+		birth = &bd
+	}
+	if utf8.RuneCountInString(name) > 100 || (foreign != nil && len(*foreign) > 32) {
+		writeErr(w, 400, "متن واردشده بیش از حد طولانی است")
+		return
+	}
+	if existing, err := db.GetCourierProfile(r.Context(), dbPool(), c.Sub); err == nil && existing.KycStatus == "approved" {
+		writeErr(w, 409, approvedLockedFA)
+		return
+	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		writeErr(w, 500, "profile error")
+		return
+	}
+
+	if err := db.UpdateUserFullName(r.Context(), dbPool(), c.Sub, name); err != nil {
 		writeErr(w, 500, "update name failed")
 		return
 	}
 
-	if body.BirthDate != "" {
-		if bd, perr := time.Parse("2006-01-02", strings.TrimSpace(body.BirthDate)); perr == nil {
-			if serr := db.SaveUserBirthDate(context.Background(), dbPool(), c.Sub, bd); serr != nil {
-				log.Printf("save birth date: %v", serr)
-			}
+	if birth != nil {
+		if serr := db.SaveUserBirthDate(r.Context(), dbPool(), c.Sub, *birth); serr != nil {
+			log.Printf("save birth date: %v", serr)
+			writeErr(w, 500, "save identity failed")
+			return
 		}
 	}
 
-	p, err := db.UpsertCourierIdentity(context.Background(), dbPool(), c.Sub, body.Tier, national, foreign)
+	p, err := db.UpsertCourierIdentity(r.Context(), dbPool(), c.Sub, body.Tier, national, foreign)
 	if err != nil {
 		log.Printf("upsert courier identity: %v", err)
 		writeErr(w, 500, "save identity failed")
@@ -157,7 +200,8 @@ func UploadCourierDocument(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Ensure a draft profile exists so documents can attach.
-	if _, err := db.GetCourierProfile(context.Background(), dbPool(), c.Sub); errors.Is(err, pgx.ErrNoRows) {
+	existing, err := db.GetCourierProfile(r.Context(), dbPool(), c.Sub)
+	if errors.Is(err, pgx.ErrNoRows) {
 		writeErr(w, 400, "ابتدا اطلاعات هویتی را ذخیره کنید")
 		return
 	} else if err != nil {
@@ -197,6 +241,10 @@ func UploadCourierDocument(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, 400, "دادهٔ فایل نامعتبر است. دوباره بگیرید و ارسال کنید.")
 			return
 		}
+		if existing.KycStatus == "approved" && body.Kind != "vehicle" {
+			writeErr(w, 409, approvedLockedFA)
+			return
+		}
 		p, perr := applyDocURL(c.Sub, body.Kind, url, body.Notes)
 		if perr != nil {
 			writeErr(w, 400, perr.Error())
@@ -211,6 +259,10 @@ func UploadCourierDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := r.FormValue("kind")
+	if existing.KycStatus == "approved" && kind != "vehicle" {
+		writeErr(w, 409, approvedLockedFA)
+		return
+	}
 	file, hdr, err := r.FormFile("file")
 	if err != nil {
 		writeErr(w, 400, "فایل برای ارسال پیدا نشد. دوباره بگیرید.")
@@ -248,7 +300,9 @@ func storeKYCFile(userID, kind, filename, contentType string, data []byte) (stri
 		return "", errors.New("نوع مدرک نامعتبر است.")
 	}
 	ext := strings.ToLower(filepath.Ext(filename))
-	if ext == "" {
+	switch ext {
+	case ".jpg", ".jpeg", ".png", ".webp", ".webm", ".mp4", ".m4v", ".pdf":
+	default:
 		switch {
 		case strings.Contains(contentType, "png"):
 			ext = ".png"
@@ -258,21 +312,20 @@ func storeKYCFile(userID, kind, filename, contentType string, data []byte) (stri
 			ext = ".webm"
 		case strings.Contains(contentType, "mp4"), strings.Contains(contentType, "video"):
 			ext = ".mp4"
+		case strings.Contains(contentType, "pdf"):
+			ext = ".pdf"
 		default:
 			ext = ".jpg"
 		}
 	}
 	path := fmt.Sprintf("%s/%s_%d%s", userID, kind, time.Now().UnixNano(), ext)
-	url, err := storage.Upload("kyc-documents", path, data)
+	_, err := storage.Upload("kyc-documents", path, data)
 	if err != nil {
 		log.Printf("kyc store %s/%s: %v", userID, kind, err)
 		return "", errors.New("ارسال به سرور ناموفق بود. اتصال اینترنت را بررسی کنید و دوباره بفرستید.")
 	}
-	// Local fallback returns a filesystem path; expose a stable API media URL instead.
-	if !strings.HasPrefix(url, "http") {
-		url = "/api/courier/media/" + path
-	}
-	return url, nil
+	// Expose a stable API media URL instead of the filesystem path.
+	return "/api/courier/media/" + path, nil
 }
 
 func applyDocURL(userID, kind, url string, notes *string) (any, error) {
@@ -298,6 +351,9 @@ func applyDocURL(userID, kind, url string, notes *string) (any, error) {
 			return nil, errors.New("نوع مدرک نامعتبر است.")
 		}
 		patch.Selfie = &url
+		if serr := db.SetUserAvatar(context.Background(), dbPool(), userID, url); serr != nil {
+			log.Printf("avatar from selfie: %v", serr)
+		}
 	case "liveness":
 		if url == "" {
 			return nil, errors.New("نوع مدرک نامعتبر است.")
@@ -401,70 +457,148 @@ func SubmitCourierKYC(w http.ResponseWriter, r *http.Request) {
 			GuardianFullName   string  `json:"guardianFullName"`
 			GuardianNationalID *string `json:"guardianNationalId"`
 			GuardianMobile     string  `json:"guardianMobile"`
-			OtpVerified        bool    `json:"otpVerified"`
 			LetterURL          *string `json:"letterUrl"`
 		} `json:"guardian"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
-
-	// Persist / refresh birth date from the submit payload if provided.
-	if body.BirthDate != "" {
-		if bd, perr := time.Parse("2006-01-02", strings.TrimSpace(body.BirthDate)); perr == nil {
-			_ = db.SaveUserBirthDate(context.Background(), dbPool(), c.Sub, bd)
-		}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, 400, "invalid request")
+		return
 	}
+	ctx := r.Context()
 
-	// Minor policy gate.
-	bd, berr := db.GetUserBirthDate(context.Background(), dbPool(), c.Sub)
-	if berr == nil && bd != nil {
-		age := ageFromBirthDate(*bd)
-		if age < minorFloorAge {
-			writeErr(w, 400, "ثبت‌نام برای افراد زیر ۱۵ سال امکان‌پذیر نیست")
+	p, err := db.GetCourierProfile(ctx, dbPool(), c.Sub)
+	if err != nil {
+		writeErr(w, 400, "profile not found")
+		return
+	}
+	if p.KycStatus == "approved" {
+		writeErr(w, 409, approvedLockedFA)
+		return
+	}
+	if p.KycStatus == "rejected" {
+		used, err := db.KYCRejections(ctx, dbPool(), c.Sub)
+		if err != nil {
+			writeErr(w, 500, "profile error")
 			return
 		}
-		if age >= minorFloorAge && age < minorTopAge {
-			if body.Guardian == nil || !body.Guardian.OtpVerified {
-				writeErr(w, 400, "تایید ولی یا سرپرست برای افراد زیر ۱۸ سال الزامی است")
-				return
-			}
-			if _, gerr := db.UpsertGuardianConsent(context.Background(), dbPool(), c.Sub,
-				body.Guardian.GuardianFullName, body.Guardian.GuardianNationalID,
-				body.Guardian.GuardianMobile, true, body.Guardian.LetterURL); gerr != nil {
-				log.Printf("upsert guardian consent: %v", gerr)
-				writeErr(w, 500, "ثبت رضایت سرپرست ناموفق بود")
-				return
-			}
+		if used > settingNumber(ctx, "max_kyc_retries", 3) {
+			writeJSON(w, 409, map[string]string{
+				"error": "دفعات مجاز ارسال دوباره تمام شده. با پشتیبانی تماس بگیرید",
+				"code":  "kyc_retry_limit",
+			})
+			return
 		}
 	}
 
+	// Birth date: the one sent now, else the one saved with the identity step.
+	var bd time.Time
+	if body.BirthDate != "" {
+		parsed, ok := parseBirthDate(body.BirthDate)
+		if !ok {
+			writeErr(w, 400, "تاریخ تولد معتبر نیست")
+			return
+		}
+		bd = parsed
+	} else {
+		saved, err := db.GetUserBirthDate(ctx, dbPool(), c.Sub)
+		if err != nil {
+			writeErr(w, 500, "profile error")
+			return
+		}
+		if saved == nil {
+			writeJSON(w, 400, map[string]string{"error": "تاریخ تولد را وارد کنید", "code": "birth_date_required"})
+			return
+		}
+		bd = *saved
+	}
+	age := ageFromBirthDate(bd)
+	if age < minorFloorAge {
+		writeErr(w, 400, "ثبت‌نام برای افراد زیر ۱۵ سال امکان‌پذیر نیست")
+		return
+	}
+	if age > maxAge {
+		writeErr(w, 400, "تاریخ تولد معتبر نیست")
+		return
+	}
+
+	if !db.CourierDocsComplete(p) {
+		writeErr(w, 400, "مدارک هویتی، تصویر کاربری، ویدئوی احراز و در صورت نیاز عکس وسیله نقلیه الزامی است")
+		return
+	}
+
+	if age < minorTopAge {
+		g := body.Guardian
+		if g == nil || utf8.RuneCountInString(strings.TrimSpace(g.GuardianFullName)) < 3 {
+			writeErr(w, 400, "تایید ولی یا سرپرست برای افراد زیر ۱۸ سال الزامی است")
+			return
+		}
+		if g.LetterURL != nil && *g.LetterURL == "" {
+			g.LetterURL = nil
+		}
+		// The reviewer opens this link, so it must be the courier's own upload.
+		if g.LetterURL != nil && (!strings.HasPrefix(*g.LetterURL, "/api/courier/media/"+c.Sub+"/guardian_letter_") || strings.Contains(*g.LetterURL, "..")) {
+			writeErr(w, 400, "فایل رضایت‌نامه نامعتبر است. دوباره بارگذاری کنید")
+			return
+		}
+		mobile := normalizeIRMobile(g.GuardianMobile)
+		u, err := db.GetUserByID(ctx, dbPool(), c.Sub)
+		if err != nil {
+			writeErr(w, 500, "profile error")
+			return
+		}
+		if mobile == "" || mobile == u.Phone {
+			writeErr(w, 400, "شماره سرپرست باید معتبر باشد و با شماره خودتان فرق داشته باشد")
+			return
+		}
+		verified, err := otp.DefaultStore.VerifiedSince(ctx, c.Sub, mobile, "guardian_consent", time.Now().Add(-guardianOTPValidity))
+		if err != nil {
+			log.Printf("guardian otp lookup: %v", err)
+			writeErr(w, 500, "ثبت رضایت سرپرست ناموفق بود")
+			return
+		}
+		if !verified {
+			writeJSON(w, 400, map[string]string{
+				"error": "کد تأیید سرپرست را دوباره بگیرید",
+				"code":  "guardian_otp_required",
+			})
+			return
+		}
+		if _, gerr := db.UpsertGuardianConsent(ctx, dbPool(), c.Sub,
+			strings.TrimSpace(g.GuardianFullName), g.GuardianNationalID, mobile, true, g.LetterURL); gerr != nil {
+			log.Printf("upsert guardian consent: %v", gerr)
+			writeErr(w, 500, "ثبت رضایت سرپرست ناموفق بود")
+			return
+		}
+	}
+
+	if err := db.SaveUserBirthDate(ctx, dbPool(), c.Sub, bd); err != nil {
+		writeErr(w, 500, "profile error")
+		return
+	}
 	if body.TermsVersionID != "" {
-		if err := db.AcceptTerms(context.Background(), dbPool(), c.Sub, body.TermsVersionID, r.RemoteAddr); err != nil {
+		if err := db.AcceptTerms(ctx, dbPool(), c.Sub, body.TermsVersionID, requestIP(r)); err != nil {
 			log.Printf("accept courier terms: %v", err)
 			writeErr(w, 500, "پذیرش قوانین ثبت نشد")
 			return
 		}
 	}
 
-	p, err := db.GetCourierProfile(context.Background(), dbPool(), c.Sub)
-	if err != nil {
-		writeErr(w, 400, "profile not found")
-		return
-	}
-	if !db.CourierDocsComplete(p) {
-		writeErr(w, 400, "مدارک هویتی، تصویر کاربری، ویدئوی احراز و در صورت نیاز عکس وسیله نقلیه الزامی است")
-		return
-	}
-
-	p, err = db.SubmitCourierKYC(context.Background(), dbPool(), c.Sub)
+	p, err = db.SubmitCourierKYC(ctx, dbPool(), c.Sub)
 	if err != nil {
 		writeErr(w, 400, err.Error())
 		return
+	}
+	// The garage shows what was registered. The registration is stored either way.
+	if err := db.EnsureRegisteredVehicle(ctx, dbPool(), c.Sub); err != nil {
+		log.Printf("register vehicle %s: %v", c.Sub, err)
 	}
 	writeJSON(w, 200, map[string]any{
 		"ok":      true,
 		"profile": courierProfileJSON(p),
 	})
 }
+
+const approvedLockedFA = "پرونده شما تایید شده است. برای تغییر مدارک تیکت پشتیبانی ثبت کنید"
 
 func ServeCourierMedia(w http.ResponseWriter, r *http.Request) {
 	c, ok := requireAuth(w, r)
@@ -482,9 +616,11 @@ func ServeCourierMedia(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 403, "forbidden")
 		return
 	}
-	base := os.Getenv("UPLOAD_DIR")
-	if base == "" {
-		base = filepath.Join("/root/papeyk/apps/api/data", "uploads")
+	base, err := storage.BaseDir()
+	if err != nil {
+		log.Print(err)
+		writeErr(w, 500, "ذخیره‌سازی پیکربندی نشده")
+		return
 	}
 	local := filepath.Join(base, "kyc-documents", path)
 	writeMediaFile(w, r, local)
@@ -502,6 +638,8 @@ func MediaContentType(name string) string {
 		return "image/webp"
 	case ".jpg", ".jpeg":
 		return "image/jpeg"
+	case ".pdf":
+		return "application/pdf"
 	default:
 		return "application/octet-stream"
 	}
@@ -510,6 +648,9 @@ func MediaContentType(name string) string {
 func writeMediaFile(w http.ResponseWriter, r *http.Request, local string) {
 	w.Header().Set("Content-Type", MediaContentType(local))
 	w.Header().Set("Accept-Ranges", "bytes")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// ID documents and parcel photos must not stay in any cache.
+	w.Header().Set("Cache-Control", "private, no-store")
 	http.ServeFile(w, r, local)
 }
 
@@ -523,11 +664,16 @@ func digitsOnly(s string) string {
 	return b.String()
 }
 
-// ageFromBirthDate computes the current Iranian-calendar-agnostic age in years.
-func ageFromBirthDate(bd time.Time) int {
-	now := time.Now()
+// tehran has had no daylight saving since 2022.
+var tehran = time.FixedZone("Asia/Tehran", 3*3600+30*60)
+
+// ageFromBirthDate is the age in completed years, by the date in Iran.
+func ageFromBirthDate(bd time.Time) int { return ageOn(bd, time.Now()) }
+
+func ageOn(bd, at time.Time) int {
+	now := at.In(tehran)
 	age := now.Year() - bd.Year()
-	if now.YearDay() < bd.YearDay() {
+	if now.Month() < bd.Month() || (now.Month() == bd.Month() && now.Day() < bd.Day()) {
 		age--
 	}
 	return age

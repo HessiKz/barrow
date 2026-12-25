@@ -1,0 +1,344 @@
+/* Contact buttons on the order pages (soft, with icon). */
+.contact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.contactBtn {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--sky-tint);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--fs-15);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.contactBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Full-screen chat, as in mockup 12. Opens with a short rise and fade. */
+.chatRoot {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.chatRoot.shown {
+  pointer-events: auto;
+}
+
+.chatScrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.chatCard {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--vv-top, 0px);
+  height: var(--vv-h, 100dvh);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #fff;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: transform 260ms var(--ease-out), opacity 260ms var(--ease-out);
+  outline: none;
+}
+
+.chatRoot.shown .chatCard {
+  opacity: 1;
+  transform: none;
+}
+
+.chatHead {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) var(--gutter) 10px;
+  background: var(--sky);
+  color: var(--ink);
+}
+
+.back {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.phone {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.55);
+  text-decoration: none;
+}
+
+.peer {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.peer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.headCopy {
+  flex: 1;
+  min-width: 0;
+}
+
+.headTitle {
+  margin: 0;
+  font-size: var(--fs-17);
+  font-weight: 800;
+  font-family: var(--font-display);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.headSub {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-13);
+  color: var(--ink);
+  min-width: 0;
+}
+
+.live {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.list {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px var(--gutter);
+}
+
+.bubble {
+  align-self: flex-start;
+  max-width: 78%;
+  padding: 12px 16px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--wash);
+  color: var(--ink);
+}
+
+.bubble.mine {
+  align-self: flex-end;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.bubble.failed {
+  background: var(--red-tint);
+}
+
+.bubbleMeta {
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+  margin-bottom: 4px;
+}
+
+.bubble.mine .bubbleMeta {
+  color: rgb(255 255 255 / 0.8);
+}
+
+.bubbleText {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-15);
+  line-height: 1.7;
+}
+
+.bubbleState {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.bubble.failed .bubbleState {
+  color: var(--red);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 40px 0;
+  text-align: center;
+  color: var(--ink);
+}
+
+.empty small {
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+}
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  color: var(--red);
+  font-size: var(--fs-13);
+}
+
+.inlineBtn {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.newPill {
+  position: sticky;
+  bottom: 4px;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.closedNote {
+  margin: 0;
+  padding: 16px var(--gutter);
+  background: var(--wash);
+  color: var(--ink-2);
+  text-align: center;
+  font-size: var(--fs-13);
+}
+
+.compose {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px var(--gutter) max(14px, env(safe-area-inset-bottom));
+  border-top: 1.5px solid var(--line);
+  background: #fff;
+}
+
+.composeInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  max-height: 120px;
+  resize: none;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.composeInput:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--sky-tint);
+}
+
+.count {
+  align-self: center;
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.send {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--ink);
+  color: var(--sky);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.send:disabled {
+  background: var(--line-strong);
+  color: var(--ink-2);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chatCard {
+    transition: none;
+  }
+}

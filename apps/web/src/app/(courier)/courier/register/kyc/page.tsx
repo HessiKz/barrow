@@ -1,316 +1,281 @@
 'use client';
 
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
-import { useEffect, useState } from 'react';
-import { fromPersianDigits, toPersianDigits, ageFromBirthDate } from '@barrow/types';
-import { Logo } from '@/components/brand/Logo';
-import { GariIcon, HandCartIcon, DollyIcon, WalkIcon } from '@/components/icons/TierIcon';
-import {
-  CourierRegisterStepper,
-  courierRegShellCss,
-} from '@/components/courier/CourierRegisterShell';
+import { apiFetch, errorMessage } from '@/lib/http/api';
+import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/field';
+import { Segmented } from '@/components/ui/segmented';
+import { VehicleIcon } from '@/components/ui/vehicle-icon';
 import { JalaliDatePicker } from '@/components/courier/JalaliDatePicker';
-import {
-  isValidIranianNationalId,
-  loadCourierKycDraft,
-  saveCourierKycDraft,
-} from '@/lib/courier/kyc-draft';
+import { RegisterScreen, StepNotice, WhyNote, type RegisterStepKey } from '@/components/courier/CourierRegisterShell';
+import { isValidIranianNationalId, loadCourierKycDraft, loadGuardianDraft, saveCourierKycDraft } from '@/lib/courier/kyc-draft';
+import { ageBandOf } from '@/lib/courier/kyc-rules';
+import { latinDigits, persianDigits } from '@/lib/courier/jalali';
+import { COURIER_PROFILE_KEY, TIER_CHOICES, getCourierProfile, type CourierProfile, type CourierTierKey } from '@/lib/courier/register-api';
+import { cn } from '@/lib/utils';
+import styles from './identity.module.css';
 
-const TIERS = [
-  { key: 'gari' as const, tier: 'four_wheel' as const, label: 'گاری', desc: 'حجم و وزن بالا', Icon: GariIcon },
-  { key: 'hand_cart' as const, tier: 'hand_cart' as const, label: 'چرخ‌دستی', desc: 'بار متوسط', Icon: HandCartIcon },
-  { key: 'bike' as const, tier: 'two_wheel' as const, label: 'دوچرخه', desc: 'مسیرهای شهری', Icon: DollyIcon },
-  { key: 'walk' as const, tier: 'on_foot' as const, label: 'پیاده', desc: 'مسافت کوتاه', Icon: WalkIcon },
-];
+const STEPS_ADULT: RegisterStepKey[] = ['identity', 'documents', 'terms'];
+const STEPS_MINOR: RegisterStepKey[] = ['identity', 'guardian', 'documents', 'terms'];
 
-function activityForTier(tier: 'four_wheel' | 'hand_cart' | 'two_wheel' | 'on_foot') {
-  return tier === 'four_wheel' ? 'gari' : tier === 'hand_cart' ? 'hand_cart' : tier === 'on_foot' ? 'walk' : 'bike';
-}
+type IdMode = 'national' | 'foreign';
 
-function onlyDigits(value: string) {
-  return fromPersianDigits(value)
-    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/[^0-9]/g, '');
-}
-
-export default function CourierKycStep1() {
+export default function CourierRegisterIdentity() {
   const router = useRouter();
+  const qc = useQueryClient();
+  const profileQ = useQuery({ queryKey: COURIER_PROFILE_KEY, queryFn: getCourierProfile, staleTime: 0 });
+  const profile = profileQ.data;
+
   const [name, setName] = useState('');
+  const [birthDate, setBirthDate] = useState('');
+  const [idMode, setIdMode] = useState<IdMode>('national');
   const [nationalId, setNationalId] = useState('');
   const [foreignCode, setForeignCode] = useState('');
-  const [tier, setTier] = useState<'four_wheel' | 'hand_cart' | 'two_wheel' | 'on_foot'>('two_wheel');
-  const [activity, setActivity] = useState<'gari' | 'hand_cart' | 'bike' | 'walk'>('bike');
-  const [idMode, setIdMode] = useState<'national' | 'foreign'>('national');
-  const [birthDate, setBirthDate] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [tier, setTier] = useState<CourierTierKey>('two_wheel');
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [serverError, setServerError] = useState('');
+  const [ready, setReady] = useState(false);
+  // Read once, before this page writes its own: true when this browser was already registering.
+  const hadDraft = useRef<boolean | null>(null);
+  if (hadDraft.current === null && typeof window !== 'undefined') hadDraft.current = Boolean(loadCourierKycDraft());
 
+  // Restore what the person typed before: the draft first, then the saved profile.
   useEffect(() => {
+    if (!profileQ.isSuccess || ready) return;
     const draft = loadCourierKycDraft();
-    if (draft) {
-      setName(draft.fullName || '');
-      setNationalId(draft.nationalIdNumber || '');
-      setForeignCode(draft.foreignNationalCode || '');
-      setTier(draft.tier || 'two_wheel');
-      setActivity(activityForTier(draft.tier));
-      if (draft.birthDate) setBirthDate(draft.birthDate);
-      if (draft.foreignNationalCode && !draft.nationalIdNumber) setIdMode('foreign');
+    // Only fill what the person has not typed yet: the form can be used before the profile arrives.
+    const nid = draft?.nationalIdNumber || profile?.nationalIdNumber || '';
+    const fid = draft?.foreignNationalCode || profile?.foreignNationalCode || '';
+    setName((prev) => prev || draft?.fullName || profile?.fullName || '');
+    setBirthDate((prev) => prev || draft?.birthDate || profile?.birthDate || '');
+    setNationalId((prev) => prev || nid);
+    setForeignCode((prev) => prev || fid);
+    if (!nid && fid) setIdMode((prev) => (prev === 'national' ? 'foreign' : prev));
+    setTier((prev) => (prev === 'two_wheel' ? ((draft?.tier || profile?.tier || prev) as CourierTierKey) : prev));
+    setReady(true);
+  }, [profileQ.isSuccess, profile, ready]);
+
+  // Keep what is typed, so a reload or the back button loses nothing.
+  useEffect(() => {
+    if (!ready || (!name && !birthDate && !nationalId && !foreignCode)) return;
+    saveCourierKycDraft({ fullName: name, birthDate, nationalIdNumber: nationalId, foreignNationalCode: foreignCode, tier });
+  }, [ready, name, birthDate, nationalId, foreignCode, tier]);
+
+  // Approved or already submitted couriers do not belong on this form.
+  useEffect(() => {
+    if (!profile) return;
+    if (profile.kycStatus === 'approved') router.replace('/courier');
+    else if (profile.kycStatus === 'pending' && profile.submitted) router.replace('/courier/kyc/pending');
+    else if (profile.kycStatus === 'needs_in_person_review') router.replace('/courier/kyc/pending');
+    // Coming back later with this step already saved: open the step that is missing.
+    else if (
+      profile.kycStatus === 'pending' &&
+      profile.birthDate &&
+      (profile.nationalIdNumber || profile.foreignNationalCode) &&
+      !hadDraft.current
+    ) {
+      hadDraft.current = true;
+      const minor = ageBandOf(profile.birthDate).band === 'minor';
+      const guardian = loadGuardianDraft(profile.phone);
+      router.replace(
+        minor && !guardian?.otpVerified
+          ? '/courier/register/guardian'
+          : profile.registrationComplete
+            ? '/courier/register/terms'
+            : '/courier/register/documents',
+      );
     }
-    void (async () => {
-      try {
-        const res = await fetch('/api/courier/profile');
-        if (!res.ok) return;
-        const p = await res.json();
-        if (p.kycStatus === 'approved') {
-          router.replace('/courier');
-          return;
-        }
-        if (p.registrationComplete && (p.kycStatus === 'pending' || p.kycStatus === 'needs_in_person_review')) {
-          router.replace('/courier');
-          return;
-        }
-        if (p.kycStatus === 'rejected') {
-          router.replace('/courier/kyc/rejected');
-          return;
-        }
-        if (p.fullName) setName(p.fullName);
-        if (p.nationalIdNumber) {
-          setNationalId(p.nationalIdNumber);
-          setIdMode('national');
-        } else if (p.foreignNationalCode) {
-          setForeignCode(p.foreignNationalCode);
-          setIdMode('foreign');
-        }
-        if (p.tier) {
-          setTier(p.tier);
-          setActivity(activityForTier(p.tier));
-        }
-      } catch {
-        /* ignore */
-      }
-    })();
-  }, [router]);
+  }, [profile, router]);
 
-  const continueNext = async () => {
-    if (name.trim().length < 3) {
-      setError('نام و نام خانوادگی را کامل وارد کنید');
-      return;
-    }
+  const nid = latinDigits(nationalId).replace(/\D/g, '').slice(0, 10);
+  const birth = useMemo(() => ageBandOf(birthDate), [birthDate]);
 
-    let nationalIdNumber: string | undefined;
-    let foreignNationalCode: string | undefined;
+  const nameError = touched.name && name.trim().length < 3 ? 'نام و نام خانوادگی را کامل وارد کنید' : '';
+  const idError =
+    touched.id && idMode === 'national' && !isValidIranianNationalId(nid)
+      ? nid.length === 0
+        ? 'کد ملی را وارد کنید'
+        : 'کد ملی درست نیست. ۱۰ رقم را دوباره بررسی کنید'
+      : touched.id && idMode === 'foreign' && latinDigits(foreignCode).trim().length < 5
+        ? 'کد اتباع را کامل وارد کنید'
+        : '';
+  const birthError = touched.birth && !birthDate ? 'تاریخ تولد را انتخاب کنید' : '';
 
-    if (idMode === 'national') {
-      const nid = onlyDigits(nationalId);
-      if (!isValidIranianNationalId(nid)) {
-        setError('کد ملی معتبر وارد کنید (۱۰ رقم با رقم کنترل صحیح)');
-        return;
-      }
-      nationalIdNumber = nid;
-    } else {
-      const code = foreignCode.trim();
-      if (code.length < 5) {
-        setError('کد اتباع را کامل وارد کنید');
-        return;
-      }
-      foreignNationalCode = code;
-    }
+  const blocked = birth.band === 'blocked' || birth.band === 'too_old';
+  const valid =
+    name.trim().length >= 3 &&
+    Boolean(birthDate) &&
+    !blocked &&
+    birth.band !== 'unknown' &&
+    (idMode === 'national' ? isValidIranianNationalId(nid) : latinDigits(foreignCode).trim().length >= 5);
 
-    if (!birthDate) {
-      setError('تاریخ تولد را وارد کنید');
-      return;
-    }
-    const age = ageFromBirthDate(birthDate);
-    if (age >= 0 && age < 15) {
-      setError('ثبت‌نام برای افراد زیر ۱۵ سال امکان‌پذیر نیست');
-      return;
-    }
-
-    setError('');
-    setLoading(true);
-    saveCourierKycDraft({
-      fullName: name.trim(),
-      nationalIdNumber: nationalIdNumber ?? '',
-      foreignNationalCode: foreignNationalCode ?? '',
-      tier,
-      birthDate,
-    });
-
-    try {
-      const res = await fetch('/api/courier/kyc/identity', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: name.trim(),
-          tier,
-          nationalIdNumber: nationalIdNumber ?? null,
-          foreignNationalCode: foreignNationalCode ?? null,
-          birthDate,
-        }),
+  const save = useMutation({
+    mutationFn: async () => {
+      const body = {
+        fullName: name.trim(),
+        tier,
+        nationalIdNumber: idMode === 'national' ? nid : null,
+        foreignNationalCode: idMode === 'foreign' ? latinDigits(foreignCode).trim() : null,
+        birthDate,
+      };
+      await apiFetch('/api/courier/kyc/identity', { json: body });
+      return body;
+    },
+    onSuccess: async (body) => {
+      saveCourierKycDraft({
+        fullName: body.fullName,
+        nationalIdNumber: body.nationalIdNumber ?? '',
+        foreignNationalCode: body.foreignNationalCode ?? '',
+        tier,
+        birthDate,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? 'ذخیره اطلاعات ناموفق بود');
-        return;
-      }
-      const minor = age >= 15 && age < 18;
-      router.push(minor ? '/courier/register/guardian' : '/courier/register/documents');
-    } catch {
-      setError('ارتباط با سرور برقرار نشد');
-    } finally {
-      setLoading(false);
-    }
+      // The next step reads the profile from cache: put what was just saved there before moving on,
+      // or the documents step sees no national ID and sends the person back here.
+      qc.setQueryData<CourierProfile | null>(COURIER_PROFILE_KEY, (old) => ({
+        ...(old ?? ({} as CourierProfile)),
+        fullName: body.fullName,
+        tier: body.tier,
+        nationalIdNumber: body.nationalIdNumber,
+        foreignNationalCode: body.foreignNationalCode,
+      }));
+      void qc.invalidateQueries({ queryKey: COURIER_PROFILE_KEY });
+      router.push(birth.band === 'minor' ? '/courier/register/guardian' : '/courier/register/documents');
+    },
+    onError: (e) => setServerError(errorMessage(e)),
+  });
+
+  const submit = () => {
+    setServerError('');
+    setTouched({ name: true, id: true, birth: true });
+    if (!valid || save.isPending) return;
+    save.mutate();
   };
 
+  if (profileQ.isPending) {
+    return (
+      <RegisterScreen title="اطلاعات هویتی" steps={STEPS_ADULT} current="identity" backHref="/courier/profile">
+        <div className={styles.skeleton} aria-hidden="true" />
+      </RegisterScreen>
+    );
+  }
+
   return (
-    <main className="bx-creg" dir="rtl">
-      <header className="bx-creg-top">
-        <button type="button" className="bx-creg-back" onClick={() => router.push('/courier-login')} aria-label="بازگشت">
-          ‹
-        </button>
-        <span>ثبت‌نام سفیر</span>
-        <span style={{ width: 36 }} />
-      </header>
+    <RegisterScreen
+      title="اطلاعات هویتی"
+      lead="این اطلاعات باید دقیقاً با کارت ملی و شناسنامه شما یکی باشد. هر چیزی که وارد کنید تا پایان ثبت‌نام ذخیره می‌ماند."
+      steps={birth.band === 'minor' ? STEPS_MINOR : STEPS_ADULT}
+      current="identity"
+      tier={tier}
+      backHref="/courier/profile"
+      footer={
+        <Button size="lg" block loading={save.isPending} disabled={!ready} onClick={submit}>
+          ادامه
+        </Button>
+      }
+    >
+      {profileQ.error && !profile ? (
+        <StepNotice tone="info">اطلاعات قبلی شما بارگذاری نشد. همین‌جا وارد کنید؛ ذخیره می‌شود.</StepNotice>
+      ) : null}
+      {serverError ? <StepNotice>{serverError}</StepNotice> : null}
 
-      <div className="bx-creg-body">
-        <div style={{ textAlign: 'center', marginBottom: 8 }}>
-          <Logo size={88} />
-        </div>
-        <span className="bx-creg-kicker">گام ۱ از ۳ · اطلاعات پایه</span>
-        <CourierRegisterStepper current={1} />
-
-        <h1 className="bx-creg-title">احراز هویت سفیر</h1>
-        <p className="bx-creg-lead">
-          برای پیوستن به شبکه سفیران بارو، مشخصات هویتی و نوع فعالیت خود را دقیق وارد کنید. این اطلاعات فقط برای تأیید مدیریت استفاده می‌شود.
-        </p>
-
-        {error ? <div className="bx-auth-error">{error}</div> : null}
-
-        <label className="bx-auth-label" htmlFor="c-name">
-          نام و نام خانوادگی (مطابق کارت شناسایی)
-        </label>
-        <input
-          id="c-name"
-          className="bx-auth-input"
+      <Field label="نام و نام خانوادگی" error={nameError || undefined} hint="مطابق کارت ملی">
+        <Input
           value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="مثال: محمد رضا کریمی"
           autoComplete="name"
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+          maxLength={100}
         />
+      </Field>
 
-        <label className="bx-auth-label" htmlFor="c-birth" style={{ marginTop: 16 }}>
-          تاریخ تولد (مطابق کارت ملی · تقویم ایران)
-        </label>
-        <JalaliDatePicker id="c-birth" value={birthDate} onChange={setBirthDate} />
-        <p className="bx-creg-hint">افراد زیر ۱۵ سال امکان ثبت‌نام ندارند. ۱۵ تا ۱۷ سال با تایید ولی/سرپرست ثبت‌نام می‌کنند.</p>
+      <Field label="تاریخ تولد" error={birthError || undefined} hint="تقویم شمسی. با همین تاریخ سن شما بررسی می‌شود.">
+        <JalaliDatePicker
+          value={birthDate}
+          invalid={Boolean(birthError)}
+          onChange={(iso) => {
+            setBirthDate(iso);
+            setTouched((t) => ({ ...t, birth: true }));
+          }}
+        />
+      </Field>
+      {birth.band === 'blocked' ? (
+        <StepNotice>ثبت‌نام برای افراد زیر ۱۵ سال امکان‌پذیر نیست.</StepNotice>
+      ) : birth.band === 'too_old' ? (
+        <StepNotice>تاریخ تولد معتبر نیست. تاریخ را دوباره بررسی کنید.</StepNotice>
+      ) : birth.band === 'minor' ? (
+        <StepNotice tone="info">
+          سن شما {persianDigits(birth.years)} سال است. برای ۱۵ تا ۱۷ سال، تأیید یک ولی یا سرپرست لازم است. این گام در ادامه می‌آید.
+        </StepNotice>
+      ) : null}
 
-        <div className="bx-auth-label" style={{ marginTop: 16 }}>
-          نوع مدرک هویتی
-        </div>
-        <div className="bx-id-modes">
-          <button
-            type="button"
-            className={`bx-id-mode${idMode === 'national' ? ' is-active' : ''}`}
-            onClick={() => setIdMode('national')}
-          >
-            کد ملی ایرانی
-          </button>
-          <button
-            type="button"
-            className={`bx-id-mode${idMode === 'foreign' ? ' is-active' : ''}`}
-            onClick={() => setIdMode('foreign')}
-          >
-            کد اتباع خارجی
-          </button>
-        </div>
+      <div className={styles.group}>
+        <span className={styles.groupLabel} id="id-type-label">
+          نوع شناسه
+        </span>
+        <Segmented
+          label="نوع شناسه"
+          value={idMode}
+          onChange={(v) => {
+            setIdMode(v);
+            setTouched((t) => ({ ...t, id: false }));
+          }}
+          options={[
+            { value: 'national', label: 'کد ملی ایرانی' },
+            { value: 'foreign', label: 'کد اتباع' },
+          ]}
+        />
+      </div>
 
-        {idMode === 'national' ? (
-          <>
-            <label className="bx-auth-label" htmlFor="c-nid" style={{ marginTop: 12 }}>
-              کد ملی
-            </label>
-            <input
-              id="c-nid"
-              className="bx-auth-input"
-              value={toPersianDigits(nationalId)}
-              onChange={(e) => setNationalId(onlyDigits(e.target.value).slice(0, 10))}
-              placeholder="۱۰ رقم"
-              inputMode="numeric"
-              style={{ direction: 'ltr', textAlign: 'left' }}
-            />
-          </>
-        ) : (
-          <>
-            <label className="bx-auth-label" htmlFor="c-fid" style={{ marginTop: 12 }}>
-              کد اتباع / اقامت
-            </label>
-            <input
-              id="c-fid"
-              className="bx-auth-input"
-              value={foreignCode}
-              onChange={(e) => setForeignCode(e.target.value)}
-              placeholder="کد اتباع"
-              style={{ direction: 'ltr', textAlign: 'left' }}
-            />
-          </>
-        )}
+      {idMode === 'national' ? (
+        <Field label="کد ملی" error={idError || undefined} hint="۱۰ رقم روی کارت ملی">
+          <Input
+            value={persianDigits(nid)}
+            inputMode="numeric"
+            dir="ltr"
+            autoComplete="off"
+            onChange={(e) => setNationalId(latinDigits(e.target.value).replace(/\D/g, '').slice(0, 10))}
+            onBlur={() => setTouched((t) => ({ ...t, id: true }))}
+          />
+        </Field>
+      ) : (
+        <Field label="کد اتباع" error={idError || undefined} hint="کد اتباع یا اقامت روی کارت اقامت">
+          <Input
+            value={foreignCode}
+            dir="ltr"
+            autoComplete="off"
+            onChange={(e) => setForeignCode(e.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, id: true }))}
+            maxLength={32}
+          />
+        </Field>
+      )}
 
-        <div className="bx-auth-label" style={{ marginTop: 18 }}>
-          نوع فعالیت
-        </div>
-        <div className="bx-reg-tiers">
-          {TIERS.map(({ key, tier: apiTier, label, desc, Icon }) => {
-            const active = activity === key;
+      <fieldset className={styles.tiers}>
+        <legend className={styles.groupLabel}>نوع فعالیت</legend>
+        <div className={styles.tierGrid}>
+          {TIER_CHOICES.map((t) => {
+            const on = tier === t.tier;
             return (
-              <button
-                key={key}
-                type="button"
-                className={`bx-reg-tier${active ? ' is-active' : ''}`}
-                onClick={() => {
-                  setActivity(key);
-                  setTier(apiTier);
-                }}
-              >
-                <Icon size={48} />
-                <span className="bx-reg-tier-copy">
-                  <span>{label}</span>
-                  <small>{desc}</small>
-                </span>
-              </button>
+              <label key={t.tier} className={cn(styles.tier, on && styles.tierOn)}>
+                <input
+                  type="radio"
+                  name="tier"
+                  value={t.tier}
+                  checked={on}
+                  onChange={() => setTier(t.tier)}
+                  className="sr-only"
+                />
+                <VehicleIcon tier={t.tier} size={56} state={on ? 'selected' : 'idle'} />
+                <span className={styles.tierName}>{t.label}</span>
+                <small className={styles.tierHint}>{t.hint}</small>
+              </label>
             );
           })}
         </div>
-        <p className="bx-creg-hint">نوع فعالیت مشخص می‌کند کدام سفارش‌ها به شما نمایش داده شود.</p>
-
-        <div className="bx-creg-card">
-          پس از تکمیل ثبت‌نام، مدارک شما حداکثر ظرف ۴۸ ساعت توسط مدیریت بررسی می‌شود. تا پیش از تأیید، دسترسی به داشبورد سفیر قفل است.
-        </div>
-
-        <button type="button" className="bx-auth-cta" onClick={continueNext} disabled={loading}>
-          {loading ? 'در حال ذخیره…' : 'ادامه ←'}
-        </button>
-      </div>
-
-      <style>{`
-        ${courierRegShellCss}
-        .bx-id-modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
-        .bx-id-mode {
-          border:1.5px solid var(--cream-300); background:var(--cream-50); border-radius:12px;
-          padding:12px 10px; font-family:inherit; font-weight:800; font-size:0.8rem; color:var(--ink-700); cursor:pointer;
-        }
-        .bx-id-mode.is-active { border-color:var(--accent-600); color:var(--accent-600); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent-600) 22%, transparent); }
-        .bx-reg-tiers { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:8px; }
-        .bx-reg-tier {
-          display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px 8px 12px;
-          border-radius:16px; border:1.5px solid var(--cream-300); background:var(--cream-50);
-          cursor:pointer; font-family:inherit; font-weight:800; font-size:0.78rem; color:var(--ink-700);
-        }
-        .bx-reg-tier-copy { display:flex; flex-direction:column; align-items:center; gap:3px; }
-        .bx-reg-tier small { font-size:0.62rem; font-weight:600; color:var(--ink-500); text-align:center; line-height:1.3; }
-        .bx-reg-tier .bx-tier-well { width: 48px; height: 48px; }
-        .bx-reg-tier.is-active { border-color:var(--accent-600); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent-600) 25%, transparent); color:var(--accent-600); }
-        .bx-reg-tier.is-active small { color:var(--accent-500); }
-      `}</style>
-    </main>
+        <WhyNote>نوع فعالیت مشخص می‌کند کدام سفارش‌ها به شما پیشنهاد شود. بعداً می‌توانید وسیله‌های دیگری هم اضافه کنید.</WhyNote>
+      </fieldset>
+    </RegisterScreen>
   );
 }

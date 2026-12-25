@@ -1,18 +1,135 @@
-export default function OrderDetail({params}:{params:Promise<{id:string}>}){return(<>
-<div className="sec"><div className="sec-num">۳</div><div className="sec-name">جزئیات سفارش</div><div className="sec-desc">PB-۱۰۲۴</div></div>
-<div className="grid-2">
-<div className="card"><div className="card-title">اطلاعات سفارش</div>
-<table className="kv"><tbody><tr><td>شماره</td><td className="num">PB-۱۰۲۴</td></tr><tr><td>مشتری</td><td>علی رضایی</td></tr><tr><td>پیک</td><td>محمد کریمی</td></tr><tr><td>نوع</td><td>گاری</td></tr><tr><td>مسیر</td><td>میدان آزادی ← سهروردی</td></tr><tr><td>مسافت</td><td>۱.۲ ک.م</td></tr><tr><td>وزن اعلامی</td><td>۳ کg</td></tr><tr><td>مبلغ</td><td className="num" style={{color:'var(--accent-600)',fontWeight:800}}>۵۰,۰۰۰ ت</td></tr><tr><td>وضعیت</td><td><span className="badge mustard">در جریان</span></td></tr></tbody></table></div>
-<div className="card"><div className="card-title">زمان‌بندی</div>
-<div className="v-timeline"><div className="v-tl-item done"><div className="v-tl-item-title">ثبت سفارش</div><div className="v-tl-item-meta">۱۴:۰۰</div></div><div className="v-tl-item done"><div className="v-tl-item-title">انتخاب پیک</div><div className="v-tl-item-meta">۱۴:۰۵</div></div><div className="v-tl-item current"><div className="v-tl-item-title">دریافت بار</div><div className="v-tl-item-meta">۱۴:۱۰</div></div><div className="v-tl-item"><div className="v-tl-item-title">تحویل بار</div></div></div></div>
-</div>
-<div className="btn-row"><button className="btn btn-primary">تأیید و ادامه</button><button className="btn btn-outline danger">لغو سفارش</button></div>
-<style>{`
-.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}
-.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
-.card{background:var(--cream-50);border:1px solid var(--cream-300);border-radius:8px;padding:20px}.card-title{font-size:.85rem;font-weight:700;color:var(--ink-900);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--cream-200)}
-.kv{width:100%;border-collapse:collapse}.kv td{padding:8px 0;font-size:.82rem;color:var(--ink-500)}.kv td:last-child{text-align:left;color:var(--ink-900);font-weight:600;font-variant-numeric:tabular-nums}.num{font-weight:800}
-.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:.68rem;font-weight:700}.badge.mustard{background:var(--accent-600);color:var(--cream-50)}
-.v-timeline{margin:12px 0;padding-inline-end:18px;border-inline-end:2px solid var(--cream-200)}.v-tl-item{position:relative;padding:6px 0 14px 16px;font-size:.8rem}.v-tl-item::before{content:'';position:absolute;right:-23px;top:10px;width:12px;height:12px;border-radius:50%;background:var(--cream-300);border:2px solid var(--cream-50)}.v-tl-item.done::before{background:var(--accent-600)}.v-tl-item.current::before{background:var(--accent-500);box-shadow:0 0 0 3px rgba(217,155,66,0.25)}.v-tl-item-title{font-weight:700;color:var(--ink-900)}.v-tl-item-meta{color:var(--ink-500);margin-top:2px;font-size:.7rem}
-.btn-row{display:flex;gap:8px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border:none;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer}.btn-primary{background:var(--accent-600);color:var(--cream-50)}.btn-outline{background:var(--cream-50);color:var(--ink-900);border:1px solid var(--cream-300)}.btn-outline.danger{border-color:var(--danger);color:var(--danger)}
-`}</style></>);}
+'use client';
+
+import Link from 'next/link';
+import { use, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatJalaliPretty, toPersianDigits } from '@barrow/types';
+import { formatOrderFare } from '@/lib/admin/format';
+import { formatKm } from '@/lib/admin/format';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+import { ORDER_STATUS_FA, ROLE_FA, TIER_FA, badgeClass } from '@/lib/admin/labels';
+
+type ChatMsg = { id: string; senderRole: string; message: string; createdAt: string };
+
+type Order = {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  courierName: string;
+  courierId?: string | null;
+  tier: string;
+  originAddress: string;
+  destinationAddress: string;
+  walkingDistanceM?: number | null;
+  declaredWeightKg: number;
+  quotedPrice: number;
+  finalPrice?: number | null;
+  status: string;
+  matchedAt?: string | null;
+  pickedUpAt?: string | null;
+  deliveredAt?: string | null;
+  cancelledAt?: string | null;
+  createdAt: string;
+  messages?: ChatMsg[];
+  messageCount?: number;
+};
+
+export default function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const qc = useQueryClient();
+  const [err, setErr] = useState('');
+  const { data: o, isLoading, isError } = useQuery<Order>({
+    queryKey: ['admin-order', id],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/orders/${id}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'یافت نشد');
+      return json;
+    },
+  });
+  const cancel = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`/api/admin/orders/${id}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'لغو نشد');
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-order', id] }),
+    onError: (e: Error) => setErr(e.message),
+  });
+
+  const canCancel = o && !['delivered', 'paid', 'closed', 'cancelled'].includes(o.status);
+
+  return (
+    <AdminPage num="۳" title="جزئیات سفارش" desc={o ? toPersianDigits(o.orderNumber) : '—'}>
+      {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : null}
+      {isError ? <AdminError text="این سفارش پیدا نشد." /> : null}
+      {o ? (
+        <>
+          <div className="grid-2">
+            <div className="card">
+              <div className="card-title">اطلاعات سفارش</div>
+              <table className="kv"><tbody>
+                <tr><td>شماره</td><td className="num">{toPersianDigits(o.orderNumber)}</td></tr>
+                <tr><td>مشتری</td><td>{o.customerName}</td></tr>
+                <tr><td>پیک</td><td>{o.courierId ? <Link href={`/admin/couriers/${o.courierId}`}>{o.courierName}</Link> : '—'}</td></tr>
+                <tr><td>نوع</td><td>{TIER_FA[o.tier] || o.tier}</td></tr>
+                <tr><td>مسیر</td><td>{o.originAddress} ← {o.destinationAddress}</td></tr>
+                <tr><td>مسافت</td><td>{formatKm(o.walkingDistanceM)}</td></tr>
+                <tr><td>وزن اعلامی</td><td>{toPersianDigits(o.declaredWeightKg)} کg</td></tr>
+                <tr><td>مبلغ</td><td className="num" style={{ color: 'var(--accent-600)', fontWeight: 800 }}>{formatOrderFare(o)}</td></tr>
+                <tr><td>وضعیت</td><td><span className={`badge ${badgeClass(o.status)}`}>{ORDER_STATUS_FA[o.status] || o.status}</span></td></tr>
+              </tbody></table>
+            </div>
+            <div className="card">
+              <div className="card-title">زمان‌بندی</div>
+              <div className="v-timeline">
+                <Step title="ثبت سفارش" at={o.createdAt} state="done" />
+                <Step title="انتخاب پیک" at={o.matchedAt} state={o.matchedAt ? 'done' : o.status === 'placed' ? 'current' : ''} />
+                <Step title="دریافت بار" at={o.pickedUpAt} state={o.pickedUpAt ? 'done' : o.matchedAt && !o.deliveredAt ? 'current' : ''} />
+                <Step title="تحویل بار" at={o.deliveredAt} state={o.deliveredAt ? 'done' : o.pickedUpAt ? 'current' : ''} />
+                {o.cancelledAt ? <Step title="لغو شد" at={o.cancelledAt} state="done" /> : null}
+              </div>
+            </div>
+          </div>
+          <div className="card" style={{ marginBottom: 20 }}>
+            <div className="card-title">
+              گفتگوی سفارش
+              {o.messageCount ? ` · ${toPersianDigits(o.messageCount)} پیام` : ''}
+            </div>
+            {(o.messages ?? []).length === 0 ? (
+              <AdminEmpty text="پیامی بین فرستنده و سفیر ثبت نشده." />
+            ) : (
+              (o.messages ?? []).map((m) => (
+                <div key={m.id} className={`chat-bubble ${m.senderRole === 'courier' ? 'admin' : 'user'}`}>
+                  <div className="chat-meta" style={m.senderRole === 'courier' ? { color: 'color-mix(in srgb, var(--cream-50) 75%, transparent)', marginBottom: 4 } : undefined}>
+                    {ROLE_FA[m.senderRole] || m.senderRole} · {formatJalaliPretty(m.createdAt)}
+                  </div>
+                  {m.message}
+                </div>
+              ))
+            )}
+          </div>
+          <div className="btn-row">
+            <Link className="btn btn-outline" href="/admin/orders">بازگشت به فهرست</Link>
+            <Link className="btn btn-outline" href="/admin/chats">همه گفتگوها</Link>
+            {canCancel ? (
+              <button type="button" className="btn btn-outline danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+                {cancel.isPending ? 'در حال لغو…' : 'لغو سفارش'}
+              </button>
+            ) : null}
+            {err ? <span style={{ color: 'var(--danger)', fontSize: '.8rem' }}>{err}</span> : null}
+          </div>
+        </>
+      ) : null}
+    </AdminPage>
+  );
+}
+
+function Step({ title, at, state }: { title: string; at?: string | null; state: string }) {
+  return (
+    <div className={`v-tl-item ${state}`}>
+      <div className="v-tl-item-title">{title}</div>
+      {at ? <div className="v-tl-item-meta">{formatJalaliPretty(at)}</div> : null}
+    </div>
+  );
+}

@@ -1,0 +1,431 @@
+/* Account pieces shared by the sender and courier settings and the sign-up page. */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.help {
+  margin: 0;
+  font-size: var(--fs-13);
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  font-size: var(--fs-13);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.formError {
+  margin: 0;
+  font-size: var(--fs-15);
+  font-weight: var(--fw-label);
+  line-height: 1.6;
+  color: var(--red);
+}
+
+.ltrInput {
+  direction: ltr;
+  text-align: left;
+}
+
+.cardTitle {
+  margin: 0 0 4px;
+  font-size: var(--fs-17);
+  font-weight: var(--fw-title);
+  color: var(--ink);
+}
+
+/* Avatar button (profile photo). */
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--blue-tint);
+  color: var(--blue-deep);
+  font: inherit;
+  font-size: var(--fs-26);
+  font-weight: var(--fw-title);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-enter);
+}
+
+.avatar:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.avatar:focus-visible {
+  outline: 3px solid var(--blue-tint);
+  outline-offset: 3px;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.avatarBadge {
+  position: absolute;
+  inset-inline-end: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--surface);
+  border-radius: var(--r-full);
+  background: var(--blue);
+  color: var(--surface);
+}
+
+/* Referral card. */
+.referral {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.referralTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.referralTop > div {
+  min-width: 0;
+}
+
+.qr {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  padding: 6px;
+  border-radius: var(--r-control);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.codeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.code {
+  font-size: var(--fs-26);
+  font-weight: var(--fw-key);
+  color: var(--blue-deep);
+}
+
+.linkRow {
+  display: flex;
+}
+
+.linkText {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-size: var(--fs-15);
+  font-weight: var(--fw-label);
+  cursor: pointer;
+}
+
+.linkText:disabled {
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-15);
+  font-weight: var(--fw-label);
+  cursor: pointer;
+  text-align: start;
+}
+
+.disclosure:focus-visible,
+.linkText:focus-visible {
+  outline: 3px solid var(--blue-tint);
+  outline-offset: 2px;
+}
+
+/* Account page. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px var(--gutter) calc(var(--dock-space) + 24px);
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 0 0;
+  min-width: 0;
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.heroName {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-20);
+  font-weight: var(--fw-title);
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heroPhone {
+  font-size: var(--fs-15);
+  color: var(--ink-2);
+  direction: ltr;
+  text-align: end;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupTitle {
+  margin: 0 4px;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-label);
+  color: var(--ink-2);
+}
+
+.section {
+  padding: 16px;
+}
+
+.logout {
+  width: 100%;
+}
+
+.rowValue {
+  max-width: 14rem;
+  overflow: hidden;
+  font-size: var(--fs-15);
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: ltr;
+  text-align: end;
+}
+
+/* Lists of notifications, tickets and messages. */
+.dayHead {
+  margin: 20px 4px 8px;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-label);
+  color: var(--ink-2);
+}
+
+.dayHead:first-child {
+  margin-top: 0;
+}
+
+.unread {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-full);
+  background: var(--blue);
+}
+
+.readDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.rowMeta {
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.body {
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.8;
+  color: var(--ink-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Support contact (phone and hours from the admin settings). */
+.hoursText {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: var(--fs-15);
+  line-height: 1.8;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+
+.hoursLabel {
+  display: block;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-label);
+  color: var(--ink-2);
+}
+
+/* Wallet and terms. */
+.balance {
+  margin: 0;
+  font-size: var(--fs-34);
+  font-weight: var(--fw-key);
+  color: var(--ink);
+}
+
+.termsText {
+  margin: 0;
+  padding: 16px;
+  font-size: var(--fs-15);
+  line-height: 1.9;
+  color: var(--ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.termsMeta {
+  margin: 0 4px;
+  font-size: var(--fs-13);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waysItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 0;
+  font-size: var(--fs-15);
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+.waysItem + .waysItem {
+  border-top: 1px solid var(--line);
+}
+
+.waysIcon {
+  flex: none;
+  color: var(--blue);
+  margin-top: 2px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 12px;
+  font-size: var(--fs-15);
+  line-height: 1.6;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+/* Sign-up: only the optional referral entry. */
+.referralEntry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Terms: acceptance line for a signed-in reader. */
+.acceptedLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-15);
+  font-weight: var(--fw-label);
+  color: var(--green);
+}
+
+.currentPhone {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  font-size: var(--fs-15);
+  color: var(--ink);
+}

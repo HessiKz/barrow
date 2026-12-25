@@ -1,113 +1,48 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
-import {
-  baladPlaceUrl,
-  neshanNavigateUrl,
-  vehicleForTier,
-  type NavVehicle,
-} from '@/lib/maps/nav-links';
+import { useEffect, useState } from 'react';
+import { buttonClass } from '@/components/ui';
+import { NavigationIcon } from '@/components/icons/v2';
+import { baladPlaceUrl } from '@/lib/maps/nav-links';
+import s from './live/live.module.css';
 
-gsap.registerPlugin(useGSAP);
+type Device = 'android' | 'ios' | 'other';
 
-type NavAppButtonsProps = {
-  lat: number;
-  lng: number;
-  tier?: string | null;
-  vehicle?: NavVehicle;
-  className?: string;
-  compact?: boolean;
-};
+const osmUrl = (lat: number, lng: number) => `https://www.openstreetmap.org/directions?to=${lat}%2C${lng}`;
 
-export function NavAppButtons({
-  lat,
-  lng,
-  tier,
-  vehicle,
-  className,
-  compact = false,
-}: NavAppButtonsProps) {
-  const mode = vehicle ?? vehicleForTier(tier);
-  const neshan = neshanNavigateUrl(lat, lng, mode);
-  const balad = baladPlaceUrl(lat, lng);
+/**
+ * Hands the point to a navigation app. The first button opens the phone's own
+ * chooser; Balad and OpenStreetMap work when there is none.
+ */
+export function NavAppButtons({ lat, lng }: { lat: number; lng: number }) {
+  const [device, setDevice] = useState<Device>('other');
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    setDevice(/Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) ? 'ios' : 'other');
+  }, []);
+
+  const native =
+    device === 'android'
+      ? `geo:${lat},${lng}?q=${lat},${lng}`
+      : device === 'ios'
+        ? `https://maps.apple.com/?daddr=${lat},${lng}`
+        : null;
+  const external = { target: '_blank', rel: 'noopener noreferrer', 'data-no-transition': 'true' } as const;
 
   return (
-    <div className={`bx-nav-apps${compact ? ' is-compact' : ''}${className ? ` ${className}` : ''}`}>
-      <a href={neshan} target="_blank" rel="noopener noreferrer" className="bx-nav-app bx-nav-app--primary" data-no-transition="true">
-        نشان
+    <div className={s.stack}>
+      {native ? (
+        <a href={native} className={buttonClass({ variant: 'primary', block: true })} data-no-transition="true">
+          <NavigationIcon size={20} />
+          مسیریابی در گوشی
+        </a>
+      ) : null}
+      <a href={baladPlaceUrl(lat, lng)} className={buttonClass({ variant: 'secondary', block: true })} {...external}>
+        مسیر با بلد
       </a>
-      <a href={balad} target="_blank" rel="noopener noreferrer" className="bx-nav-app bx-nav-app--ghost" data-no-transition="true">
-        بلد
+      <a href={osmUrl(lat, lng)} className={buttonClass({ variant: 'secondary', block: true })} {...external}>
+        نقشهٔ OpenStreetMap
       </a>
-    </div>
-  );
-}
-
-export function LocationNavRow({
-  title,
-  address,
-  lat,
-  lng,
-  tier,
-  emphasized = false,
-  index = 0,
-}: {
-  title: string;
-  address: string;
-  lat: number;
-  lng: number;
-  tier?: string | null;
-  emphasized?: boolean;
-  index?: number;
-}) {
-  const [open, setOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useGSAP(
-    () => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      if (open) {
-        gsap.set(panel, { height: 'auto', overflow: 'hidden' });
-        const h = panel.offsetHeight;
-        gsap.fromTo(
-          panel,
-          { height: 0, opacity: 0, y: -4 },
-          { height: h, opacity: 1, y: 0, duration: 0.32, ease: 'power2.out', clearProps: 'height' },
-        );
-      } else {
-        gsap.to(panel, { height: 0, opacity: 0, y: -4, duration: 0.22, ease: 'power1.in', overwrite: 'auto' });
-      }
-    },
-    { scope: rootRef, dependencies: [open] },
-  );
-
-  return (
-    <div
-      ref={rootRef}
-      className={`bx-stop-card${emphasized ? ' is-emphasized' : ''}${open ? ' is-open' : ''}`}
-      data-stop-index={index}
-    >
-      <div className="bx-stop-card-main">
-        <div className="bx-stop-card-copy">
-          <div className="bx-stop-card-kicker">{title}</div>
-          <div className="bx-stop-card-address">{address}</div>
-        </div>
-        <button
-          type="button"
-          className="bx-stop-card-action"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? 'بستن' : 'نمایش لوکیشن'}
-        </button>
-      </div>
-      <div ref={panelRef} className="bx-stop-card-panel" style={{ height: 0, overflow: 'hidden', opacity: 0 }}>
-        <NavAppButtons lat={lat} lng={lng} tier={tier} compact />
-      </div>
     </div>
   );
 }

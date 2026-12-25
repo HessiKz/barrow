@@ -1,156 +1,132 @@
 'use client';
 
 import Link from 'next/link';
+import { useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toPersianDigits } from '@barrow/types';
 import { useRouter } from '@/lib/motion/navigation';
-import { useState } from 'react';
-import { Logo } from '@/components/brand/Logo';
+import { ReferralCard } from '@/components/account/ReferralCard';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/field';
+import { Surface } from '@/components/ui/surface';
+import { StickyAction } from '@/components/ui/sticky-action';
+import { SkyField } from '@/components/ui/sky-field';
+import { VehicleIcon } from '@/components/ui/vehicle-icon';
+import { toast } from '@/components/ui/toast';
+import { apiFetch, errorMessage, isApiError } from '@/lib/http/api';
+import { refreshAuthQueries } from '@/lib/auth/session-sync';
+import styles from './register.module.css';
+
+type Terms = { id: string; version: string; content: string; publishedAt?: string | null };
 
 export default function RegisterPage() {
   const router = useRouter();
+  const qc = useQueryClient();
   const [name, setName] = useState('');
   const [accepted, setAccepted] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const canSubmit = name.trim().length >= 3 && accepted && !loading;
+  // 404 means nothing is published yet: then there is nothing to accept.
+  const terms = useQuery({
+    queryKey: ['terms', 'customer'],
+    queryFn: () => apiFetch<Terms>('/api/terms?role=customer'),
+    retry: false,
+  });
+  const termsPublished = Boolean(terms.data?.id);
+  const noTerms = isApiError(terms.error) && terms.error.status === 404;
+  const termsUnknown = terms.isError && !noTerms;
+  const trimmed = name.trim();
+  const ready = trimmed.length >= 2 && !termsUnknown && !terms.isPending && (accepted || !termsPublished) && !busy;
 
-  const handleRegister = async () => {
-    if (!canSubmit) return;
-    setLoading(true);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!ready) return;
+    setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/auth/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName: name.trim() }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error ?? 'ثبت‌نام انجام نشد');
-        return;
+      await apiFetch('/api/auth/profile', { method: 'PUT', json: { fullName: trimmed } });
+      if (termsPublished && terms.data) {
+        await apiFetch('/api/terms/accept', { json: { versionId: terms.data.id } });
       }
-      try {
-        const termsRes = await fetch('/api/terms?role=customer');
-        if (termsRes.ok) {
-          const terms = await termsRes.json();
-          if (terms?.id) {
-            await fetch('/api/terms', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ versionId: terms.id }),
-            });
-          }
-        }
-      } catch {
-        /* optional */
-      }
-      router.push('/dashboard');
-    } catch {
-      setError('ارتباط با سرور برقرار نشد');
+      await refreshAuthQueries(qc);
+      toast.success('ثبت‌نام انجام شد');
+      router.replace('/dashboard');
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <main className="bx-reg" dir="rtl">
-      <header className="bx-reg-top">
-        <button type="button" className="bx-reg-back" onClick={() => router.back()} aria-label="بازگشت">
-          ‹
-        </button>
-        <span>ثبت‌نام فرستنده</span>
-        <span style={{ width: 36 }} />
-      </header>
+    <>
+      <SkyField
+        height={170}
+        barTitle="ثبت‌نام"
+        title="خوش آمدید"
+        titleSize={28}
+        lead="برای ارسال بار، نام خود را وارد کنید."
+        scene={<VehicleIcon tier="hand_cart" tone="sky" size={72} />}
+        sceneAlign="left"
+      />
+      <div className={styles.body}>
+        <form id="register-form" className={styles.form} onSubmit={submit} noValidate>
+          <Field label="نام و نام خانوادگی" hint="حداقل ۲ حرف">
+            <Input
+              autoComplete="name"
+              autoFocus
+              placeholder="مثلاً علی رضایی"
+              value={name}
+              maxLength={100}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
 
-      <div className="bx-reg-body">
-        <div className="bx-reg-hero">
-          <Logo size={104} />
-          <h1>خوش آمدید</h1>
-          <p>برای شروع ارسال مرسوله، پروفایل فرستنده را کامل کنید.</p>
-        </div>
+          {terms.isPending ? <p className={styles.note}>در حال بارگذاری قوانین…</p> : null}
+          {termsPublished && terms.data ? (
+            <div className={styles.terms}>
+              <p className={styles.termsTitle}>قوانین و شرایط بارو</p>
+              <p className={styles.help}>
+                نسخهٔ {toPersianDigits(terms.data.version)}. در اختلاف وزن، تأیید قیمت جدید با شماست.
+              </p>
+              <label className={styles.check}>
+                <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                <span>
+                  <Link href="/customer/terms" className={styles.link} data-no-transition="true">
+                    قوانین
+                  </Link>{' '}
+                  بارو را خوانده‌ام و می‌پذیرم.
+                </span>
+              </label>
+            </div>
+          ) : termsUnknown ? (
+            <div className={styles.terms}>
+              <p className={styles.note}>قوانین بارگذاری نشد. برای ثبت‌نام باید قوانین را ببینید.</p>
+              <Button variant="ghost" size="sm" onClick={() => void terms.refetch()}>تلاش دوباره</Button>
+            </div>
+          ) : noTerms ? (
+            <p className={styles.note}>قوانین بارو هنوز منتشر نشده است. بدون پذیرش قوانین ادامه می‌دهید.</p>
+          ) : null}
 
-        {error ? <div className="bx-auth-error">{error}</div> : null}
+          <Surface padded>
+            <ReferralCard entryOnly />
+          </Surface>
 
-        <label className="bx-auth-label" htmlFor="reg-name">
-          نام و نام خانوادگی
-        </label>
-        <input
-          id="reg-name"
-          className="bx-auth-input"
-          type="text"
-          placeholder="مثال: علی رضایی"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoComplete="name"
-        />
-
-        <div className="bx-reg-card">
-          <div className="bx-reg-card-title">ضوابط و قوانین فرستندگان</div>
-          <ul className="bx-reg-list">
-            <li>استفاده از بارو به معنی پذیرش کامل قوانین است.</li>
-            <li>قیمت بر اساس مسافت و وزن اعلامی محاسبه می‌شود.</li>
-            <li>در اختلاف وزن، تأیید قیمت جدید با فرستنده است.</li>
-            <li>پیگیری لحظه‌ای سفیر تا تحویل در دسترس است.</li>
-          </ul>
-          <Link href="/customer/terms" className="bx-reg-link">
-            متن کامل قوانین ›
-          </Link>
-        </div>
-
-        <label className="bx-reg-check">
-          <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
-          <span>ضوابط و قوانین بارو را خوانده‌ام و می‌پذیرم.</span>
-        </label>
-
-        <button type="button" className="bx-auth-cta" disabled={!canSubmit} onClick={handleRegister}>
-          {loading ? 'در حال ثبت…' : 'تأیید و ورود به خانه'}
-        </button>
+          {error ? (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          ) : null}
+        </form>
       </div>
 
-      <style>{`
-        .bx-reg {
-          min-height: 100dvh;
-          max-width: 430px;
-          margin: 0 auto;
-          background:
-            radial-gradient(ellipse 80% 40% at 50% 0%, color-mix(in srgb, var(--accent-600) 12%, transparent), transparent 55%),
-            var(--cream-50);
-          font-family: 'Vazirmatn', sans-serif;
-        }
-        .bx-reg-top {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 12px 16px;
-          font-weight: 800;
-          color: var(--ink-900);
-          border-bottom: 1px solid var(--cream-200);
-        }
-        .bx-reg-back {
-          width: 36px; height: 36px; border: none; border-radius: 12px;
-          background: var(--cream-100); color: var(--accent-600);
-          font-size: 1.5rem; line-height: 1; cursor: pointer;
-        }
-        .bx-reg-body { padding: 22px 20px 32px; }
-        .bx-reg-hero { text-align: center; margin-bottom: 22px; display:flex; flex-direction:column; align-items:center; gap:8px; }
-        .bx-reg-hero h1 { margin: 4px 0 0; font-size: 1.35rem; font-weight: 900; color: var(--ink-900); }
-        .bx-reg-hero p { margin: 0; font-size: 0.86rem; color: var(--ink-500); line-height: 1.6; max-width: 18rem; }
-        .bx-reg-card {
-          margin-top: 18px;
-          padding: 16px;
-          border-radius: 16px;
-          background: var(--cream-100);
-          border: 1px solid var(--cream-200);
-        }
-        .bx-reg-card-title { font-size: 0.88rem; font-weight: 800; color: var(--ink-900); margin-bottom: 10px; }
-        .bx-reg-list { margin: 0; padding-inline-start: 18px; color: var(--ink-500); font-size: 0.78rem; line-height: 1.7; font-weight: 500; }
-        .bx-reg-link { display: inline-block; margin-top: 10px; color: var(--accent-600); font-size: 0.78rem; font-weight: 700; text-decoration: none; }
-        .bx-reg-check {
-          display: flex; align-items: flex-start; gap: 10px;
-          margin: 16px 0 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--ink-700); line-height: 1.5;
-        }
-        .bx-reg-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent-600); }
-      `}</style>
-    </main>
+      <StickyAction>
+        <Button type="submit" form="register-form" size="lg" block loading={busy} disabled={!ready}>
+          تأیید و ورود به خانه
+        </Button>
+      </StickyAction>
+    </>
   );
 }

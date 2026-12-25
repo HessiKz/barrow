@@ -17,14 +17,14 @@ test('admin can view dashboard and orders', async ({ request, page }) => {
     sameSite: 'Lax',
   }]);
 
-  await page.goto('http://localhost:3000/admin', { timeout: 15000 });
+  await page.goto('/admin', { timeout: 15000 });
   await page.waitForTimeout(500);
   const body = await page.locator('body').innerText();
   expect(body.length).toBeGreaterThan(30);
   expect(body).toContain('داشبورد');
   console.log('ADMIN DASHBOARD OK');
 
-  await page.goto('http://localhost:3000/admin/orders', { timeout: 15000 });
+  await page.goto('/admin/orders', { timeout: 15000 });
   await page.waitForTimeout(500);
   const ordersBody = await page.locator('body').innerText();
   expect(ordersBody.length).toBeGreaterThan(30);

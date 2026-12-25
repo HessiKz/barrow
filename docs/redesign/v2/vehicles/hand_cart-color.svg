@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 88.4" fill="none"><g transform="translate(17.500 -1.7) scale(1.03)"><g transform="rotate(-30 58 71)">
+  <g class="veh-load"><rect x="53.5" y="11" width="37" height="35.5" rx="2" fill="#F6D0AC"/><path d="M67.56 11h8.88v17.75h-8.88z" fill="#E8883A"/></g><path d="M50 49.5H94.5L90 57.5H50z" fill="#0E6BA8"/>
+  <path d="M50.2 -6V71H41.6V6z" fill="#5DB6E8"/></g>
+  <path class="veh-wheel" d="M66.25 62.15A12.1 12.1 0 1 1 61.54 59.43" fill="none" stroke="#0B3A5E" stroke-width="8.6"/></g></svg>

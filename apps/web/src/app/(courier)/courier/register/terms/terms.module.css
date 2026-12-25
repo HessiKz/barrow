@@ -1,0 +1,63 @@
+.meta {
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+}
+
+.doc {
+  max-height: 46vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  border-radius: var(--r-surface);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.doc p {
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.9;
+  color: var(--ink);
+  white-space: pre-line;
+}
+
+.doc:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.accept {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 14px;
+  border-radius: var(--r-surface);
+  background: var(--blue-tint);
+  font-size: var(--fs-15);
+  line-height: 1.7;
+  cursor: pointer;
+}
+
+.accept input {
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  accent-color: var(--blue);
+  flex-shrink: 0;
+}
+
+.fixBtn {
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  border: 1px solid currentColor;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-weight: var(--fw-label);
+  cursor: pointer;
+}

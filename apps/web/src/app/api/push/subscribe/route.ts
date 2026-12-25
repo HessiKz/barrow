@@ -1,6 +1,9 @@
-import { proxyToApi } from '@/lib/server/proxy';
+import { forwardBody } from '@/app/api/_lib/forward';
+
 export async function POST(request: Request) {
-  const body = await request.json();
-  const res = await proxyToApi('/api/push/subscribe', { method: 'POST', body: JSON.stringify(body) });
-  return Response.json(await res.json(), { status: res.status });
+  return forwardBody('/api/push/subscribe', request);
+}
+
+export async function DELETE(request: Request) {
+  return forwardBody('/api/push/subscribe', request);
 }

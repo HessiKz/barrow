@@ -1,0 +1,67 @@
+.page {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  background: var(--bg);
+}
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px var(--gutter) 16px;
+}
+.pay {
+  margin: 0;
+  font-size: var(--fs-15);
+  color: var(--ink-2);
+}
+.stale {
+  margin: 0;
+  font-size: var(--fs-13);
+  text-align: center;
+  color: var(--ink-2);
+}
+.amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+.amount > span {
+  font-size: var(--fs-15);
+  color: var(--ink-2);
+}
+.facts {
+  margin: 0;
+}
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1.5px solid var(--line);
+}
+.facts dt {
+  color: var(--ink-2);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: end;
+}
+
+/* Cancelling is a plain text action after the content, not a sticky bar. */
+.cancel {
+  align-self: center;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: var(--red);
+  font: inherit;
+  font-size: var(--fs-17);
+  font-weight: 700;
+  touch-action: manipulation;
+}

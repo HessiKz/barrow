@@ -1,13 +1,92 @@
-export default function Notifications(){return(<>
-<div className="sec"><div className="sec-num">۱۶</div><div className="sec-name">اعلان‌ها</div><div className="sec-desc">ارسال اعلان به کاربران</div></div>
-<div className="card"><div className="card-title">ارسال اعلان جدید</div>
-<div className="form-grid"><div className="label">دسته‌بندی</div><select className="input"><option>عملیاتی</option><option>تبلیغاتی</option></select>
-<div className="label">مخاطب</div><select className="input"><option>همه</option><option>مشتریان</option><option>پیک‌ها</option></select>
-<div className="label">عنوان</div><input className="input" placeholder="عنوان اعلان..." />
-<div className="label">متن</div><textarea className="input" placeholder="متن اعلان..." style={{minHeight:100}}/>
-<div style={{marginTop:12}}><button className="btn btn-primary">ارسال اعلان</button></div></div></div>
-<div className="card" style={{marginTop:20}}><div className="card-title">اعلان‌های اخیر</div>
-<table className="table"><thead><tr><th>عنوان</th><th>دسته</th><th>مخاطب</th><th>تاریخ</th></tr></thead><tbody>
-{[['تخفیف ویژه آخر هفته','تبلیغاتی','همه','۲۶ تیر'],['به‌روزرسانی قوانین پیکان','عملیاتی','پیک‌ها','۲۵ تیر']].map((r,i)=>(<tr key={i}>{r.map((c,j)=><td key={j}>{j===1?<span className="badge info">{c}</span>:c}</td>)}</tr>))}
-</tbody></table></div>
-<style>{`.sec{display:flex;align-items:center;gap:12px;margin-bottom:24px}.sec-num{width:40px;height:40px;background:var(--accent-600);color:var(--cream-50);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800}.sec-name{font-size:1.4rem;font-weight:800;color:var(--ink-900)}.sec-desc{font-size:.82rem;color:var(--ink-500);margin-right:8px}.card{background:var(--cream-50);border:1px solid var(--cream-300);border-radius:8px;padding:20px}.card-title{font-size:.85rem;font-weight:700;color:var(--ink-900);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--cream-200)}.form-grid{display:flex;flex-direction:column;gap:8px}.label{font-size:.72rem;font-weight:700;color:var(--ink-500);letter-spacing:.05em}.input{padding:10px 14px;background:var(--cream-100);border:1px solid var(--cream-300);border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.85rem;color:var(--ink-900);outline:none;width:100%}.table{width:100%;border-collapse:collapse}.table th{text-align:right;padding:12px 16px;font-size:.72rem;font-weight:700;color:var(--ink-500);border-bottom:2px solid var(--cream-300)}.table td{padding:14px 16px;font-size:.82rem;color:var(--ink-900);border-bottom:1px solid var(--cream-200)}.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:.68rem;font-weight:700}.badge.info{background:rgba(91,123,154,0.14);color:var(--info)}.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border:none;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer}.btn-primary{background:var(--accent-600);color:var(--cream-50)}`}</style></>);}
+'use client';
+
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatJalaliPretty } from '@barrow/types';
+import { AdminEmpty, AdminError, AdminPage } from '@/components/admin/AdminPage';
+import { AUDIENCE_FA, CATEGORY_FA } from '@/lib/admin/labels';
+
+type Row = { id: string; title: string; category: string; targetAudience: string; sentAt: string };
+
+export default function Notifications() {
+  const qc = useQueryClient();
+  const [category, setCategory] = useState('operational');
+  const [audience, setAudience] = useState('all');
+  const [title, setTitle] = useState('');
+  const [message, setMessage] = useState('');
+  const { data, isLoading, isError } = useQuery<{ items: Row[] }>({
+    queryKey: ['admin-notifications'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/notifications');
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'خطا');
+      return json;
+    },
+  });
+  const send = useMutation({
+    mutationFn: async () => {
+      const res = await fetch('/api/admin/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, audience, title, message }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'ارسال نشد');
+    },
+    onSuccess: () => {
+      setTitle('');
+      setMessage('');
+      void qc.invalidateQueries({ queryKey: ['admin-notifications'] });
+    },
+  });
+
+  return (
+    <AdminPage num="۱۶" title="اعلان‌ها" desc="ارسال اعلان واقعی به صندوق کاربران">
+      <div className="card">
+        <div className="card-title">ارسال اعلان جدید</div>
+        <div className="form-grid">
+          <div className="label">دسته‌بندی</div>
+          <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="operational">عملیاتی</option>
+            <option value="promotional">تبلیغاتی</option>
+          </select>
+          <div className="label">مخاطب</div>
+          <select className="input" value={audience} onChange={(e) => setAudience(e.target.value)}>
+            <option value="all">همه</option>
+            <option value="customers">فرستندگان</option>
+            <option value="couriers">سفیران</option>
+          </select>
+          <div className="label">عنوان</div>
+          <input className="input" placeholder="عنوان اعلان..." value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div className="label">متن</div>
+          <textarea className="input" placeholder="متن اعلان..." style={{ minHeight: 100 }} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <div style={{ marginTop: 12 }}>
+            <button type="button" className="btn btn-primary" disabled={send.isPending || !title.trim() || !message.trim()} onClick={() => send.mutate()}>
+              {send.isPending ? 'در حال ارسال…' : 'ارسال اعلان'}
+            </button>
+          </div>
+          {send.isError ? <p style={{ color: 'var(--danger)' }}>{(send.error as Error).message}</p> : null}
+        </div>
+      </div>
+      <div className="card" style={{ marginTop: 20 }}>
+        <div className="card-title">اعلان‌های اخیر</div>
+        {isError ? <AdminError text="دریافت اعلان‌ها ناموفق بود." /> : null}
+        {isLoading ? <AdminEmpty text="در حال بارگذاری…" /> : (data?.items ?? []).length === 0 ? <AdminEmpty text="اعلانی ارسال نشده." /> : (
+          <table className="table">
+            <thead><tr><th>عنوان</th><th>دسته</th><th>مخاطب</th><th>تاریخ</th></tr></thead>
+            <tbody>
+              {(data?.items ?? []).map((n) => (
+                <tr key={n.id}>
+                  <td>{n.title}</td>
+                  <td><span className="badge light">{CATEGORY_FA[n.category] || n.category}</span></td>
+                  <td>{AUDIENCE_FA[n.targetAudience] || n.targetAudience}</td>
+                  <td>{formatJalaliPretty(n.sentAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </AdminPage>
+  );
+}

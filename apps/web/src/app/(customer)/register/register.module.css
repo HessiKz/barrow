@@ -1,0 +1,82 @@
+/* Customer registration (form, mockup 07 pattern). Tokens only. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 8px var(--gutter) 120px;
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.terms {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--r-surface, 16px);
+  background: var(--wash);
+}
+
+.termsTitle {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.help {
+  margin: 0;
+  font-size: var(--fs-13);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  font-size: var(--fs-15);
+  line-height: 1.8;
+  color: var(--ink);
+}
+
+.check input {
+  width: 22px;
+  height: 22px;
+  margin-top: 4px;
+  accent-color: var(--ink);
+  flex: none;
+}
+
+.link {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.error {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: var(--fs-15);
+  line-height: 1.6;
+}

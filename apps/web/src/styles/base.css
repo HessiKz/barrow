@@ -1,0 +1,224 @@
+/* Fonts (OFL, licences next to the files). Kufam's zero is a dot, so its range skips the digits. */
+@font-face {
+  font-family: 'Kufam';
+  src: url('/fonts/kufam.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+0600-065F, U+066D-06EF, U+06FA-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Estedad';
+  src: url('/fonts/estedad.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Estedad';
+  src: url('/fonts/estedad-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2010-2026, U+2212;
+}
+/*
+ * What shows while Estedad loads, sized to its width so lines do not rewrap.
+ * One face per system font, because each needs its own size-adjust. Overrides are
+ * Estedad's metrics (102.5% / 50%) divided by size-adjust.
+ */
+@font-face {
+  font-family: 'Estedad Fallback Latin';
+  src: local('Roboto'), local('Helvetica Neue'), local('Arial');
+  unicode-range: U+0000-024F, U+2000-200B, U+2010-206F;
+  ascent-override: 102.5%;
+  descent-override: 50%;
+  line-gap-override: 0%;
+}
+/* Android */
+@font-face {
+  font-family: 'Estedad Fallback';
+  src: local('Noto Naskh Arabic UI'), local('Noto Naskh Arabic');
+  size-adjust: 112.7%;
+  ascent-override: 91%;
+  descent-override: 44.4%;
+  line-gap-override: 0%;
+}
+/* Newer Android, iOS, Windows */
+@font-face {
+  font-family: 'Estedad Fallback Sans';
+  src: local('Noto Sans Arabic'), local('Geeza Pro'), local('Tahoma');
+  size-adjust: 101.8%;
+  ascent-override: 100.7%;
+  descent-override: 49.1%;
+  line-gap-override: 0%;
+}
+/* The same for Kufam headings, which run wider still. Its digits stay with Estedad. */
+@font-face {
+  font-family: 'Kufam Fallback';
+  src: local('Noto Naskh Arabic UI'), local('Noto Naskh Arabic');
+  size-adjust: 131.9%;
+  ascent-override: 68.2%;
+  descent-override: 30.3%;
+  line-gap-override: 0%;
+  unicode-range: U+0600-065F, U+066D-06EF, U+06FA-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Kufam Fallback Sans';
+  src: local('Noto Sans Arabic'), local('Geeza Pro'), local('Tahoma');
+  size-adjust: 119.4%;
+  ascent-override: 75.4%;
+  descent-override: 33.5%;
+  line-gap-override: 0%;
+  unicode-range: U+0600-065F, U+066D-06EF, U+06FA-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@theme inline {
+  --font-sans: var(--font-text);
+  --font-display: var(--font-head);
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-blue: var(--blue);
+  --color-blue-deep: var(--blue-deep);
+  --color-blue-tint: var(--blue-tint);
+  --color-amber: var(--amber);
+  --color-amber-tint: var(--amber-tint);
+  --color-amber-ink: var(--amber-ink);
+  --color-green: var(--green);
+  --color-green-tint: var(--green-tint);
+  --color-red: var(--red);
+  --color-red-tint: var(--red-tint);
+  --color-sky: var(--sky);
+  --color-sky-hi: var(--sky-hi);
+  --color-sky-tint: var(--sky-tint);
+  --color-wash: var(--wash);
+  --color-peach: var(--peach);
+  --color-peach-tint: var(--peach-tint);
+  --color-load: var(--load);
+  --color-load-ink: var(--load-ink);
+  --color-navy: var(--navy);
+  --color-night: var(--night);
+  --color-night-ink: var(--night-ink);
+
+  /* shadcn names */
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--surface);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--ink-2);
+  --color-accent: var(--blue-tint);
+  --color-accent-foreground: var(--blue-deep);
+  --color-destructive: var(--red);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--ink);
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.7;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.8;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.8;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.7;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.55;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.45;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.35;
+  --text-4xl: 2.75rem;
+  --text-4xl--line-height: 1.15;
+
+  --radius-control: var(--r-control);
+  --radius-surface: var(--r-surface);
+  --radius-sheet: var(--r-sheet);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --app-vh: 100vh;
+    --font-head: Kufam, 'Kufam Fallback', 'Kufam Fallback Sans', Estedad, 'Estedad Fallback Latin', 'Estedad Fallback', 'Estedad Fallback Sans', sans-serif;
+    --font-text: Estedad, 'Estedad Fallback Latin', 'Estedad Fallback', 'Estedad Fallback Sans', sans-serif;
+    /* Space a page must leave under its content when the dock is on screen. */
+    /* 64px: the fade above the dock (.ui-dock-fade) starts below the last row. */
+    --dock-space: calc(var(--dock-h) + var(--safe-bottom) + 64px);
+    --sticky-cta-pad: calc(16px + var(--safe-bottom));
+  }
+  @supports (height: 100svh) {
+    :root {
+      --app-vh: 100svh;
+    }
+  }
+  * {
+    border-color: var(--line);
+  }
+  html {
+    font-family: var(--font-text);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: var(--fs-15);
+    line-height: 1.75;
+    font-weight: var(--fw-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-head);
+    font-weight: var(--fw-title);
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    letter-spacing: normal;
+  }
+  /* Persian text never gets letter-spacing. */
+  :lang(fa) {
+    letter-spacing: normal;
+  }
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary {
+    touch-action: manipulation;
+  }
+  button,
+  [role='button'],
+  .ui-btn,
+  .ui-dock {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--sky-tint);
+    color: var(--ink);
+  }
+}

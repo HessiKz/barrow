@@ -1,8 +1,9 @@
 'use client';
 
-import Link from 'next/link';
-import { Logo } from '@/components/brand/Logo';
+import { LogoMark } from '@/components/brand/Logo';
+import { PageHeader } from '@/components/ui/page-header';
 
+/** Phone header. Older pages use it; new code can use <PageHeader /> or <SkyField />. */
 export function AppHeader({
   title,
   brand = true,
@@ -17,28 +18,20 @@ export function AppHeader({
   right?: React.ReactNode;
 }) {
   return (
-    <header className="bx-header">
-      {backHref || onBack ? (
-        backHref ? (
-          <Link href={backHref} className="bx-icon-btn" aria-label="بازگشت">
-            ‹
-          </Link>
-        ) : (
-          <button type="button" className="bx-icon-btn" onClick={onBack} aria-label="بازگشت">
-            ‹
-          </button>
-        )
-      ) : brand ? (
-        <div className="bx-brand-mark">
-          <Logo size={48} />
-          <span>بارو</span>
-        </div>
-      ) : (
-        <span className="bx-header-spacer" />
-      )}
-      {title ? <h1 className="bx-header-title">{title}</h1> : <span className="bx-header-spacer grow" />}
-      <div className="bx-header-right">{right ?? <span className="bx-header-spacer" />}</div>
-    </header>
+    <PageHeader
+      title={title}
+      backHref={backHref}
+      onBack={onBack}
+      actions={right}
+      leading={
+        brand && !backHref && !onBack ? (
+          <span className="ui-brand">
+            <LogoMark height={31} title={title ? 'بارو' : undefined} />
+            {title ? null : 'بارو'}
+          </span>
+        ) : undefined
+      }
+    />
   );
 }
 

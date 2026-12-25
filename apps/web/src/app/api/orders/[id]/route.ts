@@ -1,8 +1,6 @@
-import { proxyToApi } from '@/lib/server/proxy';
+import { forward, seg } from '@/app/api/_lib/forward';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const res = await proxyToApi(`/api/orders/${id}`);
-  const data = await res.json();
-  return Response.json(data, { status: res.status });
+  return forward(`/api/orders/${seg(id)}`);
 }

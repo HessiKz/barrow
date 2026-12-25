@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Logo } from '@/components/brand/Logo';
+import { Logo } from '@/components/admin/legacy/Logo';
+import { useMe } from '@/lib/auth/me';
 
 const groups = [
   {
@@ -37,6 +38,7 @@ const groups = [
   {
     label: 'ارتباطات',
     items: [
+      { href: '/admin/chats', label: 'چت سفارش‌ها' },
       { href: '/admin/support', label: 'تیکت‌ها' },
       { href: '/admin/notifications', label: 'اعلان‌ها' },
     ],
@@ -50,10 +52,18 @@ const groups = [
       { href: '/admin/profile', label: 'پروفایل و خروج' },
     ],
   },
+  {
+    label: 'پنل‌ها',
+    items: [
+      { href: '/dashboard', label: 'پنل فرستنده' },
+      { href: '/courier', label: 'پنل سفیر' },
+    ],
+  },
 ];
 
 export function AdminSidebar() {
   const path = usePathname();
+  const { data: me } = useMe();
   const [open, setOpen] = useState(false);
   const [pendingKyc, setPendingKyc] = useState<number | null>(null);
   useEffect(() => {
@@ -99,6 +109,7 @@ export function AdminSidebar() {
                   : item.href.includes('commissions') ? <><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></>
                   : item.href.includes('payments') ? <><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></>
                   : item.href.includes('wallets') ? <><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><path d="M14 11h6v4h-6a2 2 0 0 1 0-4z"/></>
+                  : item.href.includes('chats') ? <><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></>
                   : item.href.includes('support') ? <><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4v-4H6a2 2 0 0 1-2-2V6z"/></>
                   : item.href.includes('notifications') ? <><path d="M12 3a6 6 0 0 1 6 6c0 4 2 6 2 6H4s2-2 2-6a6 6 0 0 1 6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></>
                   : item.href.includes('terms') ? <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></>
@@ -118,9 +129,9 @@ export function AdminSidebar() {
         </div>
       ))}
       <div style={{ marginTop: 'auto', padding: '16px 24px', borderTop: '1px solid var(--ink-700)', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--accent-600)', color: 'var(--cream-50)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem' }}>ا</div>
+        <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--accent-600)', color: 'var(--cream-50)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem' }}>{(me?.fullName || me?.phone || 'ا').trim().slice(0, 1)}</div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--cream-50)' }}>ادمین بارو</div>
+          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--cream-50)' }}>{me?.fullName || me?.phone || 'ادمین'}</div>
           <div style={{ fontSize: '0.65rem', color: 'var(--ink-300)' }}>ادمین</div>
         </div>
       </div>

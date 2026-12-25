@@ -1,16 +1,7 @@
-import { NextResponse } from 'next/server';
+import { forwardToApi, pick } from '../forward';
 
-const API_URL = process.env.API_URL ?? 'http://localhost:8080';
-
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const q = searchParams.get('q');
-  if (!q) return NextResponse.json({ error: 'query required' }, { status: 400 });
-  try {
-    const res = await fetch(`${API_URL}/api/maps/search?q=${encodeURIComponent(q)}`);
-    const data = await res.json();
-    return NextResponse.json(data, { status: res.status });
-  } catch {
-    return NextResponse.json({ error: 'Service unavailable' }, { status: 503 });
-  }
+export async function GET(req: Request) {
+  const params = pick(req, ['q', 'lat', 'lng', 'submit']);
+  if (!params.has('q')) return Response.json({ error: 'query required' }, { status: 400 });
+  return forwardToApi(req, '/api/maps/search', params);
 }

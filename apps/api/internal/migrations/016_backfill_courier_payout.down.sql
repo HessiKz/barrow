@@ -1,0 +1,1 @@
+-- Historical payouts cannot be told apart from ones recorded at delivery.

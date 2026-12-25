@@ -1,295 +1,228 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@/lib/motion/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AppHeader } from '@/components/snapp/AppHeader';
-import { AdBanner } from '@/components/ads/AdBanner';
-import { formatToman } from '@barrow/types';
-import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
+import { AdminPanelButton } from '@/components/layouts/AdminPanelButton';
+import { NotificationBell } from '@/components/layouts/NotificationBell';
+import { InstallRow } from '@/components/pwa/InstallRow';
 import {
-  courierStatusLabel,
-  findCourierActiveOrder,
-} from '@/lib/courier/active-order';
-import { useLocation } from '@/components/geo/LocationProvider';
+  Button,
+  ErrorState,
+  LinkButton,
+  ListRow,
+  Money,
+  Road,
+  SectionHeading,
+  SkeletonList,
+  SkeletonPage,
+  SkeletonStats,
+  SkyField,
+  StatGrid,
+  StatTile,
+  StatusBadge,
+  VehicleIcon,
+} from '@/components/ui';
+import { RadarIcon, WalletIcon } from '@/components/icons/v2';
+import { LocationNotice, OrderRow } from '@/components/courier/live/parts';
+import { shortAddress } from '@/lib/format/address';
+import s from '@/components/courier/live/live.module.css';
+import { apiFetch } from '@/lib/http/api';
+import { courierPostLoginPath } from '@/lib/courier/kyc-draft';
+import { asOrderList, byNewest, fareOf, useCourierOrders } from '@/lib/courier/orders';
+import { useCourierPresence } from '@/lib/courier/presence';
+import { kycLabel } from '@/lib/auth/me';
+import { formatPersianNumber, toPersianDigits } from '@barrow/types';
 
-export default function CourierDashboard() {
+type Stats = { todayEarnings: number; todayTrips: number; weekTrips: number; walletBalance: number };
+
+const PROGRESS: Record<string, number> = { matched: 0.12, picked_up: 0.42, weight_dispute_pending: 0.42, in_transit: 0.75 };
+
+const ACTIVE_TITLE: Record<string, string> = {
+  matched: 'به مبدأ بروید',
+  picked_up: 'بار دست شماست',
+  weight_dispute_pending: 'منتظر تصمیم فرستنده',
+  in_transit: 'به مقصد بروید',
+};
+
+export default function CourierHome() {
   const router = useRouter();
-  const qc = useQueryClient();
-  const { request: requestLocation } = useLocation();
-  const [online, setOnline] = useState(false);
-  const [locationStatus, setLocationStatus] = useState('');
-  const hadActiveOrder = useRef(false);
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ['auth-me'],
-    queryFn: async () => (await fetch('/api/auth/me')).json(),
-  });
-  const { data: stats } = useQuery({
+  const { online, canGoOnline, busy, message, setOnline, me, meQuery, locationStatus } = useCourierPresence();
+  const isAdmin = Boolean(me?.isAdmin);
+  const approved = canGoOnline;
+  const orders = useCourierOrders({ enabled: Boolean(me) });
+  const active = orders.active;
+
+  const stats = useQuery({
     queryKey: ['courier-stats'],
-    queryFn: async () => (await fetch('/api/courier/stats')).json(),
-    enabled: Boolean(profile) && profile?.courier?.kycStatus !== 'rejected',
+    queryFn: () => apiFetch<Stats>('/api/courier/stats'),
+    enabled: Boolean(me),
   });
-  const kycOk = Boolean(profile) && profile?.courier?.kycStatus !== 'rejected';
-  const { data: available } = useQuery({
-    queryKey: ['orders-available'],
-    queryFn: async () => (await fetch('/api/orders/available')).json(),
-    enabled: online && kycOk,
-    // Keep pool fresh while online so orders placed during a trip appear after free.
-    staleTime: 0,
-    refetchInterval: online && kycOk ? 10_000 : false,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
-  });
-  const { data: courierOrders } = useQuery({
-    queryKey: ['courier-orders'],
-    queryFn: async () => (await fetch('/api/courier/orders')).json(),
-    enabled: kycOk,
-    refetchInterval: 15_000,
+  const nearby = useQuery({
+    queryKey: ['orders-available', 'home'],
+    queryFn: async () => asOrderList(await apiFetch('/api/orders/available')),
+    enabled: online && approved && orders.data !== undefined && !active,
+    refetchInterval: 30_000,
   });
 
   useEffect(() => {
-    if (isLoading || !profile) return;
-    if (profile.courier === undefined) return;
-    const dest = courierPostLoginPath(profile.courier);
-    if (dest !== '/courier') {
-      router.replace(dest);
-    }
-  }, [profile, isLoading, router]);
+    if (!me || isAdmin || me.courier === undefined) return;
+    const dest = courierPostLoginPath(me.courier);
+    if (dest !== '/courier') router.replace(dest);
+  }, [me, isAdmin, router]);
 
-  useEffect(() => {
-    if (profile?.courier?.isOnline !== undefined) {
-      setOnline(Boolean(profile.courier.isOnline));
-    }
-  }, [profile?.courier?.isOnline]);
+  if (meQuery.error && !me) return <ErrorState error={meQuery.error} onRetry={() => void meQuery.refetch()} />;
+  if (!me) return <SkeletonPage />;
 
-  const activeOrder = findCourierActiveOrder(courierOrders);
+  const tier = me.courier?.tier ?? 'on_foot';
+  const recent = byNewest(orders.data ?? []).filter((o) => o.id !== active?.id).slice(0, 3);
+  const balance = stats.data?.walletBalance ?? 0;
+  const on = approved && (online || Boolean(active));
+  const locationBlocked = locationStatus === 'denied' || locationStatus === 'unavailable';
 
-  // When a trip ends, immediately reload the open `placed` pool (not after 30s cache).
-  useEffect(() => {
-    if (activeOrder) {
-      hadActiveOrder.current = true;
-      return;
-    }
-    if (hadActiveOrder.current && online && kycOk) {
-      hadActiveOrder.current = false;
-      void qc.invalidateQueries({ queryKey: ['orders-available'] });
-    }
-  }, [activeOrder, online, kycOk, qc]);
+  const title = !approved
+    ? `احراز هویت: ${kycLabel(me.courier?.kycStatus)}`
+    : active
+      ? (ACTIVE_TITLE[active.status] ?? 'سفارش فعال')
+      : online
+        ? 'آنلاین هستید'
+        : 'آفلاین هستید';
 
-  useEffect(() => {
-    if (!online || !activeOrder || !navigator.geolocation) return;
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        void fetch('/api/courier/location', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderId: activeOrder.id,
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-            heading: typeof position.coords.heading === 'number' ? position.coords.heading : null,
-            speed: typeof position.coords.speed === 'number' ? position.coords.speed : null,
-            accuracy: position.coords.accuracy,
-          }),
-        })
-          .then((response) => {
-            setLocationStatus(response.ok ? 'موقعیت زنده فعال است' : 'ارسال موقعیت ناموفق بود');
-          })
-          .catch(() => setLocationStatus('ارسال موقعیت ناموفق بود'));
-      },
-      () => setLocationStatus('اجازهٔ موقعیت مکانی داده نشده است'),
-      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 },
-    );
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [online, activeOrder?.id]);
-
-  const toggleOnline = async () => {
-    const nextOnline = !online;
-    if (nextOnline) {
-      const coords = await requestLocation();
-      if (!coords) {
-        setLocationStatus('برای آنلاین شدن باید موقعیت مکانی فعال باشد');
-        return;
-      }
-    }
-    const response = await fetch('/api/courier/availability', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ online: nextOnline }),
-    });
-    if (response.ok) {
-      setOnline(nextOnline);
-      setLocationStatus(nextOnline ? 'موقعیت زنده فعال است' : '');
-      if (nextOnline) {
-        void qc.invalidateQueries({ queryKey: ['orders-available'] });
-      }
-    } else {
-      setLocationStatus('تغییر وضعیت ناموفق بود');
-    }
-  };
-
-  const name = profile?.fullName || 'سفیر';
-  const list = Array.isArray(available) ? available.slice(0, 3) : [];
-  const kycReady = profile?.courier === undefined || profile?.courier?.kycStatus !== 'rejected';
-
-  if (isLoading || !kycReady) {
-    return (
-      <div className="bx-page" style={{ paddingTop: 48, textAlign: 'center', color: 'var(--ink-500)' }}>
-        در حال بررسی وضعیت سفیر…
-      </div>
-    );
-  }
+  const lead = !approved
+    ? me.courier
+      ? 'مدارک شما در حال بررسی است. بعد از تأیید می‌توانید آنلاین شوید و سفارش بگیرید.'
+      : 'برای گرفتن سفارش، ثبت‌نام سفیر را کامل کنید.'
+    : active
+      ? shortAddress(active.status === 'matched' ? active.originAddress : active.destinationAddress)
+      : online
+        ? nearby.data === undefined
+          ? 'در حال جستجوی سفارش نزدیک شما…'
+          : nearby.data.length > 0
+            ? `${toPersianDigits(nearby.data.length)} سفارش نزدیک شماست.`
+            : 'فعلاً سفارشی نزدیک شما نیست.'
+        : 'آنلاین شوید تا سفارش‌های نزدیک را ببینید. تا آن موقع جای شما برای کسی فرستاده نمی‌شود.';
 
   return (
-    <>
-      <AppHeader title={`سفیر · ${name}`} brand />
-      <div className="bx-page">
-        <div className="bx-panel" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-          <div className="bx-row-icon" style={{ borderRadius: '50%' }}>
-            <span style={{ width: 10, height: 10, borderRadius: '50%', background: online ? 'var(--success)' : 'var(--cream-300)' }} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 800 }}>وضعیت فعالیت</div>
-            <div style={{ fontSize: '0.74rem', color: 'var(--ink-500)', marginTop: 2 }}>
-              {activeOrder
-                ? 'سفارش فعال داری — تا پایان، سفارش جدید نمی‌گیری'
-                : online
-                  ? 'آنلاین · آماده دریافت سفارش'
-                  : 'آفلاین'}
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label="تغییر وضعیت"
-            onClick={() => void toggleOnline()}
-            style={{
-              width: 48,
-              height: 28,
-              borderRadius: 999,
-              border: 'none',
-              background: online ? 'var(--accent-600)' : 'var(--cream-300)',
-              position: 'relative',
-              cursor: 'pointer',
-            }}
-          >
-            <span
-              style={{
-                position: 'absolute',
-                top: 3,
-                left: online ? 3 : undefined,
-                right: online ? undefined : 3,
-                width: 22,
-                height: 22,
-                borderRadius: '50%',
-                background: 'var(--cream-50)',
-                transition: 'inset 0.15s ease',
-              }}
-            />
-          </button>
-        </div>
-        {locationStatus ? <div className="bx-row-sub" style={{ margin: '-8px 0 14px', color: locationStatus.includes('موفق') || locationStatus.includes('فعال') ? 'var(--success)' : 'var(--danger)' }}>{locationStatus}</div> : null}
-
-        {activeOrder ? (
+    <div className={`${s.screen} ${s.screenDock}`}>
+      <SkyField
+        tone={on ? 'day' : 'night'}
+        brand="بارو سفیر"
+        actions={
           <>
-            <div className="bx-section-title" style={{ marginTop: 0 }}>
-              <span>سفارش فعال داری</span>
-              <Link href={`/courier/orders/${activeOrder.id}`}>جزئیات</Link>
-            </div>
-            <Link
-              href={`/courier/orders/${activeOrder.id}`}
-              className="bx-row"
-              style={{
-                borderColor: 'color-mix(in srgb, var(--accent-600) 30%, var(--cream-200))',
-                marginBottom: 14,
-              }}
-            >
-              <div
-                className="bx-row-icon"
-                style={{
-                  background: 'color-mix(in srgb, var(--accent-600) 12%, var(--cream-100))',
-                  color: 'var(--accent-600)',
-                  fontWeight: 900,
-                }}
-              >
-                !
-              </div>
-              <div className="bx-row-body">
-                <div className="bx-row-title">
-                  {activeOrder.originAddress} → {activeOrder.destinationAddress}
-                </div>
-                <div className="bx-row-sub">
-                  {activeOrder.orderNumber} · برای نقشه و نشان/بلد بزن
-                </div>
-              </div>
-              <div className="bx-row-meta">
-                <span className="bx-badge bx-badge-live">{courierStatusLabel(activeOrder.status)}</span>
-              </div>
-            </Link>
+            <AdminPanelButton />
+            <NotificationBell href="/courier/notifications" />
           </>
+        }
+        title={title}
+        titleSize={approved ? 32 : 23}
+        lead={lead}
+        rings={online && approved && !active ? 'online' : undefined}
+        className={s.homeField}
+        scene={
+          active ? undefined : (
+            <VehicleIcon tier={tier} size={online ? 128 : 118} tone={on ? 'sky' : 'night'} state={on ? 'selected' : 'idle'} rollIn />
+          )
+        }
+      >
+        {approved && active ? (
+          <div className={s.road}>
+            <Road
+              progress={PROGRESS[active.status] ?? 0}
+              tier={active.tier}
+              size={84}
+              moving={active.status !== 'weight_dispute_pending'}
+              start="مبدأ"
+              end="مقصد"
+            />
+          </div>
         ) : null}
+      </SkyField>
 
-        <AdBanner slot="courier_home" />
-
-        <div className="bx-section-title">خلاصه درآمد</div>
-        <div className="bx-stat-grid">
-          <div className="bx-stat">
-            <div className="bx-stat-val accent">{stats ? formatToman(stats.todayEarnings ?? 0) : '—'}</div>
-            <div className="bx-stat-label">امروز</div>
-          </div>
-          <div className="bx-stat">
-            <div className="bx-stat-val">{stats ? formatToman(stats.weekEarnings ?? stats.totalEarnings ?? 0) : '—'}</div>
-            <div className="bx-stat-label">هفته</div>
-          </div>
-          <div className="bx-stat">
-            <div className="bx-stat-val">{stats?.completedTrips ?? '—'}</div>
-            <div className="bx-stat-label">سفرها</div>
-          </div>
-        </div>
-
-        <div className="bx-section-title">
-          <span>سفارش‌های نزدیک</span>
-          {!activeOrder ? <Link href="/courier/orders">همه</Link> : null}
-        </div>
-
-        {activeOrder ? (
-          <div className="bx-empty">
-            تا وقتی سفارش فعال تمام نشده، نمی‌توانی سفارش جدید بگیری.
-            <div style={{ marginTop: 12 }}>
-              <Link href={`/courier/orders/${activeOrder.id}`} className="bx-btn" style={{ display: 'inline-block', textDecoration: 'none' }}>
-                مشاهده سفارش فعال
-              </Link>
+      <div className={s.body}>
+        {!approved ? (
+          me.courier ? null : (
+            <LinkButton href="/courier/register/kyc" size="lg" block>
+              تکمیل ثبت‌نام
+            </LinkButton>
+          )
+        ) : orders.error && !orders.data ? (
+          <ErrorState compact error={orders.error} onRetry={() => void orders.refetch()} />
+        ) : !orders.data ? (
+          <SkeletonList rows={1} />
+        ) : active ? (
+          <>
+            <LinkButton href={`/courier/orders/${active.id}`} size="lg" block>
+              ادامهٔ سفارش
+            </LinkButton>
+            <div className={s.between}>
+              <StatusBadge status={active.status} />
+              <Money amount={fareOf(active)} size="lg" />
             </div>
-          </div>
-        ) : !online ? (
-          <div className="bx-empty">برای دیدن سفارش‌ها، وضعیت را آنلاین کنید</div>
-        ) : list.length === 0 ? (
-          <div className="bx-empty">سفارشی نزدیک شما نیست</div>
+          </>
+        ) : online ? (
+          <>
+            <LinkButton href="/courier/radar" size="lg" block icon={<RadarIcon size={24} />}>
+              دیدن سفارش‌ها
+            </LinkButton>
+            <Button variant="ghost" block loading={busy} onClick={() => void setOnline(false)}>
+              آفلاین شوم
+            </Button>
+            <p className={`${s.note} ${s.hint}`}>موقعیت شما فرستاده می‌شود. برنامه را باز نگه دارید.</p>
+          </>
         ) : (
-          <div className="bx-list">
-            {list.map((o: { id: string; originAddress: string; destinationAddress: string; walkingDistanceM?: number; declaredWeightKg: number; quotedPrice?: number }) => (
-              <Link key={o.id} href="/courier/orders" className="bx-row">
-                <div className="bx-row-body">
-                  <div className="bx-row-title">
-                    {o.originAddress} → {o.destinationAddress}
-                  </div>
-                  <div className="bx-row-sub">
-                    {o.walkingDistanceM ? `${Math.round(o.walkingDistanceM / 100) / 10} ک.م · ` : ''}
-                    {o.declaredWeightKg} کیلو
-                  </div>
-                </div>
-                <div className="bx-price">{o.quotedPrice ? formatToman(o.quotedPrice) : '—'}</div>
-              </Link>
-            ))}
-          </div>
+          <>
+            {locationBlocked ? <LocationNotice status={locationStatus} onRetry={() => void setOnline(true)} /> : null}
+            <Button size="lg" block loading={busy} icon={<RadarIcon size={24} />} onClick={() => void setOnline(true)}>
+              آنلاین شوم
+            </Button>
+          </>
         )}
 
-        {!activeOrder ? (
-          <Link href="/courier/orders" className="bx-btn" style={{ marginTop: 16 }}>
-            مشاهده سفارش‌های در دسترس
-          </Link>
+        {/* The notice above already says why; after a grant the old reason is stale. */}
+        {message && !message.startsWith('موقعیت دریافت نشد') ? (
+          <p className={s.error} role="alert">
+            {message}
+          </p>
         ) : null}
+
+        {balance < 0 ? (
+          <ListRow
+            href="/courier/earnings"
+            icon={<WalletIcon size={23} />}
+            iconTone="red"
+            title="به بارو بدهکارید"
+            subtitle="کارمزد سفرهای نقدی"
+            trailing={<Money amount={-balance} size="sm" />}
+          />
+        ) : null}
+
+        {stats.error && !stats.data ? (
+          <ErrorState compact error={stats.error} onRetry={() => void stats.refetch()} />
+        ) : !stats.data ? (
+          <SkeletonStats />
+        ) : (
+          <StatGrid>
+            <StatTile href="/courier/earnings" label="سفر امروز" value={toPersianDigits(stats.data.todayTrips)} />
+            <StatTile href="/courier/earnings" label="تومان امروز" value={formatPersianNumber(stats.data.todayEarnings)} />
+            <StatTile href="/courier/earnings" label="سفر این هفته" value={toPersianDigits(stats.data.weekTrips)} />
+          </StatGrid>
+        )}
+
+        {recent.length > 0 ? (
+          <div>
+            <SectionHeading title="سفارش‌های اخیر" action={<LinkButton href="/courier/history" variant="ghost" size="sm">همه</LinkButton>} />
+            <ul className="ui-stagger">
+              {recent.map((o) => (
+                <li key={o.id}>
+                  <OrderRow order={o} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <InstallRow />
       </div>
-    </>
+    </div>
   );
 }

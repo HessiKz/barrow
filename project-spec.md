@@ -91,11 +91,12 @@ Since couriers do not carry a scale/postal scale device:
 ## 4. Platform / infrastructure requirements
 
 ### 4.1 Maps & routing
-- Use an **Iranian map/routing provider** — Neshan (نشان) or Bale Map (نقشه بله) API — for:
+- Maps come from **OpenStreetMap** (tiles, search and routing), served through our own API so phones need no foreign host:
   - Address input/autocomplete.
   - Walking-mode distance/route calculation (see 1.2).
   - Live location rendering on map for tracking (2.1.3, 2.2.5).
-- Do not use Google Maps as the primary provider (access/reliability issues in Iran); Neshan is the most common substitute and has a well-documented API.
+- Every map shows the «© OpenStreetMap» attribution.
+- Do not use Google Maps as the primary provider (access/reliability issues in Iran).
 
 ### 4.2 SMS OTP (authentication)
 - Integrate an Iranian SMS gateway (e.g., Kavenegar, Farapayamak, or similar "sadeghane" pattern-message provider) for:

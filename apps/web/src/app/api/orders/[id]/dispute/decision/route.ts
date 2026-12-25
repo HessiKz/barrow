@@ -1,8 +1,6 @@
-import { proxyToApi } from '@/lib/server/proxy';
+import { forwardBody, seg } from '@/app/api/_lib/forward';
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const body = await request.json();
-  const res = await proxyToApi(`/api/orders/${id}/dispute/decision`, { method: 'POST', body: JSON.stringify(body) });
-  return Response.json(await res.json(), { status: res.status });
+  return forwardBody(`/api/orders/${seg(id)}/dispute/decision`, request);
 }

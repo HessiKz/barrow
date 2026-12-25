@@ -1,5 +1,5 @@
-import { proxyToApi } from '@/lib/server/proxy';
-export async function GET() {
-  const res = await proxyToApi('/api/notifications');
-  return Response.json(await res.json(), { status: res.status });
+import { forward } from '@/app/api/_lib/forward';
+
+export async function GET(request: Request) {
+  return forward(`/api/notifications${new URL(request.url).search}`);
 }
